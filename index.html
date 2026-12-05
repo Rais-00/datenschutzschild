@@ -208,7 +208,7 @@ html,body{touch-action:pan-x pan-y}
   <div class="row2"><div><label class="f" for="meV">Vorname</label><input id="meV" autocomplete="off"></div><div><label class="f" for="meN">Nachname</label><input id="meN" autocomplete="off"></div></div>
   <label class="f" for="meS">Straße und Hausnummer</label><input id="meS" autocomplete="off">
   <div class="row2"><div><label class="f" for="meP">PLZ</label><input id="meP" inputmode="numeric" autocomplete="off"></div><div><label class="f" for="meO">Ort</label><input id="meO" autocomplete="off"></div></div>
-  <label class="f" for="meG">Geburtsdatum</label><input id="meG" placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off">
+  <label class="f" for="meG">Geburtsdatum</label><input id="meG" placeholder="z. B. 07011998" inputmode="numeric" autocomplete="off">
   <label class="f" for="meZ">Meine Nummern (Kunden-Nr., Aktenzeichen, IBAN …) – eine pro Zeile</label><textarea id="meZ"></textarea>
   <label class="f" for="list">Weitere Namen (Familie, Kollegen) – einer pro Zeile</label><textarea id="list" placeholder="z. B.&#10;Ayşe&#10;Yılmaz"></textarea>
   <div class="nav"><button class="btn ghost" id="meLater">Später</button><button class="btn main" id="meSave">Speichern</button></div>
@@ -304,7 +304,11 @@ function detect(p){
   const plzRows=[];
   const MEO=(typeof ME!=='undefined'&&ME)||{};const MEN=[];const MEW=[];
   [MEO.plz,...String(MEO.nummern||'').split(/[\n,;]+/)].forEach(x=>{const n=String(x||'').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,'');if(n.length>=4&&/\d/.test(n))MEN.push(n)});
-  if(MEO.geb){const d=String(MEO.geb).match(/(\d{1,2})\D+(\d{1,2})\D+(\d{2,4})/);if(d){const dd=d[1].padStart(2,'0'),mm=d[2].padStart(2,'0'),yy=d[3].length===2?d[3]:d[3];MEN.push(dd+mm+yy,dd+mm+yy.slice(-2),d[1]+d[2]+yy)}}
+  if(MEO.geb){const g=String(MEO.geb).trim();let d=g.match(/(\d{1,2})\D+(\d{1,2})\D+(\d{2,4})/);const dg=g.replace(/\D/g,'');
+    if(!d&&dg.length===8)d=[0,dg.slice(0,2),dg.slice(2,4),dg.slice(4)];else if(!d&&dg.length===6)d=[0,dg.slice(0,2),dg.slice(2,4),(+dg.slice(4)>30?'19':'20')+dg.slice(4)];
+    if(d){const dd=d[1].padStart(2,'0'),mm=d[2].padStart(2,'0'),yy=d[3].length===2?((+d[3]>30?'19':'20')+d[3]):d[3],D=String(+d[1]),M=String(+d[2]);
+      const MON=['JANUAR','FEBRUAR','MÄRZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'][+mm-1]||'';
+      [dd+mm+yy,dd+mm+yy.slice(-2),D+M+yy,D+M+yy.slice(-2),dd+M+yy,D+mm+yy,D+MON+yy,dd+MON+yy].forEach(x=>MEN.push(x))}}
   [MEO.vorname,MEO.nachname,MEO.strasse,MEO.ort].forEach(x=>String(x||'').split(/[\s\-]+/).forEach(y=>{const f=fold(y);if(f.length>=3&&!/^(str|strasse|weg|platz)$/.test(f))MEW.push(f)}));
   const fuzzy=LIST.map(x=>x.trim()).filter(x=>!/[*\s]/.test(x)&&normW(x).length>=5).map(normW);
   const custom=LIST.map(x=>x.trim()).filter(x=>x.length>1).map(x=>{try{return new RegExp(NB+x.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'[A-Za-zÄÖÜäöüß0-9\\-\\/.]*').replace(/\s+/g,'\\s+')+'(?![A-Za-zÄÖÜäöüß0-9])','gi')}catch(e){return null}}).filter(Boolean);
@@ -312,7 +316,7 @@ function detect(p){
     const {s,pos}=texts[ri];
     const markR=(a,b,c)=>pos.forEach((q,i)=>{if(q[0]<b&&q[1]>a)add(row[i],c)});
     const each=(re,fn)=>{re.lastIndex=0;let m;while((m=re.exec(s))){fn(m);if(m[0].length===0)re.lastIndex++}};
-    const label=(re,cat,mode)=>each(re,m=>{const end=m.index+m[0].length;const r=collect(row,pos,end,mode);if(r.w.length)r.w.forEach(w=>add(w,cat));else if(!r.rest&&ri+1<rows.length){const nt=texts[ri+1];const r2=collect(rows[ri+1],nt.pos,0,mode);r2.w.forEach(w=>add(w,cat))}});
+    const label=(re,cat,mode)=>each(re,m=>{const end=m.index+m[0].length;const r=collect(row,pos,end,mode);if(r.w.length)r.w.forEach(w=>add(w,cat));else if(!r.rest&&ri+1<rows.length&&(/^\s*:/.test(s.slice(end))||/:\s*$/.test(m[0])||s.slice(0,m.index).replace(/[^\p{L}\d]/gu,'').length<=3)){const nt=texts[ri+1];const r2=collect(rows[ri+1],nt.pos,0,mode);r2.w.forEach(w=>add(w,cat))}});
     // Bank
     each(IBAN_RE,m=>{if(m[0].replace(/\s/g,'').length>=15)markR(m.index,m.index+m[0].length,'iban')});
     each(IBANL_RE,m=>{const end=m.index+m[0].length;let r=collect(row,pos,end,'num'),tgt=row;if(!r.w.length&&!r.rest&&ri+1<rows.length)r=collect(rows[ri+1],texts[ri+1].pos,0,'num');const dg=r.w.map(w=>w.t).join('').replace(/\D/g,'').length;if(dg>=6||r.w.some(w=>/[A-Z]{2}\d{2}/.test(w.t)))r.w.forEach(w=>add(w,'iban'))});label(BIC_RE,'iban','code');
@@ -879,6 +883,7 @@ setTimeout(()=>getWorker().catch(()=>{}),300);
    const n=Object.values(m).filter(v=>String(v||'').trim()).length;$('#meInfo').textContent=n?n+' Angaben gespeichert – nur auf diesem Handy':'Name, Adresse, Geburtsdatum, Nummern'};
  const open=()=>{const m=ME||{};for(const k in F)$('#'+F[k]).value=m[k]||'';$('#list').value=LIST.join('\n');$('#meSheet').hidden=false};
  $('#meEdit').onclick=open;
+ $('#meG').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'');if(/^\d{8}$/.test(v))e.target.value=v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4)});
  $('#meLater').onclick=()=>{$('#meSheet').hidden=true;store('dss-me-later',1)};
  $('#meSave').onclick=()=>{const m={};for(const k in F)m[k]=$('#'+F[k]).value.trim();ME=Object.values(m).some(Boolean)?m:null;store('dss-me',ME);
    LIST=$('#list').value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);$('#meSheet').hidden=true;showMe();redetect();toast('Gespeichert – wird ab jetzt immer geschwärzt.')};
