@@ -309,7 +309,7 @@ function detect(p){
     if(d){const dd=d[1].padStart(2,'0'),mm=d[2].padStart(2,'0'),yy=d[3].length===2?((+d[3]>30?'19':'20')+d[3]):d[3],D=String(+d[1]),M=String(+d[2]);
       const MON=['JANUAR','FEBRUAR','MÄRZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'][+mm-1]||'';
       [dd+mm+yy,dd+mm+yy.slice(-2),D+M+yy,D+M+yy.slice(-2),dd+M+yy,D+mm+yy,D+MON+yy,dd+MON+yy].forEach(x=>MEN.push(x))}}
-  [MEO.vorname,MEO.nachname,MEO.strasse,MEO.ort].forEach(x=>String(x||'').split(/[\s\-]+/).forEach(y=>{const f=fold(y);if(f.length>=3&&!/^(str|strasse|weg|platz)$/.test(f))MEW.push(f)}));
+  [MEO.vorname,MEO.nachname,MEO.strasse].forEach(x=>String(x||'').split(/[\s\-]+/).forEach(y=>{const f=fold(y);if(f.length>=3&&!/^(str|strasse|weg|platz)$/.test(f))MEW.push(f)}));
   const fuzzy=LIST.map(x=>x.trim()).filter(x=>!/[*\s]/.test(x)&&normW(x).length>=5).map(normW);
   const custom=LIST.map(x=>x.trim()).filter(x=>x.length>1).map(x=>{try{return new RegExp(NB+x.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'[A-Za-zÄÖÜäöüß0-9\\-\\/.]*').replace(/\s+/g,'\\s+')+'(?![A-Za-zÄÖÜäöüß0-9])','gi')}catch(e){return null}}).filter(Boolean);
   rows.forEach((row,ri)=>{
@@ -476,7 +476,8 @@ function keepSender(list,recIn){
   for(const p of list){
     const H=p.h||1,rows=p.rowsW;const all=p.words;if(!all.length)continue;
     const hs=all.map(w=>w.y1-w.y0).sort((a,b)=>a-b),mh=hs[hs.length>>1]||10;
-    const letter=!!p.blk||letterDocs.has((p.doc?p.doc.id:0));if(!letter)continue;
+    const letter=!!p.blk||letterDocs.has((p.doc?p.doc.id:0));
+    if(letter){
     let bodyY=H*0.5;for(const r of rows){const t=r.map(w=>w.t).join(' ');if(/^\s*(sehr\s+geehrte|liebe[rs]?\s|hallo|guten\s+tag)/i.test(t)){bodyY=Math.min(bodyY,Math.min(...r.map(w=>w.y0)));break}}
     // 1) Briefkopf: alles über dem Adressfeld
     if(p.blk&&p.blk.score>=5){const top=p.blk.y0;let prot=-1;rows.forEach((r,ri)=>{if(Math.max(...r.map(w=>w.y1))>=top)return;const rt=r.map(w=>w.t).join(' ');if(ANR_RE.test(rt))prot=ri+4;if(ri<=prot)return;let sg=[r[0]];const flush=()=>{const st=sg.map(w=>w.t).join(' ');const sl=/·|\||•/.test(st)||INST.test(st);sg.forEach(w=>drop(w,sl&&!w.cats.includes('nummern')?['adresse','kontakt','namen','lang']:['adresse','kontakt','namen']))};for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){flush();if(i<r.length)sg=[r[i]]}else sg.push(r[i])}})}
@@ -489,6 +490,7 @@ function keepSender(list,recIn){
       if(rh<mh*0.85||(FOOT_RE.test(t)&&y0>=H*0.86))r.forEach(w=>drop(w,['adresse','kontakt','namen','iban','lang','nummern']))}
     // 4) Unterschrift nach „Mit freundlichen Grüßen“
     rows.forEach((r,ri)=>{if(GRUSS_RE.test(r.map(w=>w.t).join(' ')))for(let k=ri+1;k<=Math.min(rows.length-1,ri+4);k++)rows[k].forEach(w=>drop(w,['namen']))});
+    }
     // 5) Zahlungsziel im Text: „überweisen Sie auf … IBAN …“ = Konto vom Absender
     rows.forEach((r,ri)=>{if(!r.some(w=>w.cats.includes('iban')))return;const ctx=rows.slice(Math.max(0,ri-2),ri+2).map(q=>q.map(w=>w.t).join(' ')).join(' ');if(PAY_RE.test(ctx)&&!MYPAY_RE.test(ctx))r.forEach(w=>{if(w.cats.includes('iban'))drop(w,['iban','lang','kontakt'])})});
   }
