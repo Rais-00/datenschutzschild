@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,
 button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
 [hidden]{display:none!important}
-.top{padding:16px 0 8px;display:flex;gap:12px;align-items:center}
+.top{padding:10px 0 4px;display:flex;gap:12px;align-items:center}
 .top svg{width:42px;height:48px;flex:none}
 .top h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
 .top p{margin:2px 0 0;color:var(--mut);font-size:14px}
@@ -38,15 +38,19 @@ button,label.btn{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transpa
 .btn svg{width:26px;height:26px;flex:none;color:var(--blue)}
 .btn.main{background:var(--blue);border-color:var(--blue);color:#fff;justify-content:center;text-align:center;min-height:56px}
 .btn.main svg{color:#fff}
-.btn.hero{min-height:150px;flex-direction:column;justify-content:center;gap:8px;font-size:22px;border-radius:22px;box-shadow:0 10px 30px -12px rgba(29,78,216,.6)}
+.btn.hero{min-height:104px;flex-direction:column;justify-content:center;gap:4px;font-size:21px;border-radius:22px;box-shadow:0 10px 30px -12px rgba(29,78,216,.6)}
 .btn.hero svg{width:46px;height:46px}
 .btn.hero small{color:#dbe4ff;font-size:14px}
 .btn.ghost{min-height:46px;font-size:15px;justify-content:center}
 .btn:disabled{opacity:.45}
 .btn:focus-visible,.seg button:focus-visible,.sw input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.two .btn{flex-direction:column;justify-content:center;gap:6px;text-align:center;min-height:96px;font-size:16px}
-h2{font-size:18px;margin:24px 0 10px;font-weight:800}
+.two .btn{flex-direction:column;justify-content:center;gap:4px;text-align:center;min-height:70px;font-size:15px}
+h2{font-size:17px;margin:16px 0 8px;font-weight:800}
+.me{display:flex;align-items:center;justify-content:space-between;gap:10px}.me b{font-size:16px}.me span{color:var(--mut);font-size:13px;display:block}
+.sheet{position:fixed;inset:0;z-index:45;background:color-mix(in srgb,var(--bg) 96%,transparent);overflow:auto;padding:16px max(16px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom))}
+.sheet .card{max-width:560px;margin:0 auto}.sheet label.f{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}.sheet input{width:100%;font:16px inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.sheet .row2{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.sheet textarea{min-height:76px}
 .note{color:var(--mut);font-size:14px;margin:8px 0 0}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .sw:last-child{border-bottom:0}
@@ -150,11 +154,8 @@ html,body{touch-action:pan-x pan-y}
   <input type="file" id="inGal" accept="image/*" multiple hidden>
   <p class="note" id="pending" hidden></p>
 
-  <h2>Immer schwärzen – z. B. dein Name</h2>
-  <div class="card">
-    <textarea id="list" placeholder="Ein Eintrag pro Zeile, z. B.&#10;Max&#10;Mustermann&#10;Musterweg&#10;KD-*"></textarea>
-    <p class="note">Trag hier deinen Vornamen, Nachnamen und deine Straße ein – am besten jedes Wort in eine eigene Zeile. Die werden immer geschwärzt – auch wenn die Texterkennung einen Buchstaben falsch liest. Ein * steht für beliebige Zeichen: KD-* trifft KD-123456. Die Liste bleibt nur auf diesem Handy.</p>
-  </div>
+  <h2>Meine Daten – werden immer geschwärzt</h2>
+  <div class="card me"><div><b id="meName">Noch nicht eingetragen</b><span id="meInfo">Name, Adresse, Geburtsdatum, Nummern</span></div><button class="mini" id="meEdit">Ändern</button></div>
 
   <details class="set">
     <summary>Was wird geschwärzt?</summary>
@@ -181,6 +182,7 @@ html,body{touch-action:pan-x pan-y}
     <div class="seg"><button id="mTap" class="on">Wort antippen</button><button id="mDraw">Kasten ziehen</button></div>
     <div class="seg"><button id="zOut" aria-label="Verkleinern">−</button><button id="zIn" aria-label="Vergrößern">+</button></div>
     <div class="seg"><button id="pv">Vorschau</button></div>
+    <div class="seg"><button id="rep">Fehler melden</button></div>
   </div>
   <div class="stage" id="stage"><canvas id="cv" aria-label="Seite"></canvas></div>
   <div class="legend"><span><em style="background:var(--mark);box-shadow:0 0 0 1px #ca8a04"></em>wird geschwärzt</span><span><em style="outline:1.5px dashed #1d4ed8"></em>erkannt, aber aus</span><span><em style="background:#000c"></em>dein Kasten</span><span><em style="background:#000c;box-shadow:0 0 0 2px #dc2626"></em>vom Prüfer nachgeschwärzt</span><span><em style="outline:1.5px dashed #16a34a"></em>Absender – bleibt sichtbar</span></div>
@@ -200,6 +202,17 @@ html,body{touch-action:pan-x pan-y}
   <div class="nav"><button class="btn ghost" id="resBack">‹ Nochmal prüfen</button><button class="btn ghost" id="again">Neuer Scan</button></div>
 </section>
 
+<div class="sheet" id="meSheet" hidden><div class="card">
+  <b style="font-size:19px">Meine Daten</b>
+  <p class="note" style="margin-top:4px">Das wird in jedem Brief gesucht und immer geschwärzt – auch wenn nur der Vorname oder nur der Nachname dasteht. Bleibt nur auf diesem Handy.</p>
+  <div class="row2"><div><label class="f" for="meV">Vorname</label><input id="meV" autocomplete="off"></div><div><label class="f" for="meN">Nachname</label><input id="meN" autocomplete="off"></div></div>
+  <label class="f" for="meS">Straße und Hausnummer</label><input id="meS" autocomplete="off">
+  <div class="row2"><div><label class="f" for="meP">PLZ</label><input id="meP" inputmode="numeric" autocomplete="off"></div><div><label class="f" for="meO">Ort</label><input id="meO" autocomplete="off"></div></div>
+  <label class="f" for="meG">Geburtsdatum</label><input id="meG" placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off">
+  <label class="f" for="meZ">Meine Nummern (Kunden-Nr., Aktenzeichen, IBAN …) – eine pro Zeile</label><textarea id="meZ"></textarea>
+  <label class="f" for="list">Weitere Namen (Familie, Kollegen) – einer pro Zeile</label><textarea id="list" placeholder="z. B.&#10;Ayşe&#10;Yılmaz"></textarea>
+  <div class="nav"><button class="btn ghost" id="meLater">Später</button><button class="btn main" id="meSave">Speichern</button></div>
+</div></div>
 <div class="busy" id="busy" hidden><div class="card"><b id="bMain">Bitte warten …</b><div class="prog"><i id="bBar"></i></div><div class="note" id="bSub"></div><p class="note">Lass den Bildschirm an. Alles passiert auf deinem Handy.</p></div></div>
 <div class="busy" id="scanSheet" hidden><div class="card"><b id="snN">1 Seite aufgenommen</b><p class="note">Noch eine Seite fotografieren oder fertig machen. Tipp: Blatt flach auf einen dunklen Tisch legen, gutes Licht, das ganze Blatt mit etwas Rand ins Bild. Die App zieht die Seite dann selbst gerade.</p><div class="nav" style="flex-direction:column"><label class="btn ghost" for="inCam">+ Noch eine Seite</label><button class="btn main" id="snDone">Fertig – jetzt schwärzen</button><button class="mini del" id="snX">Abbrechen</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -218,6 +231,7 @@ const CATS=[['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, 
 const DEF={absender:true,pruefer:true,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
 const S={...DEF,...load('dss-settings',{})};
 let LIST=load('dss-list',[]);
+let ME=load('dss-me',null);
 
 /*DETECT-START*/
 const L='A-Za-zÄÖÜäöüß';
@@ -250,6 +264,8 @@ const ISID_RE=/PERSONALAUSWEIS|IDENTITY\s*CARD|REISEPASS|PASSPORT|AUFENTHALTSTIT
 const ND=t=>{const d=(t.match(/\d/g)||[]).length;if(d<3||t.length-d>3)return t;return t.replace(/[Oo]/g,'0').replace(/[Il|]/g,'1').replace(/S/g,'5').replace(/B/g,'8')};
 function rowText(row){let s='';const pos=[];row.forEach((w,i)=>{if(i)s+=' ';const t=ND(w.t);pos.push([s.length,s.length+t.length]);s+=t});return{s,pos}}
 const FX=t=>t.replace(/^[$§]/,'S').replace(/^[|]/,'I');
+const fold=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').replace(/[łŁ]/g,'l').replace(/ß/g,'ss').replace(/[øØ]/g,'o').toLowerCase().replace(/[^a-z]/g,'');
+const NOTNAME=new Set(['herr','herrn','frau','familie','fam','eheleute','firma','sehr','geehrte','geehrter','liebe','lieber','hallo','guten','tag','und','dr','prof','sie','ihr','ihre','ihnen','von','van','der','die','das','den','dem','des','mit','fur','bei','am','im','an','in','zu','co']);
 const normW=t=>t.toLowerCase().replace(/[^\p{L}]/gu,'');
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;for(let j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));if(cur[j]<mn)mn=cur[j]}if(mn>max)return max+1;prev=cur}return prev[b.length]}
 const FIRST=new Set(('max moritz paul paula leon lukas lucas luca luka finn felix jonas elias noah ben tim tom jan jannik niklas nico nicolas julian julius jakob jacob david daniel michael thomas andreas stefan stephan markus marcus christian martin peter klaus claus jürgen uwe dieter wolfgang manfred werner helmut gerhard horst günter günther heinz karl carl walter rainer bernd frank torsten thorsten jörg dirk sven jens ralf ralph olaf holger kevin dennis marcel patrick sebastian tobias florian philipp benjamin oliver matthias mathias alexander maximilian fabian dominik robert richard hermann otto fritz kurt rolf volker detlef detlev norbert reinhard joachim hans heinrich wilhelm friedrich georg josef joseph johann johannes ludwig erich bruno alfred ulrich rüdiger hubert gregor lars nils timo rené rene pascal steffen mirko björn carsten karsten marc mark andré andre ingo henning malte hendrik luis louis henry theo emil oskar oscar mats ole samuel aaron adam vincent valentin konstantin leonard leonhard mika milan liam matteo simon anton jonathan joel lennard lennart till jannis yannick marvin justin mike chris christopher kristian erik eric enrico ricardo roberto sergio carlos jose josé juan pedro pablo mario marco sascha gerd gerald harald herbert siegfried egon edgar arno armin axel bernhard dietmar eckhard elmar erwin ewald gunnar hartmut helge jochen konrad lothar lutz manuel mathis nikolai nikolaus oswald reiner roland rudolf sigmund udo waldemar wilfried willi willy winfried '+
@@ -286,6 +302,10 @@ function detect(p){
   p.isID=ISID_RE.test(full)||texts.some(t=>/<{2,}/.test(t.s)&&t.s.replace(/\s/g,'').length>20);
   const add=(w,c)=>{if(!w.cats.includes(c))w.cats.push(c)};
   const plzRows=[];
+  const MEO=(typeof ME!=='undefined'&&ME)||{};const MEN=[];const MEW=[];
+  [MEO.plz,...String(MEO.nummern||'').split(/[\n,;]+/)].forEach(x=>{const n=String(x||'').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,'');if(n.length>=4&&/\d/.test(n))MEN.push(n)});
+  if(MEO.geb){const d=String(MEO.geb).match(/(\d{1,2})\D+(\d{1,2})\D+(\d{2,4})/);if(d){const dd=d[1].padStart(2,'0'),mm=d[2].padStart(2,'0'),yy=d[3].length===2?d[3]:d[3];MEN.push(dd+mm+yy,dd+mm+yy.slice(-2),d[1]+d[2]+yy)}}
+  [MEO.vorname,MEO.nachname,MEO.strasse,MEO.ort].forEach(x=>String(x||'').split(/[\s\-]+/).forEach(y=>{const f=fold(y);if(f.length>=3&&!/^(str|strasse|weg|platz)$/.test(f))MEW.push(f)}));
   const fuzzy=LIST.map(x=>x.trim()).filter(x=>!/[*\s]/.test(x)&&normW(x).length>=5).map(normW);
   const custom=LIST.map(x=>x.trim()).filter(x=>x.length>1).map(x=>{try{return new RegExp(NB+x.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'[A-Za-zÄÖÜäöüß0-9\\-\\/.]*').replace(/\s+/g,'\\s+')+'(?![A-Za-zÄÖÜäöüß0-9])','gi')}catch(e){return null}}).filter(Boolean);
   rows.forEach((row,ri)=>{
@@ -305,7 +325,7 @@ function detect(p){
     // Geburt
     label(GEB_RE,'geburt','geb');
     // Namen
-    label(ANREDE_RE,'namen','name');label(NAMEL_RE,'namen','name');
+    label(ANREDE_RE,'namen','name');{const before=new Set(row.filter(w=>w.cats.includes('namen')));label(NAMEL_RE,'namen','name');row.forEach(w=>{if(w.cats.includes('namen')&&!before.has(w))w.pn=1})}
     // Kfz-Kennzeichen (z. B. E-AB 1234)
     each(/(?<![A-Za-zÄÖÜ0-9])[A-ZÄÖÜ]{1,3}[-\s][A-Z]{1,2}\s?\d{1,4}[EH]?(?![A-Za-z0-9])/g,m=>markR(m.index,m.index+m[0].length,'nummern'));
     // Lange Zahlen
@@ -324,6 +344,10 @@ function detect(p){
       if(/<{2,}/.test(s))row.forEach(w=>add(w,'ausweis'));
       row.forEach(w=>{const t=w.t.replace(/[.,;:]+$/,'');if(/\d/.test(t)||(t.length>=2&&/^[A-ZÄÖÜ0-9][A-ZÄÖÜ0-9.\-\/<']*$/.test(t)&&!ID_STOP.has(t)))add(w,'ausweis')});
     }
+    // Meine Daten: Nummern, PLZ, Geburtsdatum auch über mehrere Wörter verteilt
+    if(MEN.length){const al=row.map(w=>w.t.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,''));
+      for(let i=0;i<row.length;i++){let acc='';for(let j=i;j<row.length&&j<i+8;j++){acc+=al[j];if(!acc)break;if(MEN.some(n=>acc===n||(acc.length>=n.length&&acc.startsWith(n)&&j===i))){for(let k=i;k<=j;k++)add(row[k],'eigen');break}if(!MEN.some(n=>n.startsWith(acc)))break}}}
+    if(MEW.length)row.forEach(w=>{const f=fold(w.t);if(f.length>=3&&MEW.some(a=>f===a||(f.length>=5&&a.length>=5&&lev(f,a,1)<=1)||(f.length>=8&&lev(f,a,2)<=2)))add(w,'eigen')});
     // Eigene Liste
     custom.forEach(re=>each(re,m=>markR(m.index,m.index+m[0].length,'eigen')));
     fuzzy.forEach(f=>row.forEach(w=>{const n=normW(w.t);if(n.length>=f.length-2&&lev(n,f,f.length>=9?2:1)<=(f.length>=9?2:1))add(w,'eigen')}));
@@ -340,6 +364,7 @@ function detect(p){
   if(blk){blk.lines.forEach(l=>l.forEach(w=>add(w,'adresse')));blk.names.forEach(w=>add(w,'namen'))}
   p.streets=blk?blk.streets:[];p.recip=blk?blk.names.map(w=>normW(w.t)).filter(n=>n.length>=3):[];p.blk=blk?{score:blk.score,lines:blk.lines.length,y0:Math.min(...blk.lines.flat().map(w=>w.y0)),y1:Math.max(...blk.lines.flat().map(w=>w.y1))}:null;
   p.auto=S.adressfeld&&blk?blk.box:null;
+  wholeGroups(p);freeDates(p);
   // Reserve: Zeilen direkt über PLZ und Ort (Name, Straße), nur wenn kein Block erkannt
   const H=p.h||1;
   if(!blk)plzRows.forEach(pr=>{
@@ -356,6 +381,16 @@ function detect(p){
     }
   });
 }
+// Ganze Nummer schwärzen: Teile direkt daneben (Ziffern, einzelne Großbuchstaben, / -) gehören dazu
+function wholeGroups(p){const NUMC=['nummern','iban','lang','eigen','ausweis'];
+  for(const row of p.rowsW){let changed=true,guard=0;while(changed&&guard++<6){changed=false;
+    row.forEach((w,i)=>{const c=w.cats.find(x=>NUMC.includes(x));if(!c||!/\d/.test(w.t))return;const h=w.y1-w.y0;
+      for(const j of [i-1,i+1]){const o=row[j];if(!o||o.cats.includes(c))continue;const gap=j<i?w.x0-o.x1:o.x0-w.x1;if(gap>h*1.1)continue;const t=o.t.replace(/[.,;:)]$/,'');
+        if(/:$/.test(o.t)||/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(t))continue;
+        if(/^[A-Z0-9][A-Z0-9\-\/.]*$/.test(t)&&(/\d/.test(t)||t.length<=3)){o.cats.push(c);changed=true}}})}}}
+// Datum nie schwärzen – außer Geburtsdatum, Ausweis oder „Meine Daten“
+function freeDates(p){for(const row of p.rowsW){const {s,pos}=rowText(row);DATE_RE.lastIndex=0;let m;while((m=DATE_RE.exec(s))){const a=m.index,b=a+m[0].length;
+  row.forEach((w,i)=>{if(pos[i][0]<b&&pos[i][1]>a&&!w.cats.some(c=>c==='geburt'||c==='ausweis'||c==='eigen'))w.cats=w.cats.filter(c=>c==='datum')})}}}
 const ANR_RE=/^(herrn?|frau|familie|fam\.|eheleute|firma|herrn und frau|an\s|an$|z\.\s?hd|c\/o)/i;
 const SALUT_RE=/^(sehr|liebe[rs]?|hallo|guten|betreff|betr\.|ihr\s+zeichen|unser\s+zeichen|datum|seite)/i;
 const PLZL_RE=/(?<![\d])(?:D[-\s]?)?\d{5}\s*\p{Lu}[\p{L}\-]+/u;
@@ -426,15 +461,11 @@ const SENDL_RE=/^(tel(efon|\.)?|fon|fax|telefax|e-?mail|mail|internet|web|www|ho
 const FOOT_RE=/(bankverbindung|iban|bic|sitz\b|sitz:|geschäftsführ|vorstand|registergericht|amtsgericht|hrb|hra|\bust\b|ust-?id|steuer-?nr|aufsichtsrat|vorsitz|www\.|\.de\b|telefon|telefax|e-?mail|gläubiger-?id|handelsregister)/i;
 const PAY_RE=/(überweis|einzahl|zahlen\s+sie|zahlung|auf\s+(das|unser)(e)?\s+(unten\s+genannte\s+)?konto|zahlungsempfänger|empfänger|bankverbindung|unser(e)?\s+(konto|bank))/i;
 const MYPAY_RE=/(ihr(e|em|er)?\s+(konto|iban|bank)|abbuch|lastschrift|mandat|erstatt|gutschr|von\s+ihrem)/i;
-function keepSender(list){
+function keepSender(list,recIn){
   for(const p of list)for(const w of p.words)w.keep=false;
-  if(!S.absender){const all=new Set();list.forEach(p=>nameTokens(p).forEach(n=>all.add(n)));list.forEach(p=>p.rec=[...all]);return}
-  // Empfänger: Namen aus dem Adressfeld und aus der Anrede – die bleiben immer schwarz
-  const rec=new Set();
-  for(const p of list){(p.recip||[]).forEach(n=>rec.add(n));
-    for(const r of p.rowsW){const t=r.map(w=>w.t).join(' ');if(/^\s*(sehr\s+geehrte|liebe[rs]?|hallo|guten\s+tag)/i.test(t))r.forEach(w=>{if(w.cats.includes('namen')){const n=normW(w.t);if(n.length>=3)rec.add(n)}})}}
-  list.forEach(p=>p.rec=[...rec]);
-  const isRec=w=>{const n=normW(w.t);return n.length>=3&&(rec.has(n)||(n.length>=6&&[...rec].some(a=>a.length>=6&&lev(n,a,1)<=1)))};
+  if(!S.absender)return;
+  const rec=recIn||recTokens(list);
+  const isRec=w=>nameHit(fold(w.t),rec)||w.t.split('-').some(x=>nameHit(fold(x),rec));
   const letterDocs=new Set(list.filter(p=>p.blk).map(p=>(p.doc?p.doc.id:0)));
   const drop=(w,cs)=>{if(w.cats.includes('eigen')||isRec(w))return;if(w.cats.includes('kontakt')||w.cats.includes('adresse'))cs=cs.concat(['lang']);const before=w.cats.length;w.cats=w.cats.filter(c=>!cs.includes(c));if(w.cats.length!==before||!w.cats.length)w.keep=true};
   for(const p of list){
@@ -469,7 +500,7 @@ function checkLeaks(p,rw,R){
     if(boxes.some(b=>ov(r,b)>0.5))continue;                       // Rest vom schwarzen Kasten
     const orig=p.words.filter(w=>ov(r,w)>0.3);
     if(orig.some(w=>w.keep))continue;                              // Absender, bleibt sichtbar
-    const n=normW(r.t);const isRecN=n.length>=3&&(rec.has(n)||(n.length>=6&&[...rec].some(a=>a.length>=6&&lev(n,a,1)<=1)));
+    const n=fold(r.t);const isRecN=nameHit(n,rec);
     let bad=isRecN;
     const dateBit=/^\d{1,2}[.,]\d{1,4}([.,]\d{2,4})?[.,]?$/.test(r.t)&&r.cats.every(c=>c==='lang'||c==='datum');
     if(!bad&&!dateBit&&al.length>=3&&r.cats.some(c=>c!=='datum'&&S[c])){
@@ -482,8 +513,28 @@ function checkLeaks(p,rw,R){
   for(const row of pp.rowsW)row.forEach((r,i)=>{if(r.hit||!/^\d{1,2}[.,]?$/.test(r.t))return;const h=r.y1-r.y0,nb=[row[i-1],row[i+1]].filter(Boolean);
     if(nb.some(o=>o.hit&&Math.min(Math.abs(r.x0-o.x1),Math.abs(o.x0-r.x1))<h*1.3)){r.hit=1;hits.push({x0:r.x0-h*0.35,y0:r.y0-h*0.2,x1:r.x1+h*0.35,y1:r.y1+h*0.2,t:r.t})}});
   return hits}
+// Empfänger-Namen sammeln: Adressfeld, Anrede, „Name:“-Felder, Meine Daten, eigene Liste
+function recTokens(list){const rec=new Set();const put=t=>{String(t||'').split(/[\s\-]+/).forEach(y=>{const f=fold(y);if(f.length>=3&&!NOTNAME.has(f)&&!NAME_STOP.has(normW(y)))rec.add(f)})};
+  for(const p of list){(p.recip||[]).forEach(put);
+    for(const r of p.rowsW){const t=r.map(w=>w.t).join(' ');const sal=/^\s*(sehr\s+geehrte|liebe[rs]?|hallo|guten\s+(tag|morgen|abend))/i.test(t);
+      r.forEach(w=>{if(w.cats.includes('namen')&&(sal||w.pn)&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t))put(w.t.replace(/[,.]$/,''))})}}
+  const MEO=(typeof ME!=='undefined'&&ME)||{};put(MEO.vorname);put(MEO.nachname);
+  (LIST||[]).forEach(x=>{if(!/[*\d]/.test(x))put(x)});return rec}
+function nameHit(f,set){if(f.length<3)return false;if(set.has(f))return true;if(f.length>=5&&f.endsWith('s')&&set.has(f.slice(0,-1)))return true;
+  if(f.length>=6)for(const a of set)if(a.length>=6&&lev(f,a,1)<=1)return true;return false}
 function propagateNames(list){const st=new Set();list.forEach(p=>(p.streets||[]).forEach(n=>st.add(n)));if(st.size)list.forEach(p=>p.words.forEach(w=>{const n=normW(w.t);if(n.length>=5&&(st.has(n)||(n.length>=8&&[...st].some(a=>a.length>=8&&lev(n,a,1)<=1)))){w.cats.includes('adresse')||w.cats.push('adresse')}}));
-  const all=new Set();list.forEach(p=>nameTokens(p).forEach(n=>all.add(n)));if(!all.size){keepSender(list);return}list.forEach(p=>p.words.forEach(w=>{const n=normW(w.t);if(n.length>=3&&(all.has(n)||(n.length>=6&&[...all].some(a=>a.length>=6&&lev(n,a,1)<=1))))w.cats.includes('namen')||w.cats.push('namen')}));keepSender(list)}
+  const rec=recTokens(list);const base=new Set(rec);if(!S.absender||!rec.size)list.forEach(p=>nameTokens(p).forEach(n=>base.add(fold(n))));
+  list.forEach(p=>p.rec=[...base]);
+  if(base.size)list.forEach(p=>{for(const row of p.rowsW){const hit=new Set();
+    row.forEach(w=>{const parts=w.t.split('-');const f=fold(w.t);if(nameHit(f,base)||(parts.length>1&&parts.some(x=>nameHit(fold(x),base)))){w.cats.includes('namen')||w.cats.push('namen');hit.add(w)}});
+    // Vorname + Nachname immer zusammen: Nachbarwort mit Großbuchstaben gehört dazu
+    row.forEach((w,i)=>{if(!hit.has(w))return;const h=w.y1-w.y0;
+      for(const j of [i-1,i+1]){const o=row[j];if(!o||o.cats.includes('namen'))continue;const gap=j<i?w.x0-o.x1:o.x0-w.x1;if(gap>h*1.2)continue;
+        if(j>i&&/[,.;:]$/.test(w.t))continue;if(j<i&&/[,.;:]$/.test(o.t))continue;const f=fold(o.t);
+        const caps=t=>/^[\p{Lu}'\-]{2,}[,.]?$/u.test(FX(t));
+        const like=FIRST.has(normW(o.t))||(caps(w.t)&&caps(o.t))||(j>i&&i>0&&/^(herrn?|frau)$/i.test(row[i-1].t)&&FIRST.has(normW(w.t)));
+        if(like&&/^\p{Lu}/u.test(FX(o.t))&&f.length>=2&&!NOTNAME.has(f)&&!NAME_STOP.has(normW(o.t))&&!/(nummer|datum|zeichen|ung|keit|heit|schaft|konto|rechnung|vertrag|straße|strasse|gmbh)$/.test(f))o.cats.push('namen')}})}});
+  keepSender(list,base)}
 function toRows(words){
   const ws=words.slice().sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));const rows=[];
   for(const w of ws){const yc=(w.y0+w.y1)/2,h=w.y1-w.y0;const r=rows[rows.length-1];
@@ -820,6 +871,25 @@ function redetect(){const L=allPages().filter(p=>p.status==='fertig');L.forEach(
 
 (async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,check:x.check||null,chkWarn:x.chkWarn||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
 setTimeout(()=>getWorker().catch(()=>{}),300);
+
+// ---------- Meine Daten ----------
+{const F={vorname:'meV',nachname:'meN',strasse:'meS',plz:'meP',ort:'meO',geb:'meG',nummern:'meZ'};
+ const showMe=()=>{const m=ME||{};const nm=[m.vorname,m.nachname].filter(Boolean).join(' ');$('#meName').textContent=nm||'Noch nicht eingetragen';
+   const n=Object.values(m).filter(v=>String(v||'').trim()).length;$('#meInfo').textContent=n?n+' Angaben gespeichert – nur auf diesem Handy':'Name, Adresse, Geburtsdatum, Nummern'};
+ const open=()=>{const m=ME||{};for(const k in F)$('#'+F[k]).value=m[k]||'';$('#list').value=LIST.join('\n');$('#meSheet').hidden=false};
+ $('#meEdit').onclick=open;
+ $('#meLater').onclick=()=>{$('#meSheet').hidden=true;store('dss-me-later',1)};
+ $('#meSave').onclick=()=>{const m={};for(const k in F)m[k]=$('#'+F[k]).value.trim();ME=Object.values(m).some(Boolean)?m:null;store('dss-me',ME);
+   LIST=$('#list').value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);$('#meSheet').hidden=true;showMe();redetect();toast('Gespeichert – wird ab jetzt immer geschwärzt.')};
+ showMe();if(!ME&&!load('dss-me-later',0)&&!LIST.length)setTimeout(open,600)}
+// ---------- Fehler melden (ohne deine Daten) ----------
+$('#rep').onclick=async()=>{const p=pages()[cur];if(!p||p.status!=='fertig')return;const rec=new Set(p.rec||[]);
+  const LAB=/(nummer|nr\.?|zeichen|datum|konto|iban|bic|kunde|vertrag|rechnung|telefon|fax|mail|stra(ß|ss)e|herr|frau|sehr|geehrte|betreff|anschrift|name|geburt|grü(ß|ss)e|mit|freundlichen|bescheid|mahnung|antrag|seite|von|vom|bis|an|am)/i;
+  const mask=t=>{const f=fold(t);if((f.length>=3&&rec.has(f))||/\d/.test(t)||!(/^\p{Ll}/u.test(t)||LAB.test(t)))return t.replace(/\p{Lu}/gu,'X').replace(/\p{Ll}/gu,'x').replace(/\d/g,'9');return t};
+  const st=w=>isOn(w)?'■':w.keep?'A':'';
+  const lines=p.rowsW.map(r=>r.map(w=>{const m=mask(w.t),k=st(w);return k?m+'['+k+']':m}).join(' '));
+  const txt='DSS-Fehlerbericht v10 · Seite '+(cur+1)+' · '+Math.round(p.w)+'x'+Math.round(p.h)+' · Adressfeld: '+(p.blk?'ja ('+p.blk.lines+' Zeilen)':'nein')+' · Prüfer: '+(p.check?p.check.n:'-')+'\n[■]=schwarz [A]=Absender sichtbar\n'+lines.join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Kopiert! Jetzt im Claude-Chat einfügen und dazuschreiben, was falsch ist.')}catch(e){const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;inset:10% 5%;z-index:60;font-size:12px';document.body.appendChild(t);t.select();toast('Text markiert – auf „Kopieren“ tippen, dann im Chat einfügen.');t.onblur=()=>t.remove()}};
 }
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
