@@ -162,6 +162,7 @@ html,body{touch-action:pan-x pan-y}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben bis „Neuer Scan“ (höchstens 24 Stunden) nur auf diesem Handy gespeichert – falls die App mal abstürzt.</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 14</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -227,8 +228,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const MAXPAGES=150,LONG=2000,OCRMAX=3200,SRCMAX=4096,LIMIT=24*1024*1024;
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const CATS=[['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
-const DEF={absender:true,pruefer:true,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
+const CATS=[['detektiv','Namens-Detektiv (KI auf dem Handy): erkennt Namen auch ohne Liste und ohne „Herr/Frau“ – lädt einmal ca. 135 MB, am besten im WLAN'],['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
+const DEF={detektiv:true,absender:true,pruefer:true,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
 const S={...DEF,...load('dss-settings',{})};
 let LIST=load('dss-list',[]);
 let ME=load('dss-me',null);
@@ -265,7 +266,7 @@ const ND=t=>{const d=(t.match(/\d/g)||[]).length;if(d<3||t.length-d>3)return t;r
 function rowText(row){let s='';const pos=[];row.forEach((w,i)=>{if(i)s+=' ';const t=ND(w.t);pos.push([s.length,s.length+t.length]);s+=t});return{s,pos}}
 const FX=t=>t.replace(/^[$§]/,'S').replace(/^[|]/,'I');
 const fold=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').replace(/[łŁ]/g,'l').replace(/ß/g,'ss').replace(/[øØ]/g,'o').toLowerCase().replace(/[^a-z]/g,'');
-const NOTNAME=new Set(['herr','herrn','frau','familie','fam','eheleute','firma','sehr','geehrte','geehrter','liebe','lieber','hallo','guten','tag','und','dr','prof','sie','ihr','ihre','ihnen','von','van','der','die','das','den','dem','des','mit','fur','bei','am','im','an','in','zu','co']);
+const NOTNAME=new Set(['seite','anlage','betreff','datum','herr','herrn','frau','familie','fam','eheleute','firma','sehr','geehrte','geehrter','liebe','lieber','hallo','guten','tag','und','dr','prof','sie','ihr','ihre','ihnen','von','van','der','die','das','den','dem','des','mit','fur','bei','am','im','an','in','zu','co']);
 const normW=t=>t.toLowerCase().replace(/[^\p{L}]/gu,'');
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];let mn=i;for(let j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));if(cur[j]<mn)mn=cur[j]}if(mn>max)return max+1;prev=cur}return prev[b.length]}
 const FIRST=new Set(('max moritz paul paula leon lukas lucas luca luka finn felix jonas elias noah ben tim tom jan jannik niklas nico nicolas julian julius jakob jacob david daniel michael thomas andreas stefan stephan markus marcus christian martin peter klaus claus jürgen uwe dieter wolfgang manfred werner helmut gerhard horst günter günther heinz karl carl walter rainer bernd frank torsten thorsten jörg dirk sven jens ralf ralph olaf holger kevin dennis marcel patrick sebastian tobias florian philipp benjamin oliver matthias mathias alexander maximilian fabian dominik robert richard hermann otto fritz kurt rolf volker detlef detlev norbert reinhard joachim hans heinrich wilhelm friedrich georg josef joseph johann johannes ludwig erich bruno alfred ulrich rüdiger hubert gregor lars nils timo rené rene pascal steffen mirko björn carsten karsten marc mark andré andre ingo henning malte hendrik luis louis henry theo emil oskar oscar mats ole samuel aaron adam vincent valentin konstantin leonard leonhard mika milan liam matteo simon anton jonathan joel lennard lennart till jannis yannick marvin justin mike chris christopher kristian erik eric enrico ricardo roberto sergio carlos jose josé juan pedro pablo mario marco sascha gerd gerald harald herbert siegfried egon edgar arno armin axel bernhard dietmar eckhard elmar erwin ewald gunnar hartmut helge jochen konrad lothar lutz manuel mathis nikolai nikolaus oswald reiner roland rudolf sigmund udo waldemar wilfried willi willy winfried '+
@@ -352,7 +353,7 @@ function detect(p){
     // Meine Daten: Nummern, PLZ, Geburtsdatum auch über mehrere Wörter verteilt
     if(MEN.length){const al=row.map(w=>w.t.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,''));
       for(let i=0;i<row.length;i++){let acc='';for(let j=i;j<row.length&&j<i+8;j++){acc+=al[j];if(!acc)break;if(MEN.some(n=>acc===n||(acc.length>=n.length&&acc.startsWith(n)&&j===i))){for(let k=i;k<=j;k++)add(row[k],'eigen');break}if(!MEN.some(n=>n.startsWith(acc)))break}}}
-    if(MEW.length)row.forEach(w=>{const f=fold(w.t);if(f.length>=3&&MEW.some(a=>f===a||(f.length>=5&&a.length>=5&&lev(f,a,1)<=1)||(f.length>=8&&lev(f,a,2)<=2)))add(w,'eigen')});
+    if(MEW.length){const MS=new Set(MEW);row.forEach((w,i)=>{if(nameHitRaw(w.t,MS))add(w,'eigen');const o=row[i+1];if(o&&o.x0-w.x1<(w.y1-w.y0)*0.9&&/^\p{L}{1,8}$/u.test(w.t)&&nameHitRaw(w.t+o.t,MS)){add(w,'eigen');add(o,'eigen')}})}
     // Eigene Liste
     custom.forEach(re=>each(re,m=>markR(m.index,m.index+m[0].length,'eigen')));
     fuzzy.forEach(f=>row.forEach(w=>{const n=normW(w.t);if(n.length>=f.length-2&&lev(n,f,f.length>=9?2:1)<=(f.length>=9?2:1))add(w,'eigen')}));
@@ -369,6 +370,7 @@ function detect(p){
   if(blk){blk.lines.forEach(l=>l.forEach(w=>add(w,'adresse')));blk.names.forEach(w=>add(w,'namen'))}
   p.streets=blk?blk.streets:[];p.recip=blk?blk.names.map(w=>normW(w.t)).filter(n=>n.length>=3):[];p.blk=blk?{score:blk.score,lines:blk.lines.length,y0:Math.min(...blk.lines.flat().map(w=>w.y0)),y1:Math.max(...blk.lines.flat().map(w=>w.y1))}:null;
   p.auto=S.adressfeld&&blk?blk.box:null;
+  if(p.ner&&S.detektiv!==false)p.ner.forEach(i=>{const w=p.words[i];if(w&&!/\d/.test(w.t)&&!NOTNAME.has(fold(w.t)))add(w,'namen')});
   wholeGroups(p);freeDates(p);
   // Reserve: Zeilen direkt über PLZ und Ort (Name, Straße), nur wenn kein Block erkannt
   const H=p.h||1;
@@ -470,7 +472,7 @@ function keepSender(list,recIn){
   for(const p of list)for(const w of p.words)w.keep=false;
   if(!S.absender)return;
   const rec=recIn||recTokens(list);
-  const isRec=w=>nameHit(fold(w.t),rec)||w.t.split('-').some(x=>nameHit(fold(x),rec));
+  const isRec=w=>nameHitRaw(w.t,rec)||w.t.split('-').some(x=>nameHitRaw(x,rec));
   const letterDocs=new Set(list.filter(p=>p.blk).map(p=>(p.doc?p.doc.id:0)));
   const drop=(w,cs)=>{if(w.cats.includes('eigen')||isRec(w))return;if(w.cats.includes('kontakt')||w.cats.includes('adresse'))cs=cs.concat(['lang']);const before=w.cats.length;w.cats=w.cats.filter(c=>!cs.includes(c));if(w.cats.length!==before||!w.cats.length)w.keep=true};
   for(const p of list){
@@ -507,7 +509,7 @@ function checkLeaks(p,rw,R){
     if(boxes.some(b=>ov(r,b)>0.5))continue;                       // Rest vom schwarzen Kasten
     const orig=p.words.filter(w=>ov(r,w)>0.3);
     if(orig.some(w=>w.keep))continue;                              // Absender, bleibt sichtbar
-    const n=fold(r.t);const isRecN=nameHit(n,rec);
+    const n=fold(r.t);const isRecN=nameHitRaw(r.t,rec);
     let bad=isRecN;
     const dateBit=/^\d{1,2}[.,]\d{1,4}([.,]\d{2,4})?[.,]?$/.test(r.t)&&r.cats.every(c=>c==='lang'||c==='datum');
     if(!bad&&!dateBit&&al.length>=3&&r.cats.some(c=>c!=='datum'&&S[c])){
@@ -527,13 +529,23 @@ function recTokens(list){const rec=new Set();const put=t=>{String(t||'').split(/
       r.forEach(w=>{if(w.cats.includes('namen')&&(sal||w.pn)&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t))put(w.t.replace(/[,.]$/,''))})}}
   const MEO=(typeof ME!=='undefined'&&ME)||{};put(MEO.vorname);put(MEO.nachname);
   (LIST||[]).forEach(x=>{if(!/[*\d]/.test(x))put(x)});return rec}
+// Schlüssel, der typische Lesefehler gleich macht: 1/i/l/|, 0/o, 5/s, 8/b, rn/m, vv/w, cl/d
+const okey=t=>{let x=String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i').replace(/[łŁ]/g,'l').replace(/ß/g,'ss');
+  x=x.replace(/rn/g,'m').replace(/vv/g,'w').replace(/cl/g,'d').replace(/[1il|!]/g,'l').replace(/0/g,'o').replace(/5/g,'s').replace(/8/g,'b').replace(/\$/g,'s');return x.replace(/[^a-z]/g,'')};
+const OKC=new WeakMap();const okSet=set=>{let o=OKC.get(set);if(!o){o=new Set([...set].map(okey));OKC.set(set,o)}return o};
+function nameHitRaw(raw,set){const t=String(raw||'').replace(/[,.;:]+$/,'');if(!set.size)return false;const f=fold(t);if(NOTNAME.has(f)||NOTNAME.has(okey(t)))return false;if(nameHit(f,set))return true;
+  if(/^\d+$/.test(t))return false;const k=okey(t);if(k.length<3)return false;const os=okSet(set);if(os.has(k))return true;if(k.length>=5&&k.endsWith('s')&&os.has(k.slice(0,-1)))return true;
+  if(k.length>=5&&/^[\p{Lu}$§|\d]/u.test(t))for(const a of os)if(a.length>=5&&Math.abs(a.length-k.length)<=1&&lev(k,a,1)<=1)return true;return false}
 function nameHit(f,set){if(f.length<3)return false;if(set.has(f))return true;if(f.length>=5&&f.endsWith('s')&&set.has(f.slice(0,-1)))return true;
   if(f.length>=6)for(const a of set)if(a.length>=6&&lev(f,a,1)<=1)return true;return false}
 function propagateNames(list){const st=new Set();list.forEach(p=>(p.streets||[]).forEach(n=>st.add(n)));if(st.size)list.forEach(p=>p.words.forEach(w=>{const n=normW(w.t);if(n.length>=5&&(st.has(n)||(n.length>=8&&[...st].some(a=>a.length>=8&&lev(n,a,1)<=1)))){w.cats.includes('adresse')||w.cats.push('adresse')}}));
   const rec=recTokens(list);const base=new Set(rec);if(!S.absender||!rec.size)list.forEach(p=>nameTokens(p).forEach(n=>base.add(fold(n))));
   list.forEach(p=>p.rec=[...base]);
   if(base.size)list.forEach(p=>{for(const row of p.rowsW){const hit=new Set();
-    row.forEach(w=>{const parts=w.t.split('-');const f=fold(w.t);if(nameHit(f,base)||(parts.length>1&&parts.some(x=>nameHit(fold(x),base)))){w.cats.includes('namen')||w.cats.push('namen');hit.add(w)}});
+    row.forEach(w=>{const parts=w.t.split('-');if(nameHitRaw(w.t,base)||(parts.length>1&&parts.some(x=>nameHitRaw(x,base)))){w.cats.includes('namen')||w.cats.push('namen');hit.add(w)}});
+    // auseinandergerissene Namen („Ay din“): zwei Stücke zusammen ergeben einen Namen
+    row.forEach((w,i)=>{const o=row[i+1];if(!o||hit.has(w)&&hit.has(o))return;const h=w.y1-w.y0;if(o.x0-w.x1>h*0.9)return;
+      if(/^\p{L}{1,8}$/u.test(w.t)&&/^\p{L}{1,10}[,.]?$/u.test(o.t)&&nameHitRaw(w.t+o.t,base)){[w,o].forEach(x=>{x.cats.includes('namen')||x.cats.push('namen');hit.add(x)})}});
     // Vorname + Nachname immer zusammen: Nachbarwort mit Großbuchstaben gehört dazu
     row.forEach((w,i)=>{if(!hit.has(w))return;const h=w.y1-w.y0;
       for(const j of [i-1,i+1]){const o=row[j];if(!o||o.cats.includes('namen'))continue;const gap=j<i?w.x0-o.x1:o.x0-w.x1;if(gap>h*1.2)continue;
@@ -567,7 +579,7 @@ function show(id){['home','review','result'].forEach(x=>$('#'+x).hidden=x!==id);
 const DB=(()=>{let op;const open=()=>op||(op=new Promise((res,rej)=>{const q=indexedDB.open('dss',1);q.onupgradeneeded=()=>q.result.createObjectStore('pages',{keyPath:'key'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
  const tx=async(m,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('pages',m);const o=fn(t.objectStore('pages'));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})};
  return{put:v=>tx('readwrite',s=>s.put(v)),all:()=>tx('readonly',s=>s.getAll()),clear:()=>tx('readwrite',s=>s.clear()),del:k=>tx('readwrite',s=>s.delete(k))}})();
-function save(p){if(!p||p.status!=='fertig'||!p.blob)return;DB.put({key:p.key,doc:{id:p.doc.id,name:p.doc.name,kind:p.doc.kind},w:p.w,h:p.h,blob:p.blob,tblob:p.tblob,rows:p.rowsW.map(r=>r.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,user:w.user}))),manual:p.manual,warn:p.warn||'',check:p.check||null,chkWarn:p.chkWarn||[],ts:Date.now()}).catch(()=>{})}
+function save(p){if(!p||p.status!=='fertig'||!p.blob)return;DB.put({key:p.key,doc:{id:p.doc.id,name:p.doc.name,kind:p.doc.kind},w:p.w,h:p.h,blob:p.blob,tblob:p.tblob,rows:p.rowsW.map(r=>r.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,user:w.user}))),manual:p.manual,warn:p.warn||'',ner:p.ner||[],check:p.check||null,chkWarn:p.chkWarn||[],ts:Date.now()}).catch(()=>{})}
 let svT;function saveSoon(p){clearTimeout(svT);svT=setTimeout(()=>save(p),400)}
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('gesturechange',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
@@ -742,7 +754,7 @@ async function processNew(){
       if(!ws.length&&!p.warn)p.warn='Auf dieser Seite wurde kein Text gefunden. Schau genau hin und schwärze bei Bedarf von Hand.';
       let c2=c;const mxs=Math.max(c.width,c.height);if(mxs>LONG){const f=LONG/mxs;c2=canvas(c.width*f,c.height*f);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);ws=ws.map(w=>({t:w.t,x0:w.x0*f,y0:w.y0*f,x1:w.x1*f,y1:w.y1*f}));c.width=c.height=1}
       p.w=c2.width;p.h=c2.height;p.blob=await toBlob(c2,0.86);p.url=URL.createObjectURL(p.blob);p.tblob=await thumbBlob(c2);p.thumb=URL.createObjectURL(p.tblob);c2.width=c2.height=1;
-      p.rowsW=toRows(ws);p.words=p.rowsW.flat();p.manual=[];detect(p);p.status='fertig';delete p.src.file;c.width=c.height=1;save(p);
+      p.rowsW=toRows(ws);p.words=p.rowsW.flat();p.manual=[];detect(p);if(S.detektiv!==false){busy(true,head,'Namens-Detektiv sucht Namen …',(i+0.8)/todo.length);try{await nerMark(p)}catch(e){console.warn(e)}}p.status='fertig';delete p.src.file;c.width=c.height=1;save(p);
     }catch(e){console.error(e);p.status='fehler';p.warn='Diese Seite konnte nicht gelesen werden und wird nicht gespeichert.'}
   }
   propagateNames(allPages().filter(p=>p.status==='fertig'));
@@ -752,10 +764,40 @@ async function processNew(){
   busy(false);wakeOff();if(ocrFailed)toast('Die Texterkennung war nicht verfügbar. Bitte Seiten genau prüfen.');openReview(first);
 }
 
+// ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
+const VERSION='14';
+let nerP=null,nerInfo='';
+function getNer(){if(nerP)return nerP;
+  try{if(load('dss-ner-crash',0)>=2){nerInfo='aus (Gerät zu schwach)';return nerP=Promise.reject(new Error('aus'))}}catch(e){}
+  store('dss-ner-crash',(load('dss-ner-crash',0)||0)+1);
+  nerP=(async()=>{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0');
+    const ner=await T.pipeline('token-classification','Xenova/distilbert-base-multilingual-cased-ner-hrl',{dtype:'q8',progress_callback:x=>{if(x.status==='progress'&&x.total>5e6){nerInfo='lädt '+Math.round(x.progress)+' %';const pl=$('#pill');if(pl&&!pl.dataset.busy)pl.dataset.ner=nerInfo}}});
+    await ner('Test Kemal');store('dss-ner-crash',0);nerInfo='bereit';return ner})();
+  nerP.catch(e=>{console.warn('Detektiv',e);if(nerInfo!=='aus (Gerät zu schwach)')nerInfo='nicht verfügbar';store('dss-ner-crash',0)});
+  return nerP}
+async function nerMark(p){if(S.detektiv===false||!p.words.length)return;let ner;try{ner=await Promise.race([getNer(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('zeit')),120000))])}catch(e){return}
+  const idx=new Map(p.words.map((w,i)=>[w,i]));const out=new Set();let chunk=[],len=0;
+  const run=async rows=>{let txt='';const span=[];for(const r of rows){for(const w of r){span.push([txt.length,txt.length+w.t.length,w]);txt+=w.t+' '}txt+='\n'}
+    let res;try{res=await ner(txt)}catch(e){return}let cur=0,last=null;
+    for(const t of res){const piece=String(t.word||'').replace(/^##/,'');if(!piece)continue;const at=txt.indexOf(piece,cur);if(at<0)continue;cur=at+piece.length;
+      if(!/PER$/.test(t.entity||'')||t.score<0.55)continue;for(const [a,b,w] of span)if(a<cur&&b>at)out.add(idx.get(w))}};
+  for(const r of p.rowsW){const l=r.reduce((a,w)=>a+w.t.length+1,0);if(len+l>900&&chunk.length){await run(chunk);chunk=[];len=0}chunk.push(r);len+=l}
+  if(chunk.length)await run(chunk);
+  p.ner=[...out].filter(i=>i!=null);if(p.ner.length)detect(p)}
+// ---------- Lupe: verdächtige Seite oben vergrößert noch einmal lesen ----------
+async function lupe(p){const rec=new Set(p.rec||[]);const MEO=ME||{};if(!rec.size&&!MEO.nummern&&!MEO.geb)return 0;
+  const sal=p.rowsW.some(r=>/^\s*(sehr\s+geehrte|liebe[rs]?\s|hallo|guten\s+tag)/i.test(r.map(w=>w.t).join(' ')));
+  const found=p.words.some(w=>isOn(w)&&(nameHitRaw(w.t,rec)||w.cats.includes('eigen')));if(found||!(p.blk||sal))return 0;
+  const img=await loadImg(p.url);const top=0,hh=p.h*0.5,z=Math.min(2.5,3200/p.w);const c=canvas(p.w*z,hh*z);c.getContext('2d').drawImage(img,0,top,p.w,hh,0,0,c.width,c.height);
+  let ws=await ocr(c);c.width=c.height=1;ws=ws.map(w=>({t:w.t,x0:w.x0/z,y0:w.y0/z+top,x1:w.x1/z,y1:w.y1/z+top}));
+  const pp={w:p.w,h:p.h,words:[],rowsW:toRows(ws),manual:[]};pp.words=pp.rowsW.flat();const keepS=S.adressfeld;S.adressfeld=false;try{detect(pp)}finally{S.adressfeld=keepS}
+  const R=rectsOf(p).map(r=>({x0:r[0],y0:r[1],x1:r[2],y1:r[3]}));const ov=(a,b)=>{const ix=Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)),iy=Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));return ix*iy/Math.max(1,(a.x1-a.x0)*(a.y1-a.y0))};
+  let n=0;for(const w of pp.words){if(!(nameHitRaw(w.t,rec)||w.cats.includes('eigen')))continue;if(R.some(b=>ov(w,b)>0.6))continue;const h=w.y1-w.y0;p.manual.push({x0:Math.max(0,w.x0-h*0.35),y0:Math.max(0,w.y0-h*0.2),x1:Math.min(p.w,w.x1+h*0.35),y1:Math.min(p.h,w.y1+h*0.2),pr:1});n++}
+  return n}
 // ---------- Prüfer: geschwärzte Seite neu lesen ----------
 async function pruefe(p){const img=await loadImg(p.url);const f=Math.min(2,2800/Math.max(p.w,p.h));const c=canvas(p.w*f,p.h*f),x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);x.fillStyle='#000';const R=rectsOf(p);for(const r of R)x.fillRect(r[0]*f,r[1]*f,(r[2]-r[0])*f,(r[3]-r[1])*f);
   let ws=await ocr(c);c.width=c.height=1;ws=ws.map(w=>({t:w.t,x0:w.x0/f,y0:w.y0/f,x1:w.x1/f,y1:w.y1/f}));
-  const hits=checkLeaks(p,ws,R);p.manual=p.manual.filter(m=>!m.pr);hits.forEach(h=>p.manual.push({x0:Math.max(0,h.x0),y0:Math.max(0,h.y0),x1:Math.min(p.w,h.x1),y1:Math.min(p.h,h.y1),pr:1}));p.check={n:hits.length};save(p)}
+  const hits=checkLeaks(p,ws,R);p.manual=p.manual.filter(m=>!m.pr);hits.forEach(h=>p.manual.push({x0:Math.max(0,h.x0),y0:Math.max(0,h.y0),x1:Math.min(p.w,h.x1),y1:Math.min(p.h,h.y1),pr:1}));let ln=0;try{ln=await lupe(p)}catch(e){console.warn('Lupe',e)}p.check={n:hits.length+ln,lupe:ln};save(p)}
 function checkSummary(){const ps=pages().filter(p=>p.status==='fertig');if(!ps.some(p=>p.check||(p.chkWarn&&p.chkWarn.length)))return'';
   const bad=[];ps.forEach(p=>{if((p.check&&p.check.n)||(p.chkWarn&&p.chkWarn.length))bad.push(pages().indexOf(p))});
   if(!bad.length)return'<div class="banner ok">✅ Prüfer: Alle '+ps.length+' Seiten noch einmal gelesen – nichts Privates mehr gefunden.</div>';
@@ -876,9 +918,10 @@ $('#list').value=LIST.join('\n');
 let listT;$('#list').addEventListener('input',e=>{clearTimeout(listT);listT=setTimeout(()=>{LIST=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);redetect()},400)});
 function redetect(){const L=allPages().filter(p=>p.status==='fertig');L.forEach(detect);propagateNames(L);if(!$('#review').hidden&&L.length){updCount();draw()}}
 
-(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,check:x.check||null,chkWarn:x.chkWarn||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
-setTimeout(()=>getWorker().catch(()=>{}),300);
+(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
+setTimeout(()=>getWorker().catch(()=>{}).finally(()=>{if(S.detektiv!==false)setTimeout(()=>getNer().catch(()=>{}),1500)}),300);
 
+setInterval(()=>{const v=$('#ver');if(v)v.textContent='Version '+VERSION+(S.detektiv===false?' · Namens-Detektiv aus':nerInfo?' · Namens-Detektiv: '+nerInfo:'')},1500);
 // ---------- Meine Daten ----------
 {const F={vorname:'meV',nachname:'meN',strasse:'meS',plz:'meP',ort:'meO',geb:'meG',nummern:'meZ'};
  const showMe=()=>{const m=ME||{};const nm=[m.vorname,m.nachname].filter(Boolean).join(' ');$('#meName').textContent=nm||'Noch nicht eingetragen';
@@ -888,7 +931,13 @@ setTimeout(()=>getWorker().catch(()=>{}),300);
  $('#meG').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'');if(/^\d{8}$/.test(v))e.target.value=v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4)});
  $('#meLater').onclick=()=>{$('#meSheet').hidden=true;store('dss-me-later',1)};
  $('#meSave').onclick=()=>{const m={};for(const k in F)m[k]=$('#'+F[k]).value.trim();ME=Object.values(m).some(Boolean)?m:null;store('dss-me',ME);
-   LIST=$('#list').value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);$('#meSheet').hidden=true;showMe();redetect();toast('Gespeichert – wird ab jetzt immer geschwärzt.')};
+   LIST=$('#list').value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);$('#meSheet').hidden=true;showMe();redetect();toast(selfTest())};
+ function selfTest(){const m=ME||{};const bad=t=>t.replace(/i/,'1').replace(/o/,'0')===t?t.slice(0,-1)+'|':t.replace(/i/,'1').replace(/o/,'0');const tests=[];
+   if(m.vorname)tests.push(['Vorname',m.vorname],['Vorname (falsch gelesen)',bad(m.vorname)]);if(m.nachname)tests.push(['Nachname',m.nachname.toUpperCase()],['Nachname (falsch gelesen)',bad(m.nachname)]);
+   if(m.geb)tests.push(['Geburtsdatum',m.geb.replace(/\D/g,'').replace(/^(\d\d)(\d\d)(\d{4})$/,'$1.$2.$3')]);if(!tests.length)return'Gespeichert.';
+   const words=[];tests.forEach(([_,t],ri)=>{let x=100;['Testzeile',t,'Ende'].forEach(v=>{words.push({t:v,x0:x,x1:x+v.length*14,y0:80+ri*70,y1:108+ri*70});x+=v.length*14+14})});
+   const tp={w:1400,h:2000,words:[],rowsW:toRows(words),manual:[],doc:{id:-1}};tp.words=tp.rowsW.flat();detect(tp);const save=S.absender;S.absender=false;try{propagateNames([tp])}finally{S.absender=save}
+   const res=tests.map(([n,t],ri)=>(tp.rowsW[ri]&&tp.rowsW[ri][1]&&isOn(tp.rowsW[ri][1])?'✓ ':'✗ ')+n);return'Gespeichert. Test: '+res.join(' · ')}
  showMe();if(!ME&&!load('dss-me-later',0)&&!LIST.length)setTimeout(open,600)}
 // ---------- Fehler melden (ohne deine Daten) ----------
 $('#rep').onclick=async()=>{const p=pages()[cur];if(!p||p.status!=='fertig')return;const rec=new Set(p.rec||[]);
