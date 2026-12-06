@@ -52,28 +52,44 @@ async function recognize(gray,w,h,opts){
   const lines=[];
   for(const b of boxes){const bw=b.x1-b.x0,bh=b.y1-b.y0;if(bh<2||bw<2||b.sc<BOX)continue;
     const d=(bw*bh)*1.5/(2*(bw+bh));// wie PaddleOCR: Rand um 1,5 vergrößern
-    lines.push({x0:Math.max(0,(b.x0-d)*sx),y0:Math.max(0,(b.y0-d)*sy),x1:Math.min(w,(b.x1+d)*sx),y1:Math.min(h,(b.y1+d)*sy)})}
+    const L={id:boxes.indexOf(b)+1,b,d,x0:Math.max(0,(b.x0-d)*sx),y0:Math.max(0,(b.y0-d)*sy),x1:Math.min(w,(b.x1+d)*sx),y1:Math.min(h,(b.y1+d)*sy)};
+    // enge Höhe der Schrift: von der Mitte aus Zeilen mit Tinte suchen
+    const xa=Math.floor(L.x0),xb=Math.ceil(L.x1),minc=Math.max(1,(xb-xa)*0.003);const ink=y=>{let c=0;const o=y*w;for(let x=xa;x<xb;x++)if(gray[o+x]<150)c++;return c};
+    const cy=Math.round((b.y0+b.y1)/2*sy);let ta=cy,tb=cy;const lo=Math.floor(L.y0),hi=Math.min(h-1,Math.ceil(L.y1));
+    while(ta>lo&&ink(ta-1)>minc)ta--;while(tb<hi&&ink(tb+1)>minc)tb++;
+    if(tb-ta>=3){L.ty0=Math.max(L.y0,ta-2);L.ty1=Math.min(L.y1,tb+3)}
+    lines.push(L)}
   lines.sort((a,b)=>a.y0-b.y0||a.x0-b.x0);
-  // Text lesen, Zeile für Zeile
-  const words=[];const RH=48;
-  for(const L of lines){
-    const lw=L.x1-L.x0,lh=L.y1-L.y0;if(lw<4||lh<4)continue;
-    const W=Math.max(16,Math.min(3200,Math.round(RH*lw/lh)));
-    const t=new Float32Array(3*RH*W);const kx=lw/W,ky=lh/RH;
-    for(let y=0;y<RH;y++){const yy=Math.min(h-1,Math.floor(L.y0+(y+0.5)*ky));for(let x=0;x<W;x++){
-      const v=gray[yy*w+Math.min(w-1,Math.floor(L.x0+(x+0.5)*kx))]/255*2-1;const i=y*W+x;t[i]=v;t[RH*W+i]=v;t[2*RH*W+i]=v}}
-    const ro=await M.rec.run({[M.rec.inputNames[0]]:new ort.Tensor('float32',t,[1,3,RH,W])});
+  // Text lesen: ähnlich breite Zeilen gemeinsam (schneller)
+  const words=[];const RH=48;const items=[];
+  for(const L of lines){const lw=L.x1-L.x0,lh=L.y1-L.y0;if(lw<4||lh<4)continue;items.push({L,lw,lh,W:Math.max(16,Math.min(3200,Math.round(RH*lw/lh)))})}
+  items.sort((a,b)=>a.W-b.W);
+  const BS=opts.batch||8;
+  for(let i=0;i<items.length;){
+    const grp=[items[i]];let j=i+1;while(j<items.length&&grp.length<BS&&items[j].W<=items[i].W*1.35+16){grp.push(items[j]);j++}i=j;
+    const WB=grp[grp.length-1].W;const n=grp.length;const t=new Float32Array(n*3*RH*WB);
+    grp.forEach((it,b)=>{const {L,lw,lh,W}=it;const kx=lw/W,ky=lh/RH;const off=b*3*RH*WB;
+      for(let y=0;y<RH;y++){const yy=Math.min(h-1,Math.floor(L.y0+(y+0.5)*ky));for(let x=0;x<W;x++){
+        const v=gray[yy*w+Math.min(w-1,Math.floor(L.x0+(x+0.5)*kx))]/255*2-1;const k=y*WB+x;t[off+k]=v;t[off+RH*WB+k]=v;t[off+2*RH*WB+k]=v}}});
+    const ro=await M.rec.run({[M.rec.inputNames[0]]:new ort.Tensor('float32',t,[n,3,RH,WB])});
     const o=ro[M.rec.outputNames[0]];const T=o.dims[1],C=o.dims[2],a=o.data;
-    let prev=0;const seq=[];
-    for(let k=0;k<T;k++){let bi=0,bv=-1;for(let c=0;c<C;c++){const v=a[k*C+c];if(v>bv){bv=v;bi=c}}
-      if(bi!==0&&bi!==prev)seq.push({ch:M.chars[bi]||'',k,p:bv});else if(bi!==0&&bi===prev&&seq.length)seq[seq.length-1].k2=k;
-      prev=bi}
-    const step=lw/T;let cur=null;
-    const flush=()=>{if(cur&&cur.t.trim()){words.push({t:cur.t,x0:Math.max(L.x0,L.x0+cur.k0*step-step*0.3),x1:Math.min(L.x1,L.x0+(cur.k1+1)*step+step*0.3),y0:L.y0,y1:L.y1,c:cur.ps/cur.t.length})}cur=null};
-    for(const s of seq){if(s.ch===' '){flush();continue}
-      if(!cur)cur={t:'',k0:s.k,k1:s.k,ps:0};cur.t+=s.ch;cur.k1=s.k2||s.k;cur.ps+=s.p}
-    flush();
+    grp.forEach((it,b)=>{const {L,lw,W}=it;const base=b*T*C;const Tu=Math.min(T,Math.ceil(T*W/WB));
+      let prev=0;const seq=[];
+      for(let k=0;k<Tu;k++){let bi=0,bv=-1;const o2=base+k*C;for(let c=0;c<C;c++){const v=a[o2+c];if(v>bv){bv=v;bi=c}}
+        if(bi!==0&&bi!==prev)seq.push({ch:M.chars[bi]||'',k,p:bv});else if(bi!==0&&bi===prev&&seq.length)seq[seq.length-1].k2=k;
+        prev=bi}
+      const step=(WB/T)*(lw/W);let cur=null;
+      const flush=()=>{if(cur&&cur.t.trim()){const wx0=Math.max(L.x0,L.x0+cur.k0*step-step*0.3),wx1=Math.min(L.x1,L.x0+(cur.k1+1)*step+step*0.3);
+        // Höhe genau für dieses Wort aus der Textkarte (folgt schiefen Zeilen)
+        let ya=1e9,yb=-1;const ca=Math.max(L.b.x0,Math.floor(wx0/sx)),cb=Math.min(L.b.x1-1,Math.ceil(wx1/sx));
+        for(let yy=L.b.y0;yy<L.b.y1;yy++){const o=yy*dw;for(let xx=ca;xx<=cb;xx++)if(lab[o+xx]===L.id){if(yy<ya)ya=yy;if(yy>yb)yb=yy;break}}
+        let y0=L.y0,y1=L.y1;if(yb>=ya){y0=Math.max(L.y0,(ya-L.d)*sy);y1=Math.min(L.y1,(yb+1+L.d)*sy)}
+        words.push({t:cur.t,x0:wx0,x1:wx1,y0,y1,c:cur.ps/cur.t.length})}cur=null};
+      for(const sq of seq){if(sq.ch===' '){flush();continue}
+        if(!cur)cur={t:'',k0:sq.k,k1:sq.k,ps:0};cur.t+=sq.ch;cur.k1=sq.k2||sq.k;cur.ps+=sq.p}
+      flush()});
   }
+  words.sort((a,b)=>a.y0-b.y0||a.x0-b.x0);
   return words;
 }
 window.DSSPaddle={get,recognize,ready:()=>!!loading};
