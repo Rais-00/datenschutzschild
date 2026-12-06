@@ -413,10 +413,10 @@ function addrBlock(p){
   const minY=Math.min(...all.map(w=>w.y0)),maxY=Math.max(...all.map(w=>w.y1));
   // Zeilen in Abschnitte teilen (großer Abstand = andere Spalte)
   const segs=[];
-  for(const row of p.rowsW){const ws=row.filter(w=>/[\p{L}\d]/u.test(w.t));if(!ws.length)continue;
+  for(const row of p.rowsW){row.forEach((w,i)=>{w.sepA='';if(i>0&&/^[·|•\-–]$/.test(w.t))row[i-1].sepA=w.t});const ws=row.filter(w=>/[\p{L}\d]/u.test(w.t));if(!ws.length)continue;
     const rh=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b)[ws.length>>1];let cur=[ws[0]];
     for(let i=1;i<=ws.length;i++){if(i===ws.length||ws[i].x0-ws[i-1].x1>Math.max(rh,mh)*2.6){segs.push(cur);if(i<ws.length)cur=[ws[i]]}else cur.push(ws[i])}}
-  const L=segs.map(ws=>{const h=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b)[ws.length>>1];const txt=ws.map(w=>ND(w.t)).join(' ');
+  const L=segs.map(ws=>{const h=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b)[ws.length>>1];const txt=ws.map(w=>ND(w.t)+(w.sepA?' '+w.sepA:'')).join(' ');
     const al=ws.filter(w=>/^[\p{L}]/u.test(w.t)&&w.t.replace(/[^\p{L}]/gu,'').length>1);const low=al.filter(w=>/^\p{Ll}/u.test(w.t)&&!LOWOK.test(w.t)).length;
     const like=ws.length<=7&&low<=Math.max(al.length<=4?1:0,Math.floor(al.length*0.34))&&!/:\s*\S|:$/.test(txt)&&!SALUT_RE.test(txt)&&!DATE_RE.test(txt)&&(DATE_RE.lastIndex=0,true)&&!GRUSS_RE.test(txt);
     return{ws,txt,h,x0:Math.min(...ws.map(w=>w.x0)),x1:Math.max(...ws.map(w=>w.x1)),y0:Math.min(...ws.map(w=>w.y0)),y1:Math.max(...ws.map(w=>w.y1)),like}}).filter(l=>l.y0<minY+(maxY-minY)*0.62).sort((a,b)=>a.y0-b.y0);
