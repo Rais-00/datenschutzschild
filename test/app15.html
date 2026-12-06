@@ -233,6 +233,7 @@ let LIST=load('dss-list',[]);
 let ME=load('dss-me',null);
 
 /*DETECT-START*/
+const SEP_RE={test:t=>/·|\||•/.test(t)||((String(t).match(/(^|\s)[-–](\s|$)/g)||[]).length>=2)};
 const L='A-Za-zÄÖÜäöüß';
 const NB='(?<![A-Za-zÄÖÜäöüß])', NA='(?![A-Za-zÄÖÜäöüß])';
 const mk=(arr)=>new RegExp(NB+'(?:'+arr.join('|')+')'+NA,'gi');
@@ -428,13 +429,13 @@ function addrBlock(p){
   let top=null;
   for(const r of runs){const ls=r.ls;if(ls.length<2&&!PLZL_RE.test(ls[0].txt))continue;
     let sc=0;const n=ls.length;
-    let pi=-1;ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!/·|\||•/.test(l.txt))pi=i});
+    let pi=-1;ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!SEP_RE.test(l.txt))pi=i});
     if(pi>=0){sc+=4;if(pi>=n-2)sc+=1}
     if(ls.slice(0,2).some(l=>ANR_RE.test(l.txt)))sc+=2;
     const si=ls.findIndex(l=>isStreetLine(l.ws));if(si>=0)sc+=2;
     if(n>=2&&n<=7)sc+=1;if(n>8)sc-=3;
     const rh=ls.map(l=>l.h).sort((a,b)=>a-b)[n>>1];if(rh>mh*1.45)sc-=3;
-    if(ls.filter(l=>/·|\||•/.test(l.txt)).length*2>n)sc-=2;
+    if(ls.filter(l=>SEP_RE.test(l.txt)).length*2>n)sc-=2;
     if(ls.every(l=>INST.test(l.txt)))sc-=2;
     if(ls[0].y0<minY+(maxY-minY)*0.04&&rh>mh*1.2)sc-=1;
     const need=(si>=0&&n>=3&&pi<0)?3:4;
@@ -443,19 +444,19 @@ function addrBlock(p){
   // Nachbar-Läufe dazunehmen, wenn eine Leerzeile die Anschrift teilt (z. B. Straße / Leerzeile / PLZ Ort)
   const near=(a,b)=>{const hh=Math.max(a.h,b.h,mh*0.8);return Math.abs(a.x0-b.x0)<hh*2.5&&b.y0-a.y1>-hh*0.5&&b.y0-a.y1<hh*3.6};
   for(const r of runs){if(r.ls===top.ls)continue;const ls=r.ls;
-    const strong=ls.some(l=>ANR_RE.test(l.txt))||ls.some(l=>isStreetLine(l.ws))||ls.some(l=>PLZL_RE.test(l.txt)&&!/·|\||•/.test(l.txt));
-    if(!strong||ls.some(l=>/·|\||•/.test(l.txt)))continue;
+    const strong=ls.some(l=>ANR_RE.test(l.txt))||ls.some(l=>isStreetLine(l.ws))||ls.some(l=>PLZL_RE.test(l.txt)&&!SEP_RE.test(l.txt));
+    if(!strong||ls.some(l=>SEP_RE.test(l.txt)))continue;
     if(near(ls[ls.length-1],top.ls[0])&&ls.length+top.ls.length<=8){top.ls=ls.concat(top.ls);top.pi+=top.pi>=0?ls.length:0;top.si=top.si>=0?top.si+ls.length:-1}
     else if(near(top.ls[top.ls.length-1],ls[0])&&ls.length+top.ls.length<=8)top.ls=top.ls.concat(ls)}
-  top.pi=-1;top.si=-1;top.ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!/·|\||•/.test(l.txt))top.pi=i;if(top.si<0&&isStreetLine(l.ws))top.si=i});
+  top.pi=-1;top.si=-1;top.ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!SEP_RE.test(l.txt))top.pi=i;if(top.si<0&&isStreetLine(l.ws))top.si=i});
   // Absenderzeile (klein, mit · oder Firma) oben im Lauf: gehört zum Absender
-  {let k=0;const rh0=top.ls.map(l=>l.h).sort((a,b)=>a-b)[top.ls.length>>1];while(k<top.ls.length-2&&!ANR_RE.test(top.ls[k].txt)&&(/·|\||•/.test(top.ls[k].txt)||top.ls[k].h<rh0*0.8||(INST.test(top.ls[k].txt)&&/\d{5}/.test(top.ls[k].txt))))k++;
-   if(k&&S.absender){top.ls=top.ls.slice(k);if(top.pi>=0)top.pi-=k;if(top.si>=0)top.si=Math.max(-1,top.si-k)}}
+  {let k=0;const rh0=top.ls.map(l=>l.h).sort((a,b)=>a-b)[top.ls.length>>1];while(k<top.ls.length-2&&!ANR_RE.test(top.ls[k].txt)&&(SEP_RE.test(top.ls[k].txt)||top.ls[k].h<rh0*0.8||(INST.test(top.ls[k].txt)&&/\d{5}/.test(top.ls[k].txt))))k++;
+   if(k&&S.absender){top.ls=top.ls.slice(k);top.pi=-1;top.si=-1;top.ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!SEP_RE.test(l.txt))top.pi=i;if(top.si<0&&isStreetLine(l.ws))top.si=i})}}
   const ls=top.ls,rh=ls.map(l=>l.h).sort((a,b)=>a-b)[ls.length>>1];
   const stop=Math.min(top.si>=0?top.si:99,top.pi>=0?top.pi:99,ls.length);
   const city=top.pi>=0?normW((ls[top.pi].txt.match(/\d{5}\s*(\p{Lu}[\p{L}\-]+)/u)||[])[1]||''):'';
   const names=[];
-  for(let i=0;i<stop;i++){const l=ls[i];if(l.h<rh*0.8||/·|\||•/.test(l.txt)||INST.test(l.txt))continue;
+  for(let i=0;i<stop;i++){const l=ls[i];if(l.h<rh*0.8||SEP_RE.test(l.txt)||INST.test(l.txt))continue;
     for(const w of l.ws){const t=w.t.replace(/[,.]$/,'');const n=normW(t);
       if(!n||n.length<2||/\d/.test(t)||/^(herrn?|frau|familie|fam|eheleute|firma|und|an|c\/o|co|z|hd|dr|prof|von|van|de|der|zu)$/i.test(n)||NAME_STOP.has(n)||n===city)continue;
       if(/^\p{Lu}/u.test(FX(t)))names.push(w)}}
@@ -482,7 +483,7 @@ function keepSender(list,recIn){
     if(letter){
     let bodyY=H*0.5;for(const r of rows){const t=r.map(w=>w.t).join(' ');if(/^\s*(sehr\s+geehrte|liebe[rs]?\s|hallo|guten\s+tag)/i.test(t)){bodyY=Math.min(bodyY,Math.min(...r.map(w=>w.y0)));break}}
     // 1) Briefkopf: alles über dem Adressfeld
-    if(p.blk&&p.blk.score>=5){const top=p.blk.y0;let prot=-1;rows.forEach((r,ri)=>{if(Math.max(...r.map(w=>w.y1))>=top)return;const rt=r.map(w=>w.t).join(' ');if(ANR_RE.test(rt))prot=ri+4;if(ri<=prot)return;let sg=[r[0]];const flush=()=>{const st=sg.map(w=>w.t).join(' ');const sl=/·|\||•/.test(st)||INST.test(st);sg.forEach(w=>drop(w,sl&&!w.cats.includes('nummern')?['adresse','kontakt','namen','lang']:['adresse','kontakt','namen']))};for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){flush();if(i<r.length)sg=[r[i]]}else sg.push(r[i])}})}
+    if(p.blk&&p.blk.score>=5){const top=p.blk.y0;let prot=-1;rows.forEach((r,ri)=>{if(Math.max(...r.map(w=>w.y1))>=top)return;const rt=r.map(w=>w.t).join(' ');if(ANR_RE.test(rt))prot=ri+4;if(ri<=prot)return;let sg=[r[0]];const flush=()=>{const st=sg.map(w=>w.t).join(' ');const sl=SEP_RE.test(st)||INST.test(st);sg.forEach(w=>drop(w,sl&&!w.cats.includes('nummern')?['adresse','kontakt','namen','lang']:['adresse','kontakt','namen']))};for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){flush();if(i<r.length)sg=[r[i]]}else sg.push(r[i])}})}
     // 2) Infoblock: Ansprechpartner, Telefon, E-Mail … (bis zur Anrede)
     for(const r of rows){if(Math.min(...r.map(w=>w.y0))>bodyY)break;
       const segs=[];let cur=[r[0]];for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){segs.push(cur);if(i<r.length)cur=[r[i]]}else cur.push(r[i])}
