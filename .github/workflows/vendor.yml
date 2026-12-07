@@ -34,6 +34,10 @@ jobs:
           curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/jszip.min.js https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js
           curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/pdf.min.mjs https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.min.mjs
           curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/pdf.worker.min.mjs https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.worker.min.mjs
+          cd /tmp && npm pack pdfjs-dist@6.2.108 >/dev/null && tar xzf pdfjs-dist-6.2.108.tgz && ls package package/wasm package/standard_fonts | head -60
+          mkdir -p $GITHUB_WORKSPACE/vendor/lib/wasm $GITHUB_WORKSPACE/vendor/lib/standard_fonts
+          cp package/wasm/* $GITHUB_WORKSPACE/vendor/lib/wasm/ && cp package/standard_fonts/* $GITHUB_WORKSPACE/vendor/lib/standard_fonts/
+          rm -rf package && cd $GITHUB_WORKSPACE
           cd $GITHUB_WORKSPACE && find vendor -type f -exec ls -la {} \; | awk '{print $5, $9}' > vendor/LISTE.txt && sha256sum $(find vendor -type f ! -name LISTE.txt ! -name SHA256.txt) > vendor/SHA256.txt && cat vendor/LISTE.txt
       - name: Speichern
         run: |
