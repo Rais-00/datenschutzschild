@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<title>DatenSchutzSchild – Selbsttest</title>
+</head>
+<body>
+<section class="ansicht">
+  <header class="grosstitel">
+    <h1>Selbsttest</h1>
+    <p>Liest Demo-Briefe von „Max Mustermann“ und prüft, ob alles Private geschwärzt wird. Es werden keine echten Daten verwendet.</p>
+  </header>
+  <div class="status" id="status"><span class="punkt"></span><span id="statusText">Startet …</span></div>
+  <button class="haupt" id="btnStart" type="button">Selbsttest starten</button>
+  <div class="gruppe" id="liste"></div>
+  <h2 class="gruppentitel">Protokoll</h2>
+  <pre id="logText">–</pre>
+  <p class="fuss"><a href="./">Zurück zur App</a></p>
+</section>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="bild.js"></script>
+<script src="regeln.js"></script>
+<script src="kern.js"></script>
+<script src="selbsttest.js"></script>
+</body>
+</html>

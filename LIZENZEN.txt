@@ -1,0 +1,34 @@
+DatenSchutzSchild – verwendete Bausteine und ihre Lizenzen
+==========================================================
+
+Alle Bausteine liegen auf dieser Seite selbst und laufen nur auf dem Gerät.
+Es werden keine Daten an fremde Server geschickt.
+
+1. ONNX Runtime Web 1.18.0 (Microsoft) – MIT-Lizenz
+   https://github.com/microsoft/onnxruntime
+   Dateien: lib/ort/
+
+2. PaddleOCR – Erkennungs- und Lese-Modell (PaddlePaddle Authors) – Apache License 2.0
+   https://github.com/PaddlePaddle/PaddleOCR
+   ONNX-Fassung: https://huggingface.co/snowfluke/ppu-paddle-ocr-models
+   Dateien: modelle/lesen/ (in das ONNX-Format umgewandelt)
+
+3. PDF.js 6.5.438, Legacy-Ausgabe (Mozilla) – Apache License 2.0
+   https://github.com/mozilla/pdf.js
+   Dateien: lib/pdfjs/ (Lizenztexte der Schriften und Zusatzmodule liegen dort bei)
+
+4. pdf-lib 1.17.1 (Andrew Dillon) – MIT-Lizenz
+   https://github.com/Hopding/pdf-lib
+   Dateien: lib/pdf-lib.min.js (Lizenztext: lib/pdf-lib-LICENSE.md)
+
+5. Namens-KI „Rampart“ (National Design Studio) – Creative Commons Namensnennung 4.0 (CC BY 4.0)
+   https://huggingface.co/nationaldesignstudio/rampart
+   Dateien: modelle/namen/ (verkleinerte Fassung, sonst unverändert)
+   Namensnennung: Modell „Rampart“ von National Design Studio, Lizenz CC BY 4.0,
+   https://creativecommons.org/licenses/by/4.0/
+
+Lizenztexte
+-----------
+MIT-Lizenz: https://opensource.org/license/mit
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/legalcode

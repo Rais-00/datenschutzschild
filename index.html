@@ -3,26 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'">
-<title>DatenSchutzSchild – neue Version kommt</title>
-<style>
-  html,body{margin:0;background:#f2f2f7;color:#1c1c1e;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-  main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 48px) 24px 48px;text-align:center}
-  h1{font-size:28px;margin:18px 0 8px}
-  p{color:#3a3a3c;margin:0 0 12px}
-  .icon{width:64px;height:64px;border-radius:16px;background:#0a5cff;display:inline-flex;align-items:center;justify-content:center}
-  .icon span{display:block;width:34px;height:8px;border-radius:3px;background:#fff}
-</style>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Schutzschild">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+<title>DatenSchutzSchild</title>
 </head>
 <body>
-<main>
-  <div class="icon" aria-hidden="true"><span></span></div>
-  <h1>Neue Version kommt</h1>
-  <p>DatenSchutzSchild wird gerade komplett neu gebaut.</p>
-  <p>Die alte Version ist abgeschaltet. Ihre gespeicherten Seiten wurden von diesem Gerät gelöscht.</p>
-</main>
-<script src="aufraeumen.js"></script>
+
+<!-- ================= Start ================= -->
+<section id="start" class="ansicht">
+  <header class="grosstitel">
+    <h1>DatenSchutzSchild</h1>
+    <p>Schwärzt private Daten in Briefen und PDFs. Alles bleibt auf diesem Gerät.</p>
+  </header>
+
+  <div class="status" id="status"><span class="punkt"></span><span id="statusText">Wird vorbereitet …</span></div>
+
+  <div class="wartet" id="wartet" hidden><span id="wartetText"></span><button class="link" id="btnZurPruefung" type="button">Zur Prüfung</button></div>
+
+  <button class="haupt" id="btnScan" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    Dokument scannen
+  </button>
+
+  <div class="gruppe">
+    <label class="zeile" for="inPdf"><span class="symbol blau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></span><span class="text">PDF öffnen</span><span class="pfeil"></span></label>
+    <label class="zeile" for="inFoto"><span class="symbol gruen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 19 6-6 4 4 3-3 3 3"/></svg></span><span class="text">Fotos auswählen</span><span class="pfeil"></span></label>
+  </div>
+  <input type="file" id="inPdf" accept="application/pdf,.pdf" multiple hidden>
+  <input type="file" id="inFoto" accept="image/*" multiple hidden>
+  <input type="file" id="inKamera" accept="image/*" capture="environment" hidden>
+
+  <h2 class="gruppentitel">Meine Daten</h2>
+  <div class="gruppe">
+    <button class="zeile" id="btnMe" type="button"><span class="symbol orange"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><span class="text"><b id="meName">Noch nicht eingetragen</b><small id="meInfo">Name, Adresse, Geburtsdatum, Nummern</small></span><span class="pfeil"></span></button>
+  </div>
+  <p class="fuss">Was du hier einträgst, wird in jedem Dokument gesucht und immer geschwärzt. Es bleibt nur auf diesem Gerät.</p>
+
+  <h2 class="gruppentitel">Was wird geschwärzt</h2>
+  <div class="gruppe" id="einst"></div>
+  <p class="fuss">Normal: deine Daten, Empfänger-Anschrift, Nummern, IBAN, Telefon und E-Mail. Der Absender (Firma, Amt) bleibt lesbar, damit man weiß, von wem der Brief ist.</p>
+
+  <h2 class="gruppentitel">Hilfe</h2>
+  <div class="gruppe">
+    <details class="klapp"><summary class="zeile"><span class="text">Fehlerprotokoll</span></summary>
+      <div class="klappinhalt"><p class="klein">Enthält nur technische Meldungen, keine Inhalte deiner Dokumente.</p><pre id="logText">Keine Fehler.</pre><button class="knopf2" id="btnLog" type="button">Protokoll kopieren</button></div>
+    </details>
+    <details class="klapp"><summary class="zeile"><span class="text">Datenschutz und Lizenzen</span></summary>
+      <div class="klappinhalt klein">
+        <p>Diese App sendet nichts ins Internet. Fotos, PDFs und „Meine Daten“ verlassen dein Gerät nicht. Eine Sicherheitsregel im Code verbietet der Seite jede Verbindung zu fremden Servern. Beim ersten Öffnen werden nur die Programmteile der App selbst geladen, danach funktioniert sie auch im Flugmodus.</p>
+        <p>Gescannte Seiten liegen nur im Arbeitsspeicher und sind weg, sobald du die App schließt oder „Neues Dokument“ tippst. „Meine Daten“ und deine Einstellungen werden auf diesem Gerät gespeichert, bis du sie löschst.</p>
+        <p>Die Automatik findet viel, aber nicht immer alles. Schau dir jede Seite vor dem Teilen an.</p>
+        <p>Verwendete Bausteine: PaddleOCR PP-OCRv6 (Apache 2.0), ONNX Runtime Web (MIT), PDF.js (Apache 2.0), pdf-lib (MIT), Namens-KI „Rampart“ von National Design Studio (CC BY 4.0). Details in LIZENZEN.txt.</p>
+        <button class="knopf2 rot" id="btnAllesLoeschen" type="button">Meine Daten und Einstellungen löschen</button>
+      </div>
+    </details>
+  </div>
+  <p class="version" id="version"></p>
+</section>
+
+<!-- ================= Kamera ================= -->
+<section id="kamera" class="ansicht schwarz" hidden>
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="camOv"></canvas>
+  <div class="blitz" id="blitz"></div>
+  <div class="camOben"><button class="camKnopf" id="camX" type="button">Abbrechen</button><button class="camKnopf" id="camAuto" type="button">Auto: an</button></div>
+  <div class="camTipp" id="camTipp">Kamera startet …</div>
+  <div class="camUnten">
+    <div class="camLetzte" id="camLetzte"></div>
+    <button class="ausloeser" id="ausloeser" type="button" aria-label="Foto aufnehmen"></button>
+    <button class="camKnopf fett" id="camFertig" type="button" hidden>Fertig</button>
+  </div>
+</section>
+
+<!-- ================= Prüfen ================= -->
+<section id="pruefen" class="ansicht" hidden>
+  <header class="leiste">
+    <button class="link" id="btnAbbrechen" type="button">Abbrechen</button>
+    <b id="pTitel">Seite 1 von 1</b>
+    <button class="link fett" id="btnFertig" type="button">Fertig</button>
+  </header>
+  <div class="hinweise" id="hinweise"></div>
+  <div class="buehne" id="buehne"><canvas id="cv" aria-label="Seite"></canvas></div>
+  <div class="zaehler" id="zaehler"></div>
+  <div class="streifen" id="streifen"></div>
+  <footer class="werkzeug">
+    <button class="wz" id="btnVor" type="button" aria-label="Vorige Seite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="segment" role="group" aria-label="Werkzeug"><button id="mWort" class="an" type="button">Wort</button><button id="mKasten" type="button">Kasten</button></div>
+    <button class="wz text" id="btnVorschau" type="button">Vorschau</button>
+    <button class="wz" id="btnPlus" type="button" aria-label="Seiten hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="wz" id="btnNach" type="button" aria-label="Nächste Seite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </footer>
+</section>
+
+<!-- ================= Ergebnis ================= -->
+<section id="ergebnis" class="ansicht" hidden>
+  <div class="fertigKreis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
+  <h1 class="mitte">Fertig geschwärzt</h1>
+  <p class="mitte grau" id="ergInfo"></p>
+  <button class="haupt" id="btnTeilen" type="button">Teilen oder sichern</button>
+  <p class="fuss mitte">Zum Beispiel in „Dateien“ sichern oder direkt an jemanden schicken. Die Schwärzung ist fest ins Bild eingebrannt und lässt sich nicht entfernen.</p>
+  <div class="gruppe">
+    <button class="zeile" id="btnNochmal" type="button"><span class="text">Nochmal prüfen</span><span class="pfeil"></span></button>
+    <button class="zeile" id="btnNeu" type="button"><span class="text">Neues Dokument</span><span class="pfeil"></span></button>
+  </div>
+</section>
+
+<!-- ================= Blätter ================= -->
+<div class="blatt" id="arbeit" hidden><div class="karte">
+  <b id="aTitel">Bitte warten …</b>
+  <div class="balken"><i id="aBalken"></i></div>
+  <p class="grau" id="aText"></p>
+  <p class="klein grau">Lass den Bildschirm an. Alles passiert auf diesem Gerät.</p>
+</div></div>
+
+<div class="blatt" id="meBlatt" hidden><div class="karte formular">
+  <div class="blattKopf"><button class="link" id="meAbbrechen" type="button">Abbrechen</button><b>Meine Daten</b><button class="link fett" id="meSichern" type="button">Sichern</button></div>
+  <p class="klein grau">Wird in jedem Dokument gesucht und immer geschwärzt, auch wenn nur der Vor- oder Nachname dasteht. Bleibt nur auf diesem Gerät.</p>
+  <div class="feldgruppe">
+    <label>Vorname<input id="meV" autocomplete="off" autocapitalize="words"></label>
+    <label>Nachname<input id="meN" autocomplete="off" autocapitalize="words"></label>
+    <label>Straße und Hausnummer<input id="meS" autocomplete="off"></label>
+    <label>PLZ<input id="meP" inputmode="numeric" autocomplete="off"></label>
+    <label>Ort<input id="meO" autocomplete="off"></label>
+    <label>Geburtsdatum<input id="meG" inputmode="numeric" placeholder="TT.MM.JJJJ" autocomplete="off"></label>
+    <label>Geburtsort<input id="meB" autocomplete="off"></label>
+  </div>
+  <label class="lang">Meine Nummern (Kunden-Nr., Aktenzeichen, IBAN …), eine pro Zeile<textarea id="meZ" rows="3"></textarea></label>
+  <label class="lang">Weitere Namen (Familie, Kollegen), einer pro Zeile<textarea id="meL" rows="3"></textarea></label>
+</div></div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="lib/pdf-lib.min.js"></script>
+<script src="bild.js"></script>
+<script src="regeln.js"></script>
+<script src="kern.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

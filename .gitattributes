@@ -1,0 +1,11 @@
+# Modelle, Programme und Bilder nie verändern (sonst stimmen die Prüfsummen nicht)
+*.onnx binary
+*.wasm binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.pfb binary
+*.ttf binary
+*.bcmap binary
+modelle/** -text
+lib/** -text

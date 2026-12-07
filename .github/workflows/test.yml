@@ -1,0 +1,68 @@
+# Test-Roboter: prüfen die App bei jeder Änderung automatisch in Safari-Technik (WebKit) und im iPhone-Simulator.
+name: Test-Roboter
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  webkit:
+    name: Safari-Technik (WebKit, iPhone-Größe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test-Werkzeug holen
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install playwright@1 >/dev/null
+          npx playwright install --with-deps webkit chromium
+      - name: Test-Server starten
+        run: node test/server.js 8080 &
+      - name: WebKit-Test
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/browser-test.js webkit http://localhost:8080/
+      - name: Chromium-Test
+        if: always()
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/browser-test.js chromium http://localhost:8080/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder-webkit
+          path: test-*.png
+
+  iphone:
+    name: iPhone-Simulator (Safari, Versuch)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test-Server starten
+        run: node test/server.js 8080 &
+      - name: iPhone starten und Selbsttest öffnen
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(x=>/iOS/.test(x)).sort().pop();const g=d[k].find(x=>/^iPhone/.test(x.name));console.log(g.udid);console.error(k+" / "+g.name)')
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl openurl "$UDID" "http://localhost:8080/selbsttest.html?ci=1"
+      - name: Auf Ergebnis warten
+        run: |
+          for i in $(seq 1 180); do
+            if [ -f test-ergebnis.json ]; then break; fi
+            if [ $((i % 12)) -eq 0 ]; then xcrun simctl io "$UDID" screenshot "test-iphone-$i.png" || true; fi
+            sleep 10
+          done
+          xcrun simctl io "$UDID" screenshot test-iphone-ende.png || true
+          test -f test-ergebnis.json || { echo "Kein Ergebnis vom iPhone-Simulator"; exit 1; }
+          node -e 'const e=require("./test-ergebnis.json");console.log(e.ua);for(const f of e.faelle)console.log((f.ok?"OK     ":"FEHLER ")+f.name+(f.fehler&&f.fehler.length?" -> "+f.fehler.join(" | "):""));if(e.log&&e.log.length)console.log(e.log.join("\n"));console.log(e.ok?"ALLES BESTANDEN ("+e.sekunden+" s)":"NICHT BESTANDEN");process.exit(e.ok?0:1)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder-iphone
+          path: |
+            test-*.png
+            test-ergebnis.json

@@ -1,0 +1,189 @@
+/* DatenSchutzSchild – Leseprogramm im Hintergrund (PaddleOCR PP-OCRv6 tiny).
+   Läuft in einem eigenen Hintergrund-Thread auf dem Gerät. Holt nur eigene Dateien, sendet nichts.
+   Speicher: onnxruntime 1.18 ohne „geteilten Speicher“ – reserviert keine 4 GB (iPhone-Problem der neueren Versionen).
+   Nachrichten:  {typ:'start', hashes}            -> {typ:'bereit'} | {typ:'fehler'}
+                 {typ:'lesen', id, grau, w, h}    -> {typ:'woerter', id, woerter} | {typ:'fehler', id} */
+'use strict';
+importScripts('lib/ort/ort.wasm-core.min.js');
+
+const MODELL = { det: 'modelle/lesen/det.onnx', rec: 'modelle/lesen/rec.onnx', dict: 'modelle/lesen/dict.txt' };
+let M = null, HASH = {};
+
+async function pruefsumme(url, ab) {
+  const soll = HASH[url];
+  if (!soll) return true;
+  const d = await crypto.subtle.digest('SHA-256', ab);
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('') === soll;
+}
+async function holen(url) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error('Datei fehlt: ' + url + ' (' + r.status + ')');
+  const ab = await r.arrayBuffer();
+  if (!await pruefsumme(url, ab)) throw new Error('Datei beschädigt: ' + url);
+  return ab;
+}
+async function start() {
+  ort.env.wasm.wasmPaths = new URL('lib/ort/', self.location.href).href;
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.simd = true;
+  ort.env.wasm.proxy = false;
+  const [d, r, t] = await Promise.all([holen(MODELL.det), holen(MODELL.rec), holen(MODELL.dict)]);
+  const opt = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
+  const det = await ort.InferenceSession.create(new Uint8Array(d), opt);
+  const rec = await ort.InferenceSession.create(new Uint8Array(r), opt);
+  const chars = [''];
+  new TextDecoder().decode(t).split(/\r?\n/).forEach(c => { if (c !== '') chars.push(c); });
+  chars.push(' ');
+  M = { det, rec, chars };
+}
+
+// Zusammenhängende Flächen über Schwelle th in einem Ausschnitt finden
+function flaechen(prob, dw, dh, th, lab, x0, y0, x1, y1, startId) {
+  const out = []; const st = new Int32Array((x1 - x0) * (y1 - y0) + 4);
+  let id = startId;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = y * dw + x;
+    if (prob[i] <= th || lab[i] > startId) continue;
+    id++; let top = 0, n = 0, sp = 0, bx0 = x, by0 = y, bx1 = x, by1 = y;
+    st[top++] = i; lab[i] = id;
+    while (top) {
+      const j = st[--top]; const jx = j % dw, jy = (j / dw) | 0; n++; sp += prob[j];
+      if (jx < bx0) bx0 = jx; if (jx > bx1) bx1 = jx; if (jy < by0) by0 = jy; if (jy > by1) by1 = jy;
+      if (jx > x0 && lab[j - 1] <= startId && prob[j - 1] > th) { lab[j - 1] = id; st[top++] = j - 1; }
+      if (jx < x1 - 1 && lab[j + 1] <= startId && prob[j + 1] > th) { lab[j + 1] = id; st[top++] = j + 1; }
+      if (jy > y0 && lab[j - dw] <= startId && prob[j - dw] > th) { lab[j - dw] = id; st[top++] = j - dw; }
+      if (jy < y1 - 1 && lab[j + dw] <= startId && prob[j + dw] > th) { lab[j + dw] = id; st[top++] = j + dw; }
+    }
+    out.push({ id, x0: bx0, y0: by0, x1: bx1 + 1, y1: by1 + 1, n, sc: sp / n });
+  }
+  return { boxes: out, next: id };
+}
+
+const RH = 48;
+async function lesen(gray, w, h, limit) {
+  const LIM = limit || 1600;
+  const s = Math.min(1, LIM / Math.max(w, h));
+  const dw = Math.max(32, Math.round(w * s / 32) * 32), dh = Math.max(32, Math.round(h * s / 32) * 32);
+  const sx = w / dw, sy = h / dh;
+  // 1) Textzeilen finden
+  let inp = new Float32Array(3 * dw * dh);
+  const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225], plane = dw * dh;
+  for (let y = 0; y < dh; y++) {
+    const yy = Math.min(h - 1, Math.floor((y + 0.5) * sy));
+    for (let x = 0; x < dw; x++) {
+      const v = gray[yy * w + Math.min(w - 1, Math.floor((x + 0.5) * sx))] / 255; const i = y * dw + x;
+      inp[i] = (v - mean[0]) / std[0]; inp[plane + i] = (v - mean[1]) / std[1]; inp[2 * plane + i] = (v - mean[2]) / std[2];
+    }
+  }
+  const dt = new ort.Tensor('float32', inp, [1, 3, dh, dw]);
+  const dout = await M.det.run({ [M.det.inputNames[0]]: dt });
+  inp = null; try { dt.dispose && dt.dispose(); } catch (e) { }
+  const pt = dout[M.det.outputNames[0]]; const prob = pt.data.slice(0, plane);
+  try { pt.dispose && pt.dispose(); } catch (e) { }
+  const lab = new Int32Array(plane);
+  let { boxes, next } = flaechen(prob, dw, dh, 0.3, lab, 0, 0, dw, dh, 0);
+  // Zusammengewachsene Zeilen (zu hoch) mit strengerer Schwelle wieder trennen
+  const hs = boxes.filter(b => b.sc >= 0.5 && b.x1 - b.x0 > 8).map(b => b.y1 - b.y0).sort((a, b) => a - b);
+  const mh = hs.length ? hs[hs.length >> 1] : 10;
+  const fertig = [];
+  for (const b of boxes) {
+    if (b.y1 - b.y0 > mh * 2.1 && b.x1 - b.x0 > mh * 3) {
+      let geteilt = null;
+      for (const th of [0.5, 0.65, 0.8]) {
+        const r = flaechen(prob, dw, dh, th, lab, b.x0, b.y0, b.x1, b.y1, next + 1);
+        next = r.next;
+        const gut = r.boxes.filter(q => q.n > 4);
+        if (gut.length >= 2 && gut.every(q => q.y1 - q.y0 <= mh * 2.1)) { geteilt = gut; break; }
+      }
+      if (geteilt) { fertig.push(...geteilt); continue; }
+    }
+    fertig.push(b);
+  }
+  // 2) Zeilen-Kästen bauen
+  const lines = [];
+  for (const b of fertig) {
+    const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    if (bh < 2 || bw < 2 || b.sc < 0.5) continue;
+    const d = (bw * bh) * 1.5 / (2 * (bw + bh)); // wie PaddleOCR: Rand um 1,5 vergrößern
+    const L = { id: b.id, b, d, x0: Math.max(0, (b.x0 - d) * sx), y0: Math.max(0, (b.y0 - d) * sy), x1: Math.min(w, (b.x1 + d) * sx), y1: Math.min(h, (b.y1 + d) * sy) };
+    lines.push(L);
+  }
+  // 3) Text lesen, ähnlich breite Zeilen gemeinsam
+  const words = []; const items = [];
+  for (const L of lines) {
+    const lw = L.x1 - L.x0, lh = L.y1 - L.y0; if (lw < 4 || lh < 4) continue;
+    items.push({ L, lw, lh, W: Math.max(16, Math.min(3200, Math.round(RH * lw / lh))) });
+  }
+  items.sort((a, b) => a.W - b.W);
+  const BS = 6;
+  for (let i = 0; i < items.length;) {
+    const grp = [items[i]]; let j = i + 1;
+    while (j < items.length && grp.length < BS && items[j].W <= items[i].W * 1.35 + 16) { grp.push(items[j]); j++; }
+    i = j;
+    const WB = grp[grp.length - 1].W, n = grp.length;
+    const t = new Float32Array(n * 3 * RH * WB);
+    grp.forEach((it, b) => {
+      const { L, lw, lh, W } = it; const kx = lw / W, ky = lh / RH; const off = b * 3 * RH * WB;
+      for (let y = 0; y < RH; y++) {
+        const yy = Math.min(h - 1, Math.floor(L.y0 + (y + 0.5) * ky));
+        for (let x = 0; x < W; x++) {
+          const v = gray[yy * w + Math.min(w - 1, Math.floor(L.x0 + (x + 0.5) * kx))] / 255 * 2 - 1; const k = y * WB + x;
+          t[off + k] = v; t[off + RH * WB + k] = v; t[off + 2 * RH * WB + k] = v;
+        }
+      }
+    });
+    const rt = new ort.Tensor('float32', t, [n, 3, RH, WB]);
+    const ro = await M.rec.run({ [M.rec.inputNames[0]]: rt });
+    try { rt.dispose && rt.dispose(); } catch (e) { }
+    const o = ro[M.rec.outputNames[0]]; const T = o.dims[1], C = o.dims[2], a = o.data;
+    grp.forEach((it, b) => {
+      const { L, lw, W } = it; const base = b * T * C; const Tu = Math.min(T, Math.ceil(T * W / WB));
+      let prev = 0; const seq = [];
+      for (let k = 0; k < Tu; k++) {
+        let bi = 0, bv = -1; const o2 = base + k * C;
+        for (let c = 0; c < C; c++) { const v = a[o2 + c]; if (v > bv) { bv = v; bi = c; } }
+        if (bi !== 0 && bi !== prev) seq.push({ ch: M.chars[bi] || '', k, p: bv });
+        else if (bi !== 0 && bi === prev && seq.length) seq[seq.length - 1].k2 = k;
+        prev = bi;
+      }
+      const step = (WB / T) * (lw / W); let cur = null;
+      const flush = () => {
+        if (cur && cur.t.trim()) {
+          const wx0 = Math.max(L.x0, L.x0 + cur.k0 * step - step * 0.3), wx1 = Math.min(L.x1, L.x0 + (cur.k1 + 1) * step + step * 0.3);
+          // Höhe genau für dieses Wort aus der Textkarte
+          let ya = 1e9, yb = -1; const ca = Math.max(L.b.x0, Math.floor(wx0 / sx)), cb = Math.min(L.b.x1 - 1, Math.ceil(wx1 / sx));
+          for (let yy = L.b.y0; yy < L.b.y1; yy++) { const oo = yy * dw; for (let xx = ca; xx <= cb; xx++) if (lab[oo + xx] === L.id) { if (yy < ya) ya = yy; if (yy > yb) yb = yy; break; } }
+          let y0 = L.y0, y1 = L.y1; if (yb >= ya) { y0 = Math.max(L.y0, (ya - L.d) * sy); y1 = Math.min(L.y1, (yb + 1 + L.d) * sy); }
+          words.push({ t: cur.t, x0: wx0, x1: wx1, y0, y1, c: cur.ps / cur.t.length });
+        }
+        cur = null;
+      };
+      for (const sq of seq) {
+        if (sq.ch === ' ') { flush(); continue; }
+        if (!cur) cur = { t: '', k0: sq.k, k1: sq.k, ps: 0 };
+        cur.t += sq.ch; cur.k1 = sq.k2 || sq.k; cur.ps += sq.p;
+      }
+      flush();
+    });
+    try { o.dispose && o.dispose(); } catch (e) { }
+  }
+  words.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  return words;
+}
+
+self.onmessage = async e => {
+  const m = e.data || {};
+  try {
+    if (m.typ === 'start') {
+      HASH = m.hashes || {};
+      if (!M) await start();
+      self.postMessage({ typ: 'bereit', id: m.id });
+    } else if (m.typ === 'lesen') {
+      if (!M) await start();
+      const woerter = await lesen(new Uint8Array(m.grau), m.w, m.h, m.limit);
+      self.postMessage({ typ: 'woerter', id: m.id, woerter });
+    }
+  } catch (err) {
+    self.postMessage({ typ: 'fehler', id: m.id, text: String((err && err.message) || err) });
+  }
+};
