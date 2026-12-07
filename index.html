@@ -169,7 +169,7 @@ html,body{touch-action:pan-x pan-y}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben bis „Neuer Scan“ (höchstens 24 Stunden) nur auf diesem Handy gespeichert – falls die App mal abstürzt.</p>
-<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 16</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 17</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -237,8 +237,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const MAXPAGES=150,LONG=2000,OCRMAX=3200,SRCMAX=4096,LIMIT=24*1024*1024;
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const CATS=[['einfach','Einfach-Modus: nur „Meine Daten“ und IBAN schwärzen, sonst nichts raten (wenig zu viel geschwärzt)'],['detektiv','Namens-Detektiv (KI auf dem Handy): erkennt Namen auch ohne Liste und ohne „Herr/Frau“ – lädt einmal ca. 135 MB, am besten im WLAN'],['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
-const DEF={einfach:false,detektiv:true,absender:true,pruefer:false,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
+const CATS=[['einfach','Einfach-Modus: nur „Meine Daten“ und IBAN schwärzen, sonst nichts raten (wenig zu viel geschwärzt)'],['kipruefer','KI-Prüfer: zeigt verdächtige Stellen, die noch nicht geschwärzt sind, rot gestrichelt an (du entscheidest; lädt einmal ca. 15 MB)'],['detektiv','Namens-Detektiv (KI auf dem Handy): erkennt Namen auch ohne Liste und ohne „Herr/Frau“ – lädt einmal ca. 135 MB, am besten im WLAN'],['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
+const DEF={einfach:false,kipruefer:true,detektiv:true,absender:true,pruefer:false,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
 const S={...DEF,...load('dss-settings',{})};if(!S.v16){S.v16=1;S.pruefer=false;try{localStorage.setItem('dss-settings',JSON.stringify(S))}catch(e){}}
 let LIST=load('dss-list',[]);
 let ME=load('dss-me',null);
@@ -380,7 +380,7 @@ function detect(p){
   const blk=addrBlock(p);p.blk=blk?{score:blk.score,lines:blk.lines.length}:null;
   if(blk){blk.lines.forEach(l=>l.forEach(w=>add(w,'adresse')));blk.names.forEach(w=>add(w,'namen'))}
   p.streets=blk?blk.streets:[];p.recip=blk?blk.names.map(w=>normW(w.t)).filter(n=>n.length>=3):[];p.blk=blk?{score:blk.score,lines:blk.lines.length,y0:Math.min(...blk.lines.flat().map(w=>w.y0)),y1:Math.max(...blk.lines.flat().map(w=>w.y1))}:null;
-  p.auto=S.adressfeld&&blk?blk.box:null;
+  p.auto=S.adressfeld&&blk&&!p.noAuto?blk.box:null;
   if(p.ner&&S.detektiv!==false&&!S.einfach)p.ner.forEach(i=>{const w=p.words[i];if(w&&!/\d/.test(w.t)&&!NOTNAME.has(fold(w.t)))add(w,'namen')});
   wholeGroups(p);freeDates(p);
   // Reserve: Zeilen direkt über PLZ und Ort (Name, Straße), nur wenn kein Block erkannt
@@ -591,7 +591,7 @@ function show(id){['home','review','result'].forEach(x=>$('#'+x).hidden=x!==id);
 const DB=(()=>{let op;const open=()=>op||(op=new Promise((res,rej)=>{const q=indexedDB.open('dss',1);q.onupgradeneeded=()=>q.result.createObjectStore('pages',{keyPath:'key'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
  const tx=async(m,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('pages',m);const o=fn(t.objectStore('pages'));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})};
  return{put:v=>tx('readwrite',s=>s.put(v)),all:()=>tx('readonly',s=>s.getAll()),clear:()=>tx('readwrite',s=>s.clear()),del:k=>tx('readwrite',s=>s.delete(k))}})();
-function save(p){if(!p||p.status!=='fertig'||!p.blob)return;DB.put({key:p.key,doc:{id:p.doc.id,name:p.doc.name,kind:p.doc.kind},w:p.w,h:p.h,blob:p.blob,tblob:p.tblob,rows:p.rowsW.map(r=>r.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,user:w.user}))),manual:p.manual,warn:p.warn||'',ner:p.ner||[],check:p.check||null,chkWarn:p.chkWarn||[],ok:!!p.ok,ts:Date.now()}).catch(()=>{})}
+function save(p){if(!p||p.status!=='fertig'||!p.blob)return;DB.put({key:p.key,doc:{id:p.doc.id,name:p.doc.name,kind:p.doc.kind},w:p.w,h:p.h,blob:p.blob,tblob:p.tblob,rows:p.rowsW.map(r=>r.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,user:w.user}))),manual:p.manual,warn:p.warn||'',ner:p.ner||[],check:p.check||null,chkWarn:p.chkWarn||[],ok:!!p.ok,noAuto:!!p.noAuto,ramp:p.ramp||[],ts:Date.now()}).catch(()=>{})}
 let svT;function saveSoon(p){clearTimeout(svT);svT=setTimeout(()=>save(p),400)}
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('gesturechange',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
@@ -783,7 +783,7 @@ async function processNew(){
       if(!ws.length&&!p.warn)p.warn='Auf dieser Seite wurde kein Text gefunden. Schau genau hin und schwärze bei Bedarf von Hand.';
       let c2=c;const mxs=Math.max(c.width,c.height);if(mxs>LONG){const f=LONG/mxs;c2=canvas(c.width*f,c.height*f);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);ws=ws.map(w=>({t:w.t,x0:w.x0*f,y0:w.y0*f,x1:w.x1*f,y1:w.y1*f}));c.width=c.height=1}
       p.w=c2.width;p.h=c2.height;p.blob=await toBlob(c2,0.86);p.url=URL.createObjectURL(p.blob);p.tblob=await thumbBlob(c2);p.thumb=URL.createObjectURL(p.tblob);c2.width=c2.height=1;
-      p.rowsW=toRows(ws);p.words=p.rowsW.flat();p.manual=[];detect(p);if(S.detektiv!==false&&!S.einfach){busy(true,head,'Namens-Detektiv sucht Namen …',(i+0.8)/todo.length);try{await nerMark(p)}catch(e){console.warn(e)}}p.status='fertig';delete p.src.file;c.width=c.height=1;save(p);
+      p.rowsW=toRows(ws);p.words=p.rowsW.flat();p.manual=[];detect(p);if(S.detektiv!==false&&!S.einfach){busy(true,head,'Namens-Detektiv sucht Namen …',(i+0.8)/todo.length);try{await nerMark(p)}catch(e){console.warn(e)}}if(S.kipruefer!==false){busy(true,head,'KI-Prüfer schaut nach …',(i+0.9)/todo.length);try{await rampMark(p)}catch(e){console.warn(e)}}p.status='fertig';delete p.src.file;c.width=c.height=1;save(p);
     }catch(e){console.error(e);p.status='fehler';p.warn='Diese Seite konnte nicht gelesen werden und wird nicht gespeichert.'}
   }
   propagateNames(allPages().filter(p=>p.status==='fertig'));
@@ -794,7 +794,7 @@ async function processNew(){
 }
 
 // ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
-const VERSION='16';
+const VERSION='17';
 let nerP=null,nerInfo='';
 function getNer(){if(nerP)return nerP;
   try{if(load('dss-ner-crash',0)>=2){nerInfo='aus (Gerät zu schwach)';return nerP=Promise.reject(new Error('aus'))}}catch(e){}
@@ -813,6 +813,25 @@ async function nerMark(p){if(S.detektiv===false||!p.words.length)return;let ner;
   for(const r of p.rowsW){const l=r.reduce((a,w)=>a+w.t.length+1,0);if(len+l>900&&chunk.length){await run(chunk);chunk=[];len=0}chunk.push(r);len+=l}
   if(chunk.length)await run(chunk);
   p.ner=[...out].filter(i=>i!=null);if(p.ner.length)detect(p)}
+// ---------- KI-Prüfer: kleines Datenschutz-KI-Modell (Rampart) zeigt Verdachtsstellen ----------
+let rampP=null,rampInfo='';
+function getRamp(){if(rampP)return rampP;rampInfo='lädt';
+  rampP=(async()=>{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0');const pipe=await T.pipeline('token-classification','nationaldesignstudio/rampart',{dtype:'q4'});await pipe('test');rampInfo='bereit';return pipe})();
+  rampP.catch(e=>{console.warn('KI-Prüfer',e);rampInfo='nicht verfügbar';rampP=null});return rampP}
+const RAMP_KEEP=/GIVEN_NAME|SURNAME|STREET_NAME|BUILDING_NUMBER|SECONDARY_ADDRESS|BANK_ACCOUNT|TAX_ID|GOVERNMENT_ID|PASSPORT|DRIVERS_LICENSE|ROUTING_NUMBER/;
+const rnorm=t=>String(t).toLowerCase().replace(/ı/g,'i').replace(/ł/g,'l').replace(/ß/g,'ss').normalize('NFKD').replace(/[̀-ͯ]/g,'');
+async function rampMark(p){if(S.kipruefer===false||!p.words.length)return;let pipe;try{pipe=await Promise.race([getRamp(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('zeit')),90000))])}catch(e){return}
+  const idx=new Map(p.words.map((w,i)=>[w,i]));const out=new Set();let chunk=[],len=0;
+  const run=async rows=>{let txt='';const span=[];for(const r of rows){for(const w of r){const t=rnorm(w.t);span.push([txt.length,txt.length+t.length,w]);txt+=t+' '}txt+='\n'}
+    let res;try{res=await pipe(txt)}catch(e){return}let cur=0;
+    for(const t of res){const piece=String(t.word||'').replace(/^##/,'');if(!piece)continue;const at=txt.indexOf(piece,cur);if(at<0)continue;cur=at+piece.length;
+      if(!RAMP_KEEP.test(t.entity||'')||t.score<0.5)continue;for(const [a,b,w] of span)if(a<cur&&b>at)out.add(idx.get(w))}};
+  for(const r of p.rowsW){const l=r.reduce((a,w)=>a+w.t.length+1,0);if(len+l>700&&chunk.length){await run(chunk);chunk=[];len=0}chunk.push(r);len+=l}
+  if(chunk.length)await run(chunk);
+  p.ramp=[...out].filter(i=>i!=null)}
+function susOf(p){if(S.kipruefer===false||!p||p.status!=='fertig'||!p.ramp||!p.ramp.length)return[];const R=[];
+  for(const i of p.ramp){const w=p.words[i];if(!w||isOn(w)||w.keep||w.user===false)continue;if(!/[\p{L}\d]{2,}/u.test(w.t))continue;
+    const cx=(w.x0+w.x1)/2,cy=(w.y0+w.y1)/2;if(p.auto&&inBox(p.auto,cx,cy))continue;if(p.manual.some(m=>inBox(m,cx,cy)))continue;R.push(w)}return R}
 // ---------- Lupe: verdächtige Seite oben vergrößert noch einmal lesen ----------
 async function lupe(p){const rec=new Set(p.rec||[]);const MEO=ME||{};if(!rec.size&&!MEO.nummern&&!MEO.geb)return 0;
   const sal=p.rowsW.some(r=>/^\s*(sehr\s+geehrte|liebe[rs]?\s|hallo|guten\s+tag)/i.test(r.map(w=>w.t).join(' ')));
@@ -837,13 +856,15 @@ const pages=()=>allPages().filter(p=>p.status!=='neu');
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-go]');if(a){e.preventDefault();cur=+a.dataset.go;renderPage();renderStrip()}});
 function openReview(i){if(!pages().length){show('home');return}cur=Math.max(0,Math.min(i,pages().length-1));show('review');renderStrip();renderPage()}
 const total=()=>pages().reduce((a,p)=>a+(p.status==='fertig'?rectsOf(p).length:0),0);
-function renderStrip(){$('#strip').innerHTML=pages().map((p,i)=>'<button data-i="'+i+'" class="'+(i===cur?'cur':'')+(p.ok?' ok':'')+(p.status==='fehler'?' bad':'')+(((p.check&&p.check.n)||(p.chkWarn&&p.chkWarn.length))?' chk':'')+'" aria-label="Seite '+(i+1)+(p.ok?' geprüft':'')+'"><img loading="lazy" alt="" src="'+(p.thumb||'')+'"><i>'+(p.ok?'✓ ':'')+(i+1)+'</i><span>'+(p.status==='fehler'?'!':rectsOf(p).length)+'</span></button>').join('')}
+function renderStrip(){$('#strip').innerHTML=pages().map((p,i)=>'<button data-i="'+i+'" class="'+(i===cur?'cur':'')+(p.ok?' ok':'')+(p.status==='fehler'?' bad':'')+(((p.check&&p.check.n)||(p.chkWarn&&p.chkWarn.length)||susOf(p).length)?' chk':'')+'" aria-label="Seite '+(i+1)+(p.ok?' geprüft':'')+'"><img loading="lazy" alt="" src="'+(p.thumb||'')+'"><i>'+(p.ok?'✓ ':'')+(i+1)+'</i><span>'+(p.status==='fehler'?'!':rectsOf(p).length)+'</span></button>').join('')}
+function setBanner(p){if(!p)return;const pw=[];const sn=susOf(p).length;if(sn)pw.push('KI-Prüfer: '+sn+' Stelle'+(sn>1?'n':'')+' bitte ansehen (rot gestrichelt). Antippen = schwärzen.');if(p.check&&p.check.n)pw.push('Der Prüfer hat hier '+p.check.n+' Stelle'+(p.check.n>1?'n':'')+' nachgeschwärzt (rot umrandet). Bitte kurz ansehen.');if(p.chkWarn)pw.push(...p.chkWarn);
+  $('#rBanner').innerHTML=checkSummary()+pw.map(t=>'<div class="banner bad">'+esc(t)+'</div>').join('')+(p.isID&&p.status==='fertig'?'<div class="banner">Ausweis oder Pass erkannt: Zieh mit „Kasten ziehen“ einen Kasten über Foto und Unterschrift.</div>':'')+(p.warn?'<div class="banner">'+esc(p.warn)+'</div>':'');
+  const sb=$('#strip .cur');if(sb)sb.classList.toggle('chk',!!(sn||(p.check&&p.check.n)||(p.chkWarn&&p.chkWarn.length)))}
 function renderPage(){
   const ps=pages(),p=ps[cur];
   $('#rTitle').textContent='Seite '+(cur+1)+' von '+ps.length;
   updCount();
-  const pw=[];if(p.check&&p.check.n)pw.push('Der Prüfer hat hier '+p.check.n+' Stelle'+(p.check.n>1?'n':'')+' nachgeschwärzt (rot umrandet). Bitte kurz ansehen.');if(p.chkWarn)pw.push(...p.chkWarn);
-  $('#rBanner').innerHTML=checkSummary()+pw.map(t=>'<div class="banner bad">'+esc(t)+'</div>').join('')+(p.isID&&p.status==='fertig'?'<div class="banner">Ausweis oder Pass erkannt: Zieh mit „Kasten ziehen“ einen Kasten über Foto und Unterschrift.</div>':'')+(p.warn?'<div class="banner">'+esc(p.warn)+'</div>':'');
+  setBanner(p);
   showPage();
   $('#prev').disabled=cur===0;$('#next').disabled=cur===ps.length-1;
   stripTo();okUI();
@@ -855,7 +876,7 @@ function okUI(){const ps=pages(),p=ps[cur];if(!p)return;const n=ps.filter(q=>q.o
   $('#okBtn').classList.toggle('done',!!p.ok);$('#rTitle').textContent='Seite '+(cur+1)+' von '+ps.length+(p.ok?' · ✓ geprüft':'')}
 const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
 
-function updCount(){const p=pages()[cur];const n=p.status==='fertig'?rectsOf(p).length:0;$('#rCount').textContent=n+' Stellen hier · '+total()+' gesamt';const b=$('#strip .cur span');if(b)b.textContent=p.status==='fehler'?'!':n;saveSoon(p)}
+function updCount(){const p=pages()[cur];if(!$('#review').hidden)try{setBanner(p)}catch(e){}const n=p.status==='fertig'?rectsOf(p).length:0;$('#rCount').textContent=n+' Stellen hier · '+total()+' gesamt';const b=$('#strip .cur span');if(b)b.textContent=p.status==='fehler'?'!':n;saveSoon(p)}
 // ---------- Ansicht (Canvas: Zoomen ohne Absturz) ----------
 const cv=$('#cv'),cx=cv.getContext('2d');let V={s:1,ox:0,oy:0},IMG=null,IMGkey=null,dr=null,gs=null;const ptrs=new Map();
 const fitW=()=>{const p=pages()[cur];return p&&p.w?cv.clientWidth/p.w:1};
@@ -868,6 +889,7 @@ function paint(){const p=pages()[cur];const d=sizeCv();cx.setTransform(1,0,0,1,0
     if(pv){if(on){cx.fillStyle='#000';cx.fillRect(x,y,W,H)}continue}
     if(on){cx.fillStyle='rgba(250,204,21,.5)';cx.fillRect(x,y,W,H);cx.strokeStyle='rgba(202,138,4,.95)';cx.lineWidth=1.5*lw;cx.strokeRect(x,y,W,H)}
     else{cx.strokeStyle='rgba(29,78,216,.9)';cx.lineWidth=1.5*lw;cx.setLineDash([4*lw,3*lw]);cx.strokeRect(x,y,W,H);cx.setLineDash([])}}
+  if(!pv)for(const w of susOf(p)){const h=w.y1-w.y0;cx.strokeStyle='#dc2626';cx.lineWidth=2.5*lw;cx.setLineDash([6*lw,4*lw]);cx.strokeRect(w.x0-h*0.3,w.y0-h*0.15,w.x1-w.x0+h*0.6,h*1.3);cx.setLineDash([])}
   if(p.auto){const a=p.auto;cx.fillStyle=pv?'#000':'rgba(0,0,0,.85)';cx.fillRect(a.x0,a.y0,a.x1-a.x0,a.y1-a.y0)}
   for(const m of p.manual){cx.fillStyle=pv?'#000':'rgba(0,0,0,.82)';cx.fillRect(m.x0,m.y0,m.x1-m.x0,m.y1-m.y0);if(m.pr&&!pv){cx.strokeStyle='#dc2626';cx.lineWidth=2.5*lw;cx.strokeRect(m.x0,m.y0,m.x1-m.x0,m.y1-m.y0)}}
   if(dr&&dr.x1!==undefined){const x=Math.min(dr.x,dr.x1),y=Math.min(dr.y,dr.y1),W=Math.abs(dr.x1-dr.x),H=Math.abs(dr.y1-dr.y);cx.fillStyle='rgba(29,78,216,.25)';cx.fillRect(x,y,W,H);cx.strokeStyle='#1d4ed8';cx.lineWidth=2*lw;cx.strokeRect(x,y,W,H)}}
@@ -875,27 +897,43 @@ function zoomAt(f,mx,my){const s0=fitW();const ns=Math.max(s0,Math.min(s0*6,V.s*
 function showPage(){const p=pages()[cur];V.s=fitW();V.ox=0;V.oy=0;const src=p.url||p.thumb||'';if(IMGkey!==src){IMG=null;IMGkey=src;const im=new Image();im.onload=()=>{if(IMGkey===src){IMG=im;draw()}};im.src=src}draw()}
 const toImg=e=>{const r=cv.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;return{mx,my,x:V.ox+mx/V.s,y:V.oy+my/V.s}};
 const inBox=(m,x,y)=>x>=m.x0&&x<=m.x1&&y>=m.y0&&y<=m.y1;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size===2){dr=null;const [a,b]=[...ptrs.values()];const r=cv.getBoundingClientRect();gs={pinch:true,d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:V.s,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,ox:V.ox,oy:V.oy};draw();return}
-  if(ptrs.size>2)return;const q=toImg(e);gs={pinch:false,sx:e.clientX,sy:e.clientY,ox:V.ox,oy:V.oy,moved:false,q};
-  const p=pages()[cur];if(mode==='draw'&&p&&p.status==='fertig'&&!p.manual.some(m=>inBox(m,q.x,q.y)))dr={x:q.x,y:q.y}});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();
+  if(e.isPrimary||e.pointerType==='mouse'){ptrs.clear();gs=null;dr=null}   // neuer Griff: alte (verlorene) Finger vergessen
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size>=2){dr=null;const [a,b]=[...ptrs.values()].slice(-2);const r=cv.getBoundingClientRect();gs={pinch:true,d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:V.s,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,ox:V.ox,oy:V.oy};draw();return}
+  const q=toImg(e);gs={pinch:false,sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,q,t:Date.now()};
+  const p=pages()[cur];if(mode==='draw'&&p&&p.status==='fertig')dr={x:q.x,y:q.y}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gs)return;
-  if(gs.pinch){if(ptrs.size<2)return;const [a,b]=[...ptrs.values()];const r=cv.getBoundingClientRect();const s0=fitW();const ns=Math.max(s0,Math.min(s0*6,gs.s*Math.hypot(a.x-b.x,a.y-b.y)/gs.d));const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;const ix=gs.ox+gs.mx/gs.s,iy=gs.oy+gs.my/gs.s;V.s=ns;V.ox=ix-mx/ns;V.oy=iy-my/ns;draw();return}
-  const dx=e.clientX-gs.sx,dy=e.clientY-gs.sy;if(Math.hypot(dx,dy)>8)gs.moved=true;
+  if(gs.pinch){if(ptrs.size<2)return;const [a,b]=[...ptrs.values()].slice(-2);const r=cv.getBoundingClientRect();const s0=fitW();const ns=Math.max(s0,Math.min(s0*6,gs.s*Math.hypot(a.x-b.x,a.y-b.y)/gs.d));const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;const ix=gs.ox+gs.mx/gs.s,iy=gs.oy+gs.my/gs.s;V.s=ns;V.ox=ix-mx/ns;V.oy=iy-my/ns;draw();return}
+  const dx=e.clientX-gs.sx,dy=e.clientY-gs.sy;if(Math.hypot(dx,dy)>10)gs.moved=true;
   if(dr){const q=toImg(e);dr.x1=q.x;dr.y1=q.y;draw();return}
-  if(gs.moved){V.ox=gs.ox-dx/V.s;V.oy=gs.oy-dy/V.s;draw()}});
+  if(gs.moved){const ddx=e.clientX-gs.lx,ddy=e.clientY-gs.ly;gs.lx=e.clientX;gs.ly=e.clientY;
+    const wantX=V.ox-ddx/V.s,wantY=V.oy-ddy/V.s;V.ox=wantX;V.oy=wantY;clampV();
+    const rest=(wantY-V.oy)*V.s;if(Math.abs(rest)>0.5)window.scrollBy(0,rest);   // Bild ist am Rand -> ganze Seite weiter scrollen
+    draw()}});
 function ptrUp(e){ptrs.delete(e.pointerId);if(!gs)return;const p=pages()[cur];
-  if(gs.pinch){if(!ptrs.size)gs=null;return}
-  if(dr){if(dr.x1!==undefined&&Math.abs(dr.x1-dr.x)>p.w*0.01&&Math.abs(dr.y1-dr.y)>p.h*0.005){p.manual.push({x0:Math.max(0,Math.min(dr.x,dr.x1)),y0:Math.max(0,Math.min(dr.y,dr.y1)),x1:Math.min(p.w,Math.max(dr.x,dr.x1)),y1:Math.min(p.h,Math.max(dr.y,dr.y1))});updCount()}dr=null;gs=null;draw();return}
-  if(!gs.moved&&e.type==='pointerup')tapAt(p,gs.q.x,gs.q.y);gs=null}
+  if(gs.pinch){if(!ptrs.size)gs=null;else if(ptrs.size===1){const [a]=[...ptrs.values()];gs={pinch:false,sx:a.x,sy:a.y,lx:a.x,ly:a.y,moved:true,q:null,t:Date.now()}}return}
+  if(dr){const big=dr.x1!==undefined&&Math.abs(dr.x1-dr.x)>p.w*0.008&&Math.abs(dr.y1-dr.y)>p.h*0.004;
+    if(big){p.manual.push({x0:Math.max(0,Math.min(dr.x,dr.x1)),y0:Math.max(0,Math.min(dr.y,dr.y1)),x1:Math.min(p.w,Math.max(dr.x,dr.x1)),y1:Math.min(p.h,Math.max(dr.y,dr.y1))});updCount()}
+    else if(e.type==='pointerup')tapAt(p,dr.x,dr.y);
+    dr=null;gs=null;draw();return}
+  if(!gs.moved&&e.type==='pointerup'&&gs.q)tapAt(p,gs.q.x,gs.q.y);gs=null}
 cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);
+cv.addEventListener('lostpointercapture',e=>{ptrs.delete(e.pointerId)});
+const allUp=e=>{if(!e.touches||e.touches.length===0){ptrs.clear();if(gs&&gs.pinch)gs=null}};
+cv.addEventListener('touchend',allUp);cv.addEventListener('touchcancel',allUp);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
-function tapAt(p,x,y){if(!p||p.status!=='fertig')return;if(p.auto&&inBox(p.auto,x,y)){toast('Das Adressfeld ist komplett geschwärzt. Abschalten kannst du das unter „Was wird geschwärzt?“.');return}const mi=p.manual.findIndex(m=>inBox(m,x,y));if(mi>-1){p.manual.splice(mi,1);updCount();draw();return}if(mode!=='tap')return;
-  let best=null,bd=1e9;for(const w of p.words){const h=w.y1-w.y0,px=h*0.3,py=h*0.15;if(x>=w.x0-px&&x<=w.x1+px&&y>=w.y0-py&&y<=w.y1+py){const d=Math.abs((w.x0+w.x1)/2-x)+Math.abs((w.y0+w.y1)/2-y);if(d<bd){bd=d;best=w}}}
-  if(best){best.user=!isOn(best);updCount();draw()}}
+function tapAt(p,x,y){if(!p||p.status!=='fertig')return;
+  const mi=p.manual.findIndex(m=>inBox(m,x,y));if(mi>-1){p.manual.splice(mi,1);updCount();draw();return}
+  if(mode!=='tap')return;
+  let best=null,bd=1e9;
+  for(const w of p.words){const h=Math.max(8,w.y1-w.y0);const ex=Math.max(0,w.x0-x,x-w.x1),ey=Math.max(0,w.y0-y,y-w.y1);if(ex>h*0.9||ey>h*0.6)continue;const d=ex+ey*1.5+(Math.abs((w.x0+w.x1)/2-x)+Math.abs((w.y0+w.y1)/2-y))*0.01;if(d<bd){bd=d;best=w}}
+  if(p.auto&&inBox(p.auto,x,y)){p.noAuto=true;p.auto=null;updCount();draw();toast('Adressfeld-Kasten entfernt. Die gelben Wörter bleiben geschwärzt – antippen zum Freigeben.');return}
+  if(best){best.user=!isOn(best);updCount();draw();return}
+  toast('Hier wurde kein Wort erkannt. Tipp oben auf „Kasten ziehen“ und zieh einen Kasten darüber.')}
 addEventListener('resize',()=>{if(!$('#review').hidden)draw()});
 function setMode(m){mode=m;$('#mTap').classList.toggle('on',m==='tap');$('#mDraw').classList.toggle('on',m==='draw');$('#rHint').textContent=m==='tap'?HINT_TAP:'Mit einem Finger einen Kasten ziehen. Zwei Finger: vergrößern und verschieben. Antippen eines schwarzen Kastens löscht ihn.';draw()}
-const HINT_TAP='Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben.';
+const HINT_TAP='Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben (am Rand scrollt die ganze Seite).';
 $('#mTap').onclick=()=>setMode('tap');$('#mDraw').onclick=()=>setMode('draw');
 $('#zIn').onclick=()=>zoomAt(1.6,cv.clientWidth/2,cv.clientHeight/2);$('#zOut').onclick=()=>zoomAt(1/1.6,cv.clientWidth/2,cv.clientHeight/2);
 $('#pv').onclick=()=>{pv=!pv;$('#pv').classList.toggle('on',pv);draw()};
@@ -955,12 +993,12 @@ $('#list').value=LIST.join('\n');
 let listT;$('#list').addEventListener('input',e=>{clearTimeout(listT);listT=setTimeout(()=>{LIST=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);redetect()},400)});
 function redetect(){const L=allPages().filter(p=>p.status==='fertig');L.forEach(detect);propagateNames(L);if(!$('#review').hidden&&L.length){updCount();draw()}}
 
-(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[],ok:!!x.ok};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
+(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[],ok:!!x.ok,noAuto:!!x.noAuto,ramp:x.ramp||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
 function startLeser(){if(!window.DSSPaddle){setPill('err','Leseprogramm fehlt – Seite neu laden');return Promise.reject(new Error('fehlt'))}setPill('','Leseprogramm lädt … (beim ersten Mal ca. 7 MB, am besten im WLAN)');
   return DSSPaddle.get().then(()=>{leser2='bereit';setPill('ok','Bereit – du kannst jetzt den Flugmodus anmachen')}).catch(e=>{leser2='Fehler';setPill('err','Leseprogramm lädt nicht – Internet prüfen und Seite neu laden')})}
-setTimeout(()=>startLeser().finally(()=>{if(S.detektiv!==false)setTimeout(()=>getNer().catch(()=>{}),1500)}),200);
+setTimeout(()=>startLeser().finally(()=>{if(S.detektiv!==false)setTimeout(()=>getNer().catch(()=>{}),1500);if(S.kipruefer!==false)setTimeout(()=>getRamp().catch(()=>{}),2500)}),200);
 
-setInterval(()=>{const v=$('#ver');if(v)v.textContent='Version '+VERSION+(leser2?' · Leser: '+leser2:'')+(S.detektiv===false?' · Namens-Detektiv aus':nerInfo?' · Namens-Detektiv: '+nerInfo:'')},1500);
+setInterval(()=>{const v=$('#ver');if(v)v.textContent='Version '+VERSION+(leser2?' · Leser: '+leser2:'')+(S.detektiv===false?' · Namens-Detektiv aus':nerInfo?' · Namens-Detektiv: '+nerInfo:'')+(S.kipruefer===false?'':rampInfo?' · KI-Prüfer: '+rampInfo:'')},1500);
 // ---------- Meine Daten ----------
 {const F={vorname:'meV',nachname:'meN',strasse:'meS',plz:'meP',ort:'meO',geb:'meG',gebort:'meB',nummern:'meZ'};
  const showMe=()=>{const m=ME||{};const nm=[m.vorname,m.nachname].filter(Boolean).join(' ');$('#meName').textContent=nm||'Noch nicht eingetragen';
