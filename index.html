@@ -899,7 +899,7 @@ const HINT_TAP='Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: ve
 $('#mTap').onclick=()=>setMode('tap');$('#mDraw').onclick=()=>setMode('draw');
 $('#zIn').onclick=()=>zoomAt(1.6,cv.clientWidth/2,cv.clientHeight/2);$('#zOut').onclick=()=>zoomAt(1/1.6,cv.clientWidth/2,cv.clientHeight/2);
 $('#pv').onclick=()=>{pv=!pv;$('#pv').classList.toggle('on',pv);draw()};
-$('#okBtn').onclick=()=>{const ps=pages(),p=ps[cur];if(!p)return;if(p.ok){p.ok=false;saveSoon(p);renderStrip();renderPage();return}p.ok=true;saveSoon(p);renderStrip();
+$('#okBtn').onclick=()=>{const ps=pages(),p=ps[cur];if(!p)return;if(p.ok){p.ok=false;save(p);renderStrip();renderPage();return}p.ok=true;save(p);renderStrip();
   const nx=ps.findIndex((q,i)=>i>cur&&!q.ok);const any=ps.findIndex(q=>!q.ok);
   if(nx>-1)cur=nx;else if(any>-1)cur=any;else{renderPage();toast('Alle Seiten geprüft ✓ – jetzt „Passt – PDF erstellen“');return}renderPage();try{$('#review').scrollIntoView({block:'start'})}catch(e){}};
 $('#prev').onclick=()=>{if(cur>0){cur--;renderPage()}};$('#next').onclick=()=>{if(cur<pages().length-1){cur++;renderPage()}};
