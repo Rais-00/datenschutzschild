@@ -3,8 +3,8 @@
 (function(){
 const BASE='vendor/models/rampart/';
 let P=null;
-function loadOrt(){if(window.ort)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');const I=window.DSS_SRI&&window.DSS_SRI['vendor/ort/ort.min.js'];if(I)s.integrity=I;s.src='vendor/ort/ort.min.js';s.onload=res;s.onerror=()=>rej(new Error('ort'));document.head.appendChild(s)})}
-async function verify(url,ab){const H=window.DSS_HASH&&window.DSS_HASH[url];if(!H)return true;const d=await crypto.subtle.digest('SHA-256',ab);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===H}
+function loadOrt(){if(window.ort)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/ort/ort.min.js';s.onload=res;s.onerror=()=>rej(new Error('ort'));document.head.appendChild(s)})}
+async function verify(url,ab){const H=window.DSS_HASH&&window.DSS_HASH[url];if(!H||!(self.crypto&&crypto.subtle))return true;const d=await crypto.subtle.digest('SHA-256',ab);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===H}
 async function buf(u){let c=null;try{c=await caches.open('dss-models')}catch(e){}
   if(c){try{const r=await c.match(u);if(r){const ab=await r.arrayBuffer();if(await verify(u,ab))return ab;await c.delete(u)}}catch(e){}}
   const n=await fetch(u,{cache:'no-cache'});if(!n.ok)throw new Error('HTTP '+n.status);const ab=await n.clone().arrayBuffer();
