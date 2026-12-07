@@ -1,14 +1,14 @@
 /* DatenSchutzSchild – Bedienung (Start, Kamera, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 100;
 
 // ---------- Gespeicherte Einstellungen (nur auf diesem Gerät) ----------
 const lade = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const speichere = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const GRUND = { einfach: false, streng: false, detektiv: true, absender: true, pruefer: false, adressfeld: true, namen: true, adresse: true, iban: true, nummern: true, lang: true, kontakt: true, geburt: true, ausweis: true, datum: false, eigen: true, ortZeigen: false, ki: true };
+const GRUND = { einfach: false, streng: false, detektiv: true, absender: true, pruefer: false, adressfeld: true, namen: true, adresse: true, iban: true, nummern: true, lang: true, kontakt: true, geburt: true, ausweis: true, datum: false, eigen: true, ortZeigen: false, ki: true, kennz: false };
 const S = Object.assign({}, GRUND, lade('dss2-einst', {}));
 let ME = lade('dss2-me', null);
 let LIST = lade('dss2-liste', []);
@@ -19,8 +19,9 @@ const SCHALTER = [
   ['absender', 'Absender lesbar lassen', 'Firma, Amt, Ansprechpartner, deren Adresse'],
   ['adressfeld', 'Adressfeld ganz schwärzen', 'Empfänger-Anschrift oben links'],
   ['ortZeigen', 'Ort lesbar lassen', 'Nur Straße und PLZ schwärzen'],
+  ['kennz', 'Kunden- und Aktenzeichen schwärzen', 'Kundennummer, Aktenzeichen, Rechnungs-, Mahnungs- und Vertragsnummer'],
   ['datum', 'Alle Datumsangaben schwärzen', ''],
-  ['streng', 'Streng', 'Auch alles schwärzen, was die KI verdächtig findet']
+  ['streng', 'Streng', 'Auch alle orangen Vorschläge sofort schwärzen']
 ];
 
 // ---------- Zustand ----------
@@ -232,12 +233,11 @@ function malen() {
   for (const wd of s.words) {
     const an = Regeln.isOn(wd); const hh = wd.y1 - wd.y0;
     if (!an && wd.keep) { cx.strokeStyle = 'rgba(22,163,74,.85)'; cx.lineWidth = 1.2 * lw; cx.setLineDash([3 * lw, 3 * lw]); cx.strokeRect(wd.x0 - hh * 0.2, wd.y0 - hh * 0.1, wd.x1 - wd.x0 + hh * 0.4, hh * 1.2); cx.setLineDash([]); continue; }
-    if (!an && !wd.cats.length) continue;
+    if (!an && !Regeln.isVor(wd)) continue;
     const px = hh * 0.3, py = hh * 0.12, x = wd.x0 - px, y = wd.y0 - py, W = wd.x1 - wd.x0 + 2 * px, H = hh + 2 * py;
     if (an) { cx.fillStyle = 'rgba(0,0,0,.72)'; cx.fillRect(x, y, W, H); }
-    else { cx.strokeStyle = 'rgba(0,122,255,.9)'; cx.lineWidth = 1.5 * lw; cx.setLineDash([4 * lw, 3 * lw]); cx.strokeRect(x, y, W, H); cx.setLineDash([]); }
+    else { cx.fillStyle = 'rgba(255,149,0,.22)'; cx.fillRect(x, y, W, H); cx.strokeStyle = '#ff9500'; cx.lineWidth = 2 * lw; cx.strokeRect(x, y, W, H); }
   }
-  for (const wd of Kern.verdaechtig(s)) { const hh = wd.y1 - wd.y0; cx.strokeStyle = '#ff3b30'; cx.lineWidth = 2.5 * lw; cx.setLineDash([6 * lw, 4 * lw]); cx.strokeRect(wd.x0 - hh * 0.3, wd.y0 - hh * 0.15, wd.x1 - wd.x0 + hh * 0.6, hh * 1.3); cx.setLineDash([]); }
   if (s.auto) { const a = s.auto; cx.fillStyle = 'rgba(0,0,0,.78)'; cx.fillRect(a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0); }
   for (const m of s.manual) { cx.fillStyle = 'rgba(0,0,0,.78)'; cx.fillRect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0); }
   if (zug && zug.x1 !== undefined) { const x = Math.min(zug.x, zug.x1), y = Math.min(zug.y, zug.y1); cx.fillStyle = 'rgba(0,122,255,.25)'; cx.fillRect(x, y, Math.abs(zug.x1 - zug.x), Math.abs(zug.y1 - zug.y)); cx.strokeStyle = '#007aff'; cx.lineWidth = 2 * lw; cx.strokeRect(x, y, Math.abs(zug.x1 - zug.x), Math.abs(zug.y1 - zug.y)); }
@@ -255,7 +255,7 @@ function hinweiseZeigen() {
   const s = seite(); const h = $('#hinweise'); h.innerHTML = '';
   const add = (t, k) => { const d = document.createElement('div'); d.className = 'hinweis ' + (k || ''); d.textContent = t; h.appendChild(d); };
   const n = Kern.verdaechtig(s).length;
-  if (n) add('Namens-KI: ' + n + ' Stelle' + (n > 1 ? 'n' : '') + ' bitte ansehen (rot gestrichelt). Antippen = schwärzen.', 'rot');
+  if (n) add(n + ' Vorschl' + (n > 1 ? 'äge' : 'ag') + ' (orange): vielleicht privat, vielleicht vom Absender. Antippen = schwärzen.');
   if (s.warn) add(s.warn, 'rot');
   (s.hinweise || []).forEach(t => add(t));
   if (s.isID) add('Ausweis erkannt: Zieh mit „Kasten“ einen Kasten über Foto und Unterschrift.');
@@ -264,12 +264,12 @@ function zaehlerZeigen() { const s = seite(); const n = Regeln.rectsOf(s).length
 function streifenZeigen() {
   const st = $('#streifen'); st.innerHTML = '';
   seiten.forEach((s, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.className = (i === akt ? 'akt' : '') + ((s.warn || Kern.verdaechtig(s).length) ? ' warn' : ''); b.setAttribute('aria-label', 'Seite ' + (i + 1));
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.className = (i === akt ? 'akt' : '') + (s.warn ? ' warn' : ''); b.setAttribute('aria-label', 'Seite ' + (i + 1));
     const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = s.url; const t = document.createElement('i'); t.textContent = i + 1; b.append(im, t); st.appendChild(b);
   });
   const a = st.querySelector('.akt'); if (a) a.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
-function geaendert() { zaehlerZeigen(); hinweiseZeigen(); const b = $('#streifen').children[akt]; if (b) b.classList.toggle('warn', !!(seite().warn || Kern.verdaechtig(seite()).length)); zeichne(); }
+function geaendert() { zaehlerZeigen(); hinweiseZeigen(); const b = $('#streifen').children[akt]; if (b) b.classList.toggle('warn', !!seite().warn); zeichne(); }
 $('#streifen').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { akt = +b.dataset.i; seiteZeigen(); } });
 $('#btnVor').onclick = () => { if (akt > 0) { akt--; seiteZeigen(); } };
 $('#btnNach').onclick = () => { if (akt < seiten.length - 1) { akt++; seiteZeigen(); } };
@@ -336,8 +336,6 @@ function antippen(x, y) {
 let ergebnis = null;
 $('#btnFertig').onclick = async () => {
   if (!seiten.length) return;
-  const offen = seiten.filter(s => Kern.verdaechtig(s).length).length;
-  if (offen && !confirm('Auf ' + offen + ' Seite' + (offen > 1 ? 'n' : '') + ' hat die Namens-KI noch rot markierte Stellen.\nTrotzdem PDF erstellen?')) return;
   wachAn();
   try {
     const blob = await Kern.pdfBauen(seiten, (i, n) => arbeit(true, 'PDF wird erstellt', 'Seite ' + (i + 1) + ' von ' + n, i / n));

@@ -2,14 +2,21 @@
    Findet private Angaben in den erkannten Wörtern einer Seite (Name, Adresse, IBAN, Nummern …). */
 (function (G) {
 let S = {}, ME = null, LIST = [];
-const isOn = w => w.user !== undefined ? w.user : w.cats.some(c => S[c]);
+const CAT_SW = { lang: 'kennz' };                       // lange Zahlen folgen dem Schalter „Kunden- und Aktenzeichen“
+const catOn = c => !!S[CAT_SW[c] || c];
+const weakOf = (w, c) => !S.streng && !!(w.wk && w.wk.has(c));   // unsicherer Fund = nur Vorschlag (orange)
+const isOn = w => w.user !== undefined ? w.user : w.cats.some(c => catOn(c) && !weakOf(w, c));
+const isVor = w => w.user === undefined && !w.keep && !isOn(w) && w.cats.some(c => catOn(c) && weakOf(w, c));
+const sure = (w, c) => { if (!w.cats.includes(c)) w.cats.push(c); if (w.wk) w.wk.delete(c); };
 const inBox = (m, x, y) => x >= m.x0 && x <= m.x1 && y >= m.y0 && y <= m.y1;
 const SEP_RE={test:t=>/·|\||•/.test(t)||((String(t).match(/(^|\s)[-–.](\s|$)/g)||[]).length>=2)};
 const L='A-Za-zÄÖÜäöüß';
 const NB='(?<![A-Za-zÄÖÜäöüß])', NA='(?![A-Za-zÄÖÜäöüß])';
 const mk=(arr)=>new RegExp(NB+'(?:'+arr.join('|')+')'+NA,'gi');
 const GENNUM_RE=new RegExp(NB+'(?!(?:Telefon|Telefax|Fax|Handy|Mobil|Tel|Haus|Zimmer|Seite|Raum|Durchwahl|Steuerklasse)[\\p{L}-]*)\\p{L}[\\p{L}\\-]*(?:nummer|-?[Nn]r\\.?|kennung|-?ID)(?=\\s*:)','gu');
-const NUM_RE=mk(['Fahrzeug-?\\s?Identifi[kz]ierungs-?\\s?(?:nummer|Nr\\.?)','Fahrzeugidentifi[kz]ierungsnummer','Fahrgestell-?(?:nummer|Nr\\.?)','Fzg\\.?-?Ident\\.?-?Nr\\.?','FIN','VIN','Vertragsgegenstand','Zulassungsbescheinigung(?:\\s+Teil\\s+I{1,2})?(?:-?Nr\\.?)?','ZB\\s?I{1,2}(?:-?Nr\\.?)?','HSN','TSN','Kundennummer','Kunden-?Nr\\.?','Kundennr\\.?','Kd\\.?-?Nr\\.?','Kunden-?ID','Kundenkonto','Aktenzeichen','Az\\.?','Gesch(?:äfts|\\.)?-?(?:zeichen|Z\\.?)','Unser(?:e)?\\s+Zeichen','Ihr(?:e)?\\s+Zeichen','Mein(?:e)?\\s+Zeichen','Forderungs-?Nr\\.?','Forderungsnummer','Mandanten-?Nr\\.?','Mandantennummer','Bearbeitungs-?Nr\\.?','Bescheid-?Nr\\.?','Bescheidnummer','Verwarnungs-?Nr\\.?','Zugangscode','Zugangsnummer','Passwort','PIN','Zählpunkt(?:nummer|bezeichnung)?','Marktlokations?-?ID','Amtliches\\s+Kennzeichen','Kfz-?Kennzeichen','Vertragsnummer','Vertrags-?Nr\\.?','Vertragskonto(?:nummer)?','Versicherungsnummer','Versicherungs-?Nr\\.?','Versicherungsschein(?:nummer|-?Nr\\.?)?','Policen?(?:nummer|-?Nr\\.?)','Rechnungsnummer','Rechnungs-?Nr\\.?','Re\\.?-?Nr\\.?','Mitgliedsnummer','Mitglieds-?Nr\\.?','Personalnummer','Personal-?Nr\\.?','Steuer-?ID','Steuer-?Identifikationsnummer','Steueridentifikationsnummer','Identifikationsnummer','Steuernummer','St\\.?-?Nr\\.?','Sozialversicherungsnummer','Rentenversicherungsnummer','SV-?Nummer','SV-?Nr\\.?','RV-?Nummer','Versichertennummer','Krankenversichertennummer','Versicherten-?Nr\\.?','KV-?Nummer','BG-?Nummer','BG-?Nr\\.?','Bedarfsgemeinschaft(?:snummer)?','Kassenzeichen','Buchungszeichen','Referenz(?:nummer)?','Ref\\.?-?Nr\\.?','Auftragsnummer','Auftrags-?Nr\\.?','Bestellnummer','Bestell-?Nr\\.?','Zählernummer','Zähler-?Nr\\.?','Vorgangsnummer','Vorgangs-?Nr\\.?','Fallnummer','Ausweisnummer','Ausweis-?Nr\\.?','Passnummer','Pass-?Nr\\.?','Dokumentennummer','Mandatsreferenz','Gläubiger-?ID','Kartennummer','Karten-?Nr\\.?','Benutzername','Benutzer-?ID','Kennung','Objektnummer','Wohnungsnummer','Miet(?:vertrags)?nummer','Schadennummer','Schaden-?Nr\\.?','Antragsnummer','Lieferantennummer','Patientennummer','Fahrgestellnummer','Kennzeichen','Ticketnummer','Sendungsnummer','Kontrollnummer','Betriebsnummer','Arbeitgebernummer','Matrikelnummer','Teilnehmernummer','Abo-?Nr\\.?','Kundenkarte']);
+const NUM_ALL=(['Fahrzeug-?\\s?Identifi[kz]ierungs-?\\s?(?:nummer|Nr\\.?)','Fahrzeugidentifi[kz]ierungsnummer','Fahrgestell-?(?:nummer|Nr\\.?)','Fzg\\.?-?Ident\\.?-?Nr\\.?','FIN','VIN','Vertragsgegenstand','Zulassungsbescheinigung(?:\\s+Teil\\s+I{1,2})?(?:-?Nr\\.?)?','ZB\\s?I{1,2}(?:-?Nr\\.?)?','HSN','TSN','Kundennummer','Kunden-?Nr\\.?','Kundennr\\.?','Kd\\.?-?Nr\\.?','Kunden-?ID','Kundenkonto','Aktenzeichen','Az\\.?','Gesch(?:äfts|\\.)?-?(?:zeichen|Z\\.?)','Unser(?:e)?\\s+Zeichen','Ihr(?:e)?\\s+Zeichen','Mein(?:e)?\\s+Zeichen','Forderungs-?Nr\\.?','Forderungsnummer','Mandanten-?Nr\\.?','Mandantennummer','Bearbeitungs-?Nr\\.?','Bescheid-?Nr\\.?','Bescheidnummer','Verwarnungs-?Nr\\.?','Zugangscode','Zugangsnummer','Passwort','PIN','Zählpunkt(?:nummer|bezeichnung)?','Marktlokations?-?ID','Amtliches\\s+Kennzeichen','Kfz-?Kennzeichen','Vertragsnummer','Vertrags-?Nr\\.?','Vertragskonto(?:nummer)?','Versicherungsnummer','Versicherungs-?Nr\\.?','Versicherungsschein(?:nummer|-?Nr\\.?)?','Policen?(?:nummer|-?Nr\\.?)','Rechnungsnummer','Rechnungs-?Nr\\.?','Re\\.?-?Nr\\.?','Mitgliedsnummer','Mitglieds-?Nr\\.?','Personalnummer','Personal-?Nr\\.?','Steuer-?ID','Steuer-?Identifikationsnummer','Steueridentifikationsnummer','Identifikationsnummer','Steuernummer','St\\.?-?Nr\\.?','Sozialversicherungsnummer','Rentenversicherungsnummer','SV-?Nummer','SV-?Nr\\.?','RV-?Nummer','Versichertennummer','Krankenversichertennummer','Versicherten-?Nr\\.?','KV-?Nummer','BG-?Nummer','BG-?Nr\\.?','Bedarfsgemeinschaft(?:snummer)?','Kassenzeichen','Buchungszeichen','Referenz(?:nummer)?','Ref\\.?-?Nr\\.?','Auftragsnummer','Auftrags-?Nr\\.?','Bestellnummer','Bestell-?Nr\\.?','Zählernummer','Zähler-?Nr\\.?','Vorgangsnummer','Vorgangs-?Nr\\.?','Fallnummer','Ausweisnummer','Ausweis-?Nr\\.?','Passnummer','Pass-?Nr\\.?','Dokumentennummer','Mandatsreferenz','Gläubiger-?ID','Kartennummer','Karten-?Nr\\.?','Benutzername','Benutzer-?ID','Kennung','Objektnummer','Wohnungsnummer','Miet(?:vertrags)?nummer','Schadennummer','Schaden-?Nr\\.?','Antragsnummer','Lieferantennummer','Patientennummer','Fahrgestellnummer','Kennzeichen','Ticketnummer','Sendungsnummer','Kontrollnummer','Betriebsnummer','Arbeitgebernummer','Matrikelnummer','Teilnehmernummer','Abo-?Nr\\.?','Kundenkarte']);
+const NUMP_TEST=/^(Fahrzeug|Fahrgestell|Fzg|FIN|VIN|Zulassung|ZB|Zugang|Passwort|PIN|Amtliches|Kfz|Kennzeichen|Versicherungsnummer|Versicherungs-|Steuer|St\\|Sozial|Renten|SV|RV|Versicherte|Krankenvers|KV|Personal|Ausweis|Pass|Dokument|Karten|Benutzer|Kennung|Patient|Matrikel|Identifikation)/;
+const NUMP_RE=mk(NUM_ALL.filter(x=>NUMP_TEST.test(x))), NUMK_RE=mk(NUM_ALL.filter(x=>!NUMP_TEST.test(x)));
 const IBANL_RE=mk(['IBAN','Kontonummer','Konto-?Nr\\.?','Kto\\.?-?Nr\\.?','BLZ','Bankleitzahl','Konto(?=\\s*:)']);
 const ADRL_RE=new RegExp(NB+'(?:Anschrift|Adresse|Wohnanschrift|Wohnadresse|Meldeadresse|Postanschrift|Lieferadresse|Lieferanschrift|Rechnungsadresse|Rechnungsanschrift|Objektanschrift|Mietobjekt|Objekt|Wohnort|Wohnsitz|Straße|Str\\.|Hausnummer|PLZ|Postleitzahl|Ort|Wohnung)\\s*:','gi');
 const BIC_RE=mk(['BIC','SWIFT(?:-?Code)?']);
@@ -68,11 +75,11 @@ function collect(row,pos,start,mode){
   return{w:out,rest};
 }
 function detect(p){
-  const rows=p.rowsW;for(const w of p.words)w.cats=[];
+  const rows=p.rowsW;for(const w of p.words){w.cats=[];w.wk=new Set()}
   const texts=rows.map(rowText);
   const full=texts.map(t=>t.s).join('\n');
   p.isID=(ISID_RE.test(full)&&p.words.length<160&&!/sehr\s+geehrte|liebe[rs]?\s|hallo|guten\s+tag|mit\s+freundlichen/i.test(full))||texts.some(t=>/<{2,}/.test(t.s)&&t.s.replace(/\s/g,'').length>20);
-  const add=(w,c)=>{if(!w.cats.includes(c))w.cats.push(c)};
+  const add=(w,c,weak)=>{if(!w.cats.includes(c)){w.cats.push(c);if(weak)w.wk.add(c)}else if(!weak)w.wk.delete(c)};
   const plzRows=[];
   const MEO=(typeof ME!=='undefined'&&ME)||{};const MEN=[];const MEW=[];
   [MEO.plz,...String(MEO.nummern||'').split(/[\n,;]+/)].forEach(x=>{const n=String(x||'').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,'');if(n.length>=4&&/\d/.test(n))MEN.push(n)});
@@ -89,20 +96,21 @@ function detect(p){
     const {s,pos}=texts[ri];
     const markR=(a,b,c)=>pos.forEach((q,i)=>{if(q[0]<b&&q[1]>a)add(row[i],c)});
     const each=(re,fn)=>{re.lastIndex=0;let m;while((m=re.exec(s))){fn(m);if(m[0].length===0)re.lastIndex++}};
-    const label=(re,cat,mode)=>each(re,m=>{const end=m.index+m[0].length;const r=collect(row,pos,end,mode);if(r.w.length)r.w.forEach(w=>add(w,cat));else if(!r.rest&&ri+1<rows.length&&(/^\s*:/.test(s.slice(end))||/:\s*$/.test(m[0])||s.slice(0,m.index).replace(/[^\p{L}\d]/gu,'').length<=3)){const nt=texts[ri+1];const r2=collect(rows[ri+1],nt.pos,0,mode);r2.w.forEach(w=>add(w,cat))}});
+    const label=(re,cat,mode,weak)=>each(re,m=>{const end=m.index+m[0].length;const r=collect(row,pos,end,mode);if(r.w.length)r.w.forEach(w=>add(w,cat,weak));else if(!r.rest&&ri+1<rows.length&&(/^\s*:/.test(s.slice(end))||/:\s*$/.test(m[0])||s.slice(0,m.index).replace(/[^\p{L}\d]/gu,'').length<=3)){const nt=texts[ri+1];const r2=collect(rows[ri+1],nt.pos,0,mode);r2.w.forEach(w=>add(w,cat,weak))}});
     // Bank
     each(IBAN_RE,m=>{if(m[0].replace(/\s/g,'').length>=15)markR(m.index,m.index+m[0].length,'iban')});
     each(IBANL_RE,m=>{const end=m.index+m[0].length;let r=collect(row,pos,end,'num'),tgt=row;if(!r.w.length&&!r.rest&&ri+1<rows.length)r=collect(rows[ri+1],texts[ri+1].pos,0,'num');const dg=r.w.map(w=>w.t).join('').replace(/\D/g,'').length;if(dg>=6||r.w.some(w=>/[A-Z]{2}\d{2}/.test(w.t)))r.w.forEach(w=>add(w,'iban'))});label(BIC_RE,'iban','code');
     // Nummern
-    label(NUM_RE,'nummern','num');label(GENNUM_RE,'nummern','num');
+    label(NUMK_RE,'kennz','num');label(GENNUM_RE,'kennz','num');label(NUMP_RE,'nummern','num');
     // Kontakt
-    each(MAIL_RE,m=>markR(m.index,m.index+m[0].length,'kontakt'));
-    each(PHONE_RE,m=>{if(m[0].replace(/\D/g,'').length>=7)markR(m.index,m.index+m[0].length,'kontakt')});
-    label(TEL_RE,'kontakt','num');
+    each(MAIL_RE,m=>pos.forEach((q,i)=>{if(q[0]<m.index+m[0].length&&q[1]>m.index)add(row[i],'kontakt',true)}));
+    each(PHONE_RE,m=>{if(m[0].replace(/\D/g,'').length>=7)pos.forEach((q,i)=>{if(q[0]<m.index+m[0].length&&q[1]>m.index)add(row[i],'kontakt',true)})});
+    label(TEL_RE,'kontakt','num',true);
     // Geburt
     label(GEB_RE,'geburt','geb');
+    each(GEB_RE,m=>{const end=m.index+m[0].length;const re=new RegExp(DATE_RE.source,'g');re.lastIndex=end;const d=re.exec(s);if(d&&d.index-end<40){markR(d.index,d.index+d[0].length,'geburt');return}const rest=s.length-end;if(rest<40&&ri+1<rows.length){const nt=texts[ri+1];const d2=new RegExp(DATE_RE.source,'g').exec(nt.s);if(d2&&rest+d2.index<40)nt.pos.forEach((q,i)=>{if(q[0]<d2.index+d2[0].length&&q[1]>d2.index)add(rows[ri+1][i],'geburt')})}});
     // Namen
-    label(ANREDE_RE,'namen','name');{const before=new Set(row.filter(w=>w.cats.includes('namen')));label(NAMEL_RE,'namen','name');row.forEach(w=>{if(w.cats.includes('namen')&&!before.has(w))w.pn=1})}
+    label(ANREDE_RE,'namen','name',true);{const before=new Set(row.filter(w=>w.cats.includes('namen')&&!w.wk.has('namen')));label(NAMEL_RE,'namen','name');const sendLab=/(ansprechpartner|sachbearbeiter|bearbeiter|empfänger|berater|betreuer)(in)?\s*:/i.test(s);row.forEach(w=>{if(w.cats.includes('namen')&&!w.wk.has('namen')&&!before.has(w)){if(sendLab)w.wk.add('namen');else w.pn=1}})}
     each(/(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])/g,m=>{const t=m[0];if((t.match(/\d/g)||[]).length>=3&&(t.match(/[A-Z]/g)||[]).length>=3)markR(m.index,m.index+t.length,'nummern')});
     // Kfz-Kennzeichen (z. B. E-AB 1234)
     each(/(?<![A-Za-zÄÖÜ0-9])[A-ZÄÖÜ]{1,3}[-\s][A-Z]{1,2}\s?\d{1,4}[EH]?(?![A-Za-z0-9])/g,m=>markR(m.index,m.index+m[0].length,'nummern'));
@@ -113,11 +121,11 @@ function detect(p){
     // Datum
     each(DATE_RE,m=>markR(m.index,m.index+m[0].length,'datum'));
     // Adresse
-    label(POSTFACH_RE,'adresse','num');label(ADRL_RE,'adresse','addr');
+    label(POSTFACH_RE,'adresse','num',true);label(ADRL_RE,'adresse','addr');
     each(PLZ_RE,m=>{const city=m[2].split(/\s/)[0];if(NOT_CITY.test(city))return;const a=m.index,pe=a+m[0].indexOf(m[1])+5;
-      if(S.ortZeigen)markR(a,pe,'adresse');else markR(a,a+m[0].length,'adresse');
+      {const b2=S.ortZeigen?pe:a+m[0].length;pos.forEach((q,i)=>{if(q[0]<b2&&q[1]>a)add(row[i],'adresse',true)})}
       const ws=row.filter((w,i)=>pos[i][0]<a+m[0].length&&pos[i][1]>a);const near=row.filter(w=>w.x1>Math.min(...ws.map(v=>v.x0))-(w.y1-w.y0)*8&&w.x0<Math.max(...ws.map(v=>v.x1))+(w.y1-w.y0)*3);if(near.length>6)return;plzRows.push({ri,x0:Math.min(...ws.map(w=>w.x0)),x1:Math.max(...ws.map(w=>w.x1)),inst:INST.test(near.map(w=>w.t).join(' '))})});
-    row.forEach((w,i)=>{if(i>0&&HNR.test(w.t)&&(STREET.test(row[i-1].t.replace(/[,]$/,''))||(i>1&&PREP.test(row[i-2].t)&&/^[A-ZÄÖÜ]/.test(row[i-1].t)))){add(w,'adresse');let k=i-1;let c=0;while(k>=0&&c<4&&(/^[A-ZÄÖÜ]/.test(row[k].t)||PREP.test(row[k].t))&&!/:$/.test(row[k].t)){add(row[k],'adresse');k--;c++}}});
+    row.forEach((w,i)=>{if(i>0&&HNR.test(w.t)&&(STREET.test(row[i-1].t.replace(/[,]$/,''))||(i>1&&PREP.test(row[i-2].t)&&/^[A-ZÄÖÜ]/.test(row[i-1].t)))){add(w,'adresse',true);let k=i-1;let c=0;const st=STREET.test(row[i-1].t.replace(/[,]$/,''));while(k>=0&&c<4&&(c===0||!st?(/^[A-ZÄÖÜ]/.test(row[k].t)||PREP.test(row[k].t)):PREP.test(row[k].t))&&!/:$/.test(row[k].t)){add(row[k],'adresse',true);k--;c++}}});
     // Ausweis
     if(p.isID){
       if(/<{2,}/.test(s))row.forEach(w=>add(w,'ausweis'));
@@ -133,21 +141,21 @@ function detect(p){
     // Vornamen-Liste: Vorname + Nachname, Nachname, Vorname
     const isSur=t0=>{const t=t0&&FX(t0);return !!t&&/^\p{Lu}[\p{L}'\-]+[,.]?$/u.test(t)&&!NAME_STOP.has(normW(t))&&!/(stra(ß|ss)e|weg|allee|platz|gmbh|nummer|datum|zeichen|ung|keit|heit|schaft|konto|rechnung)$/.test(normW(t))};
     row.forEach((w,i)=>{const n=normW(w.t);if(!FIRST.has(n)||!/^\p{Lu}/u.test(w.t))return;const nx=row[i+1],pr=row[i-1];let hit=false;
-      if(nx&&isSur(nx.t)){add(w,'namen');add(nx,'namen');hit=true;const n2=row[i+2];if(n2&&isSur(n2.t)&&FIRST.has(normW(nx.t)))add(n2,'namen')}
-      if(pr&&/,$/.test(pr.t)&&isSur(pr.t)){add(w,'namen');add(pr,'namen');hit=true}
-      if(!hit&&pr&&/^(hallo|hi|moin|servus|dear|liebe|lieber|tag)[,]?$/i.test(pr.t)){add(w,'namen');hit=true}
+      if(nx&&isSur(nx.t)){add(w,'namen',true);add(nx,'namen',true);hit=true;const n2=row[i+2];if(n2&&isSur(n2.t)&&FIRST.has(normW(nx.t)))add(n2,'namen',true)}
+      if(pr&&/,$/.test(pr.t)&&isSur(pr.t)){add(w,'namen',true);add(pr,'namen',true);hit=true}
+      if(!hit&&pr&&/^(hallo|hi|moin|servus|dear|liebe|lieber|tag)[,]?$/i.test(pr.t)){add(w,'namen',true);hit=true}
       // einzelner Vorname im Text ("Bring Maria mit", "Ihre Ehefrau Anna")
-      if(!hit&&!LONE_NO.has(n)&&!(pr&&/^(st\.?|sankt|hl\.?|herrn?|frau|dr\.?|prof\.?)$/i.test(pr.t))&&!(nx&&/^(-|stra(ß|ss)e|str\.?|weg|platz|allee|ring|gasse|haus|hospital|klinik|krankenhaus|stift|schule|kirche|apotheke|gmbh)$/i.test(nx.t)))add(w,'namen')});
+      if(!hit&&!LONE_NO.has(n)&&!(pr&&/^(st\.?|sankt|hl\.?|herrn?|frau|dr\.?|prof\.?)$/i.test(pr.t))&&!(nx&&/^(-|stra(ß|ss)e|str\.?|weg|platz|allee|ring|gasse|haus|hospital|klinik|krankenhaus|stift|schule|kirche|apotheke|gmbh)$/i.test(nx.t)))add(w,'namen',true)});
     // Unterschrift nach Grußformel
-    if(GRUSS_RE.test(s)){for(let k=ri+1;k<=Math.min(rows.length-1,ri+3);k++){const r=rows[k];const txt=r.map(w=>w.t).join(' ');if(r.length>5||/\d/.test(txt)||INST.test(txt))break;const caps=r.filter(w=>isSur(w.t)||/^(Dr\.?|Prof\.?|von|van|de)$/.test(w.t));if(!caps.length||/^(ihre?|das|der|die|team)$/i.test(r[0].t))continue;caps.forEach(w=>add(w,'namen'));break}}
+    if(GRUSS_RE.test(s)){for(let k=ri+1;k<=Math.min(rows.length-1,ri+3);k++){const r=rows[k];const txt=r.map(w=>w.t).join(' ');if(r.length>5||/\d/.test(txt)||INST.test(txt))break;const caps=r.filter(w=>isSur(w.t)||/^(Dr\.?|Prof\.?|von|van|de)$/.test(w.t));if(!caps.length||/^(ihre?|das|der|die|team)$/i.test(r[0].t))continue;caps.forEach(w=>add(w,'namen',true));break}}
   });
   const blk=addrBlock(p);p.blk=blk?{score:blk.score,lines:blk.lines.length}:null;
   if(blk){blk.lines.forEach(l=>l.forEach(w=>add(w,'adresse')));blk.names.forEach(w=>add(w,'namen'))}
-  p.streets=blk?blk.streets:[];p.recip=blk?blk.names.map(w=>normW(w.t)).filter(n=>n.length>=3):[];p.blk=blk?{score:blk.score,lines:blk.lines.length,y0:Math.min(...blk.lines.flat().map(w=>w.y0)),y1:Math.max(...blk.lines.flat().map(w=>w.y1))}:null;
+  p.streets=blk?blk.streets:[];p.plzE=blk?blk.lines.flat().map(w=>w.t.replace(/[^\d]/g,'')).filter(x=>x.length===5):[];p.recip=blk?blk.names.map(w=>normW(w.t)).filter(n=>n.length>=3):[];p.blk=blk?{score:blk.score,lines:blk.lines.length,y0:Math.min(...blk.lines.flat().map(w=>w.y0)),y1:Math.max(...blk.lines.flat().map(w=>w.y1))}:null;
   p.auto=S.adressfeld&&blk&&!p.noAuto?blk.box:null;
   if(S.streng&&p.ramp&&!S.einfach)p.ramp.forEach((i,k)=>{const w=p.words[i];if(!w)return;const l=(p.rampL||[])[k]||'';add(w,/NAME/.test(l)&&!/STREET/.test(l)?'namen':/STREET|BUILDING|SECONDARY/.test(l)?'adresse':'nummern')});
   if(p.ner&&S.detektiv!==false&&!S.einfach){const ret=new Set();(p.rowsW||[]).forEach(r=>{const t=r.map(w=>w.t).join(' ');if(/[·|•]/.test(t)&&/\b\d{5}\b/.test(t)&&!r.some(w=>w.cats.includes('adresse')&&w.cats.includes('namen')))r.forEach(w=>ret.add(w))});
-    p.ner.forEach(i=>{const w=p.words[i];if(w&&!ret.has(w)&&!/\d/.test(w.t)&&!NOTNAME.has(fold(w.t))&&!/^(platz|stra(ß|ss)e|str\.?|weg|allee|gasse|ring|damm|ufer)[,.]?$/i.test(w.t))add(w,'namen')})}
+    p.ner.forEach(i=>{const w=p.words[i];if(w&&!ret.has(w)&&!/\d/.test(w.t)&&!NOTNAME.has(fold(w.t))&&!/^(platz|stra(ß|ss)e|str\.?|weg|allee|gasse|ring|damm|ufer)[,.]?$/i.test(w.t))add(w,'namen',true)})}
   wholeGroups(p);freeDates(p);
   // Lage in der Wohnung: "2. OG links"
   rows.forEach(r=>r.forEach((w,i)=>{const pr=r[i-1];if(pr&&pr.cats.length&&/^(links|rechts|mitte|li\.?|re\.?|vorne?|hinten)[,.]?$/i.test(w.t)&&/^(OG|EG|DG|UG|KG|HP|Etage|Stock|Geschoss|Obergeschoss|Erdgeschoss|Dachgeschoss)[,.]?$/i.test(pr.t))pr.cats.forEach(c=>add(w,c))}));
@@ -167,7 +175,7 @@ function detect(p){
     }
   });
   bezugZeile(p);
-  for(const row of p.rowsW)row.forEach((w,i)=>{if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(w.t)){const nx=row[i+1];if(nx&&/^(kWh|km|kg|m³|m3|m²|m2|qm|Euro|EUR|€|Liter|l|%|Stück|Std\.?|Minuten|Punkte)[.,:]?$/i.test(nx.t))w.cats=w.cats.filter(c=>c!=='lang'&&c!=='nummern')}});
+  for(const row of p.rowsW)row.forEach((w,i)=>{if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(w.t)){const nx=row[i+1];if(nx&&/^(kWh|km|kg|m³|m3|m²|m2|qm|Euro|EUR|€|Liter|l|%|Stück|Std\.?|Minuten|Punkte)[.,:]?$/i.test(nx.t))w.cats=w.cats.filter(c=>c!=='lang'&&c!=='nummern'&&c!=='kennz')}});
   // Ausweisnummer im Text
   for(const row of p.rowsW){const t=row.map(w=>w.t).join(' ');if(/ausweis|reisepass|\bpass\b|aufenthaltstitel|führerschein|dokumentennummer/i.test(t))row.forEach(w=>{const x=w.t.replace(/[.,;:]+$/,'');if(/^[A-Z0-9]{8,12}$/.test(x)&&/\d/.test(x)&&/[A-Z]/.test(x))w.cats.includes('ausweis')||w.cats.push('ausweis')})}
   if(S.einfach){for(const w of p.words)w.cats=w.cats.filter(c=>c==='eigen'||c==='iban');p.auto=null}
@@ -184,11 +192,11 @@ function bezugZeile(p){const rows=p.rowsW;
     heads.sort((a,b)=>a.x0-b.x0);
     const allG=gs.map(g=>({t:g.map(w=>w.t).join(' ').replace(/[:]$/,''),x0:g[0].x0,x1:g[g.length-1].x1}));
     for(const w of nx){let hd=null,bo=0;for(const g of allG){const o=Math.min(w.x1,Math.max(g.x1,g.x0+h*8))-Math.max(w.x0,g.x0-h*0.5);if(o>bo){bo=o;hd=g}}if(!hd||!BZ_RE.test(hd.t))continue;
-      if(/zeichen|aktenzeichen|kunden|vorgang/i.test(hd.t)){if(/\d|^[A-Z]{2,}/.test(w.t))w.cats.includes('nummern')||w.cats.push('nummern')}
-      else if(S.absender&&!S.streng&&/auskunft|telefon|durchwahl|^name$|bearbeiter|zimmer|mail/i.test(hd.t))w.cats=w.cats.filter(c=>!['namen','kontakt','lang','nummern','adresse'].includes(c))}
+      if(/zeichen|aktenzeichen|kunden|vorgang/i.test(hd.t)){if(/\d|^[A-Z]{2,}/.test(w.t))w.cats.includes('kennz')||w.cats.push('kennz')}
+      else if(S.absender&&!S.streng&&/auskunft|telefon|durchwahl|^name$|bearbeiter|zimmer|mail/i.test(hd.t))w.cats=w.cats.filter(c=>!['namen','kontakt','lang','nummern','kennz','adresse'].includes(c))}
     ri++}}
 // Ganze Nummer schwärzen: Teile direkt daneben (Ziffern, einzelne Großbuchstaben, / -) gehören dazu
-function wholeGroups(p){const NUMC=['nummern','iban','lang','eigen','ausweis'];
+function wholeGroups(p){const NUMC=['nummern','kennz','iban','lang','eigen','ausweis'];
   for(const row of p.rowsW){let changed=true,guard=0;while(changed&&guard++<6){changed=false;
     row.forEach((w,i)=>{const c=w.cats.find(x=>NUMC.includes(x));if(!c||!/\d/.test(w.t))return;const h=w.y1-w.y0;
       for(const j of [i-1,i+1]){const o=row[j];if(!o||o.cats.includes(c))continue;const gap=j<i?w.x0-o.x1:o.x0-w.x1;if(gap>h*1.1)continue;const t=o.t.replace(/[.,;:)]$/,'');
@@ -262,7 +270,7 @@ function addrBlock(p){
   const streets=[];if(top.si>=0)for(const w of ls[top.si].ws){const n=normW(w.t);if(n.length>=5&&!/^(strasse|straße|str)$/.test(n))streets.push(n)}
   return{score:top.sc,lines:ls.map(l=>l.ws),names,streets,box:{x0:Math.max(0,Math.min(...sel.map(w=>w.x0))-px),y0:Math.max(0,Math.min(...sel.map(w=>w.y0))-pad),x1:Math.min(Wd,Math.max(...sel.map(w=>w.x1))+px),y1:Math.min(H,Math.max(...sel.map(w=>w.y1))+pad)}};
 }
-function nameTokens(p){const s=new Set();for(const w of p.words){if(!w.cats.includes('namen'))continue;const n=normW(w.t);if(n.length>=3&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t)&&!NAME_STOP.has(n)&&!FIRST.has(n))s.add(n)}return s}
+function nameTokens(p){const s=new Set();for(const w of p.words){if(!w.cats.includes('namen')||(w.wk&&w.wk.has('namen')))continue;const n=normW(w.t);if(n.length>=3&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t)&&!NAME_STOP.has(n)&&!FIRST.has(n))s.add(n)}return s}
 const SENDL_RE=/^(tel(efon|\.)?|fon|fax|telefax|e-?mail|mail|internet|web|www|homepage|ansprechpartner(in)?|ihr(e)?\s+(ansprechpartner(in)?|berater(in)?|betreuer(in)?|sachbearbeiter(in)?|kundenbetreuer(in)?)|sachbearbeiter(in)?|bearbeiter(in)?|bearbeitet\s+von|auskunf?t?(\s+erteilt)?|zimmer|raum|durchwahl|sprechzeiten|öffnungszeiten|servicezeiten|kontakt|kundenservice|kundenbetreuung|service|hotline|zentrale|vermittlung|besucheranschrift|hausanschrift|dienstgebäude|abteilung|dienststelle|sachgebiet|team|berater(in)?)\b/i;
 const FOOT_RE=/(bankverbindung|iban|bic|sitz\b|sitz:|geschäftsführ|vorstand|registergericht|amtsgericht|hrb|hra|\bust\b|ust-?id|steuer-?nr|aufsichtsrat|vorsitz|www\.|\.de\b|telefon|telefax|e-?mail|gläubiger-?id|handelsregister)/i;
 const PAY_RE=/(überweis|einzahl|zahlen\s+sie|zahlung|auf\s+(das|unser)(e)?\s+(unten\s+genannte\s+)?konto|zahlungsempfänger|empfänger|bankverbindung|unser(e)?\s+(konto|bank))/i;
@@ -281,7 +289,7 @@ function keepSender(list,recIn){
     if(letter){
     let bodyY=H*0.5;for(const r of rows){const t=r.map(w=>w.t).join(' ');if(/^\s*(sehr\s+geehrte|liebe[rs]?\s|hallo|guten\s+tag)/i.test(t)){bodyY=Math.min(bodyY,Math.min(...r.map(w=>w.y0)));break}}
     // 1) Briefkopf: alles über dem Adressfeld
-    if(p.blk&&p.blk.score>=5){const top=p.blk.y0;let prot=-1;rows.forEach((r,ri)=>{if(Math.max(...r.map(w=>w.y1))>=top)return;const rt=r.map(w=>w.t).join(' ');if(ANR_RE.test(rt))prot=ri+4;if(ri<=prot)return;let sg=[r[0]];const flush=()=>{const st=sg.map(w=>w.t).join(' ');const sl=SEP_RE.test(st)||INST.test(st);sg.forEach(w=>drop(w,sl&&!w.cats.includes('nummern')?['adresse','kontakt','namen','lang']:['adresse','kontakt','namen']))};for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){flush();if(i<r.length)sg=[r[i]]}else sg.push(r[i])}})}
+    if(p.blk&&p.blk.score>=5){const top=p.blk.y0;let prot=-1;rows.forEach((r,ri)=>{if(Math.max(...r.map(w=>w.y1))>=top)return;const rt=r.map(w=>w.t).join(' ');if(ANR_RE.test(rt))prot=ri+4;if(ri<=prot)return;let sg=[r[0]];const flush=()=>{const st=sg.map(w=>w.t).join(' ');const sl=SEP_RE.test(st)||INST.test(st);sg.forEach(w=>drop(w,sl&&!w.cats.includes('nummern')?['adresse','kontakt','namen','lang','kennz']:['adresse','kontakt','namen','kennz']))};for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){flush();if(i<r.length)sg=[r[i]]}else sg.push(r[i])}})}
     // 2) Infoblock: Ansprechpartner, Telefon, E-Mail … (bis zur Anrede)
     for(const r of rows){if(Math.min(...r.map(w=>w.y0))>bodyY)break;
       const segs=[];let cur=[r[0]];for(let i=1;i<=r.length;i++){if(i===r.length||r[i].x0-r[i-1].x1>Math.max(r[i-1].y1-r[i-1].y0,mh)*2.6){segs.push(cur);if(i<r.length)cur=[r[i]]}else cur.push(r[i])}
@@ -289,7 +297,7 @@ function keepSender(list,recIn){
     // 3) Fußzeile: unten, klein oder mit Bank/Sitz/Register
     let footY=H*0.86;{const ys=rows.map(r=>[Math.min(...r.map(w=>w.y0)),Math.max(...r.map(w=>w.y1))]);for(let k=ys.length-1;k>0&&k>=ys.length-4;k--){if(ys[k][0]>H*0.6&&ys[k][0]-ys[k-1][1]>mh*5){footY=Math.min(footY,ys[k][0]);break}}}
     for(const r of rows){const y0=Math.min(...r.map(w=>w.y0));if(y0<Math.min(H*0.78,footY))continue;const t=r.map(w=>w.t).join(' ');const rh=r.map(w=>w.y1-w.y0).sort((a,b)=>a-b)[r.length>>1];
-      if(rh<mh*0.85||(FOOT_RE.test(t)&&y0>=footY))r.forEach(w=>drop(w,['adresse','kontakt','namen','iban','lang','nummern']));
+      if(rh<mh*0.85||(FOOT_RE.test(t)&&y0>=footY))r.forEach(w=>drop(w,['adresse','kontakt','namen','iban','lang','nummern','kennz']));
       else if(y0>=footY&&(SEP_RE.test(t)||INST.test(t)||rows.some(q=>q!==r&&Math.abs(Math.min(...q.map(w=>w.y0))-y0)<mh*3.5&&FOOT_RE.test(q.map(w=>w.t).join(' ')))))r.forEach(w=>drop(w,['adresse','kontakt','namen','lang']))}
     // 4) Unterschrift nach „Mit freundlichen Grüßen“
     rows.forEach((r,ri)=>{if(GRUSS_RE.test(r.map(w=>w.t).join(' ')))for(let k=ri+1;k<=Math.min(rows.length-1,ri+4);k++)rows[k].forEach(w=>drop(w,['namen']))});
@@ -297,6 +305,10 @@ function keepSender(list,recIn){
     // 5) Zahlungsziel im Text: „überweisen Sie auf … IBAN …“ = Konto vom Absender
     rows.forEach((r,ri)=>{if(!r.some(w=>w.cats.includes('iban')))return;const ctx=rows.slice(Math.max(0,ri-2),ri+2).map(q=>q.map(w=>w.t).join(' ')).join(' ');if(PAY_RE.test(ctx)&&!MYPAY_RE.test(ctx))r.forEach(w=>{if(w.cats.includes('iban'))drop(w,['iban','lang','kontakt'])})});
   }
+  // 6) Was oben im Briefkopf, in der Fußzeile oder beim Ansprechpartner steht, gehört zum Absender – auch unten im Text
+  const kt=new Set();for(const p of list)for(const w of p.words)if(w.keep){const f=fold(w.t);if(f.length>=4&&!isRec(w))kt.add(f)}
+  if(kt.size)for(const p of list)for(const row of p.rowsW)row.forEach((w,i)=>{if(!w.wk||!w.wk.size||w.cats.includes('eigen')||isRec(w)||!kt.has(fold(w.t)))return;drop(w,[...w.wk]);
+    for(const j of [i-2,i-1,i+1,i+2]){const o=row[j];if(o&&o.wk&&o.wk.has('adresse')&&(PREP.test(o.t)||HNR.test(o.t)||/^(der|die|dem|den)$/i.test(o.t)))drop(o,['adresse'])}});
 }
 // Prüfer: liest die geschwärzte Seite neu (rw) und sucht Reste
 function checkLeaks(p,rw,R){
@@ -313,7 +325,7 @@ function checkLeaks(p,rw,R){
     const n=fold(r.t);const isRecN=nameHitRaw(r.t,rec);
     let bad=isRecN;
     const dateBit=/^\d{1,2}[.,]\d{1,4}([.,]\d{2,4})?[.,]?$/.test(r.t)&&r.cats.every(c=>c==='lang'||c==='datum');
-    if(!bad&&!dateBit&&al.length>=3&&r.cats.some(c=>c!=='datum'&&S[c])){
+    if(!bad&&!dateBit&&al.length>=3&&r.cats.some(c=>c!=='datum'&&catOn(c)&&!weakOf(r,c))){
       if(r.cats.every(c=>c==='namen')&&(/^(herrn?|frau|herrin|her)$/i.test(n)||NAME_STOP.has(n)))bad=false;
       else{const k=x=>x.replace(/[^\p{L}\d]/gu,'').toLowerCase(),kr=k(r.t);const frag=orig.some(w=>{const kw=k(w.t);return kw!==kr&&kr.length>=2&&kw.includes(kr)&&!on(w)});
         bad=!frag}                                                   // nur ein Stück von einem freien Wort (z. B. halbes Datum) zählt nicht
@@ -327,7 +339,7 @@ function checkLeaks(p,rw,R){
 function recTokens(list){const rec=new Set();const put=t=>{String(t||'').split(/[\s\-]+/).forEach(y=>{const f=fold(y);if(f.length>=3&&!NOTNAME.has(f)&&!NAME_STOP.has(normW(y)))rec.add(f)})};
   for(const p of list){(p.recip||[]).forEach(put);
     for(const r of p.rowsW){const t=r.map(w=>w.t).join(' ');const sal=/^\s*(sehr\s+geehrte|liebe[rs]?|hallo|guten\s+(tag|morgen|abend))/i.test(t);
-      r.forEach(w=>{if(w.cats.includes('namen')&&(sal||w.pn)&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t))put(w.t.replace(/[,.]$/,''))})}}
+      r.forEach(w=>{if(w.cats.includes('namen')&&(sal||(w.pn&&!(w.wk&&w.wk.has('namen'))))&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t))put(w.t.replace(/[,.]$/,''))})}}
   const MEO=(typeof ME!=='undefined'&&ME)||{};put(MEO.vorname);put(MEO.nachname);
   (LIST||[]).forEach(x=>{if(!/[*\d]/.test(x))put(x)});return rec}
 // Schlüssel, der typische Lesefehler gleich macht: 1/i/l/|, 0/o, 5/s, 8/b, rn/m, vv/w, cl/d
@@ -339,22 +351,25 @@ function nameHitRaw(raw,set){const t=String(raw||'').replace(/[,.;:]+$/,'');if(!
   if(k.length>=5&&/^[\p{Lu}$§|\d]/u.test(t))for(const a of os)if(a.length>=5&&Math.abs(a.length-k.length)<=1&&lev(k,a,1)<=1)return true;return false}
 function nameHit(f,set){if(f.length<3)return false;if(set.has(f))return true;if(f.length>=5&&f.endsWith('s')&&set.has(f.slice(0,-1)))return true;
   if(f.length>=6)for(const a of set)if(a.length>=6&&lev(f,a,1)<=1)return true;return false}
-function propagateNames(list){if(S.einfach)return;const st=new Set();list.forEach(p=>(p.streets||[]).forEach(n=>st.add(n)));if(st.size)list.forEach(p=>p.words.forEach(w=>{const n=normW(w.t);if(n.length>=5&&(st.has(n)||(n.length>=8&&[...st].some(a=>a.length>=8&&lev(n,a,1)<=1)))){w.cats.includes('adresse')||w.cats.push('adresse')}}));
+function propagateNames(list){if(S.einfach)return;const st=new Set();list.forEach(p=>(p.streets||[]).forEach(n=>st.add(n)));if(st.size)list.forEach(p=>p.rowsW.forEach(row=>row.forEach((w,i)=>{const n=normW(w.t);if(n.length>=5&&(st.has(n)||(n.length>=8&&[...st].some(a=>a.length>=8&&lev(n,a,1)<=1)))){sure(w,'adresse');const nx=row[i+1];if(nx&&HNR.test(nx.t))sure(nx,'adresse')}})));
+  const pz=new Set();list.forEach(p=>(p.plzE||[]).forEach(x=>pz.add(x)));if(pz.size)list.forEach(p=>p.rowsW.forEach(row=>row.forEach((w,i)=>{if(pz.has(w.t.replace(/[^\d]/g,''))&&/^\D{0,3}\d{5}[,.]?$/.test(w.t)){sure(w,'adresse');const nx=row[i+1];if(nx&&!S.ortZeigen&&nx.wk&&nx.wk.has('adresse'))sure(nx,'adresse')}})));
   const rec=recTokens(list);const base=new Set(rec);if(!S.absender||!rec.size)list.forEach(p=>nameTokens(p).forEach(n=>base.add(fold(n))));
   list.forEach(p=>p.rec=[...base]);
   if(base.size)list.forEach(p=>{for(const row of p.rowsW){const hit=new Set();
-    row.forEach(w=>{const parts=w.t.split('-');if(nameHitRaw(w.t,base)||(parts.length>1&&parts.some(x=>nameHitRaw(x,base)))){w.cats.includes('namen')||w.cats.push('namen');hit.add(w)}});
+    row.forEach(w=>{const parts=w.t.split('-');if(nameHitRaw(w.t,base)||(parts.length>1&&parts.some(x=>nameHitRaw(x,base)))){sure(w,'namen');hit.add(w)}});
     // auseinandergerissene Namen („Ay din“): zwei Stücke zusammen ergeben einen Namen
     row.forEach((w,i)=>{const o=row[i+1];if(!o||hit.has(w)&&hit.has(o))return;const h=w.y1-w.y0;if(o.x0-w.x1>h*0.9)return;
-      if(/^\p{L}{1,8}$/u.test(w.t)&&/^\p{L}{1,10}[,.]?$/u.test(o.t)&&nameHitRaw(w.t+o.t,base)){[w,o].forEach(x=>{x.cats.includes('namen')||x.cats.push('namen');hit.add(x)})}});
+      if(/^\p{L}{1,8}$/u.test(w.t)&&/^\p{L}{1,10}[,.]?$/u.test(o.t)&&nameHitRaw(w.t+o.t,base)){[w,o].forEach(x=>{sure(x,'namen');hit.add(x)})}});
     // Vorname + Nachname immer zusammen: Nachbarwort mit Großbuchstaben gehört dazu
     row.forEach((w,i)=>{if(!hit.has(w))return;const h=w.y1-w.y0;
-      for(const j of [i-1,i+1]){const o=row[j];if(!o||o.cats.includes('namen'))continue;const gap=j<i?w.x0-o.x1:o.x0-w.x1;if(gap>h*1.2)continue;
+      for(const j of [i-1,i+1]){const o=row[j];if(!o||(o.cats.includes('namen')&&!(o.wk&&o.wk.has('namen'))))continue;const gap=j<i?w.x0-o.x1:o.x0-w.x1;if(gap>h*1.2)continue;
         if(j>i&&/[,.;:]$/.test(w.t))continue;if(j<i&&/[,.;:]$/.test(o.t))continue;const f=fold(o.t);
         const caps=t=>/^[\p{Lu}'\-]{2,}[,.]?$/u.test(FX(t));
         const like=FIRST.has(normW(o.t))||(caps(w.t)&&caps(o.t))||(j>i&&i>0&&/^(herrn?|frau)$/i.test(row[i-1].t)&&FIRST.has(normW(w.t)));
-        if(like&&/^\p{Lu}/u.test(FX(o.t))&&f.length>=2&&!NOTNAME.has(f)&&!NAME_STOP.has(normW(o.t))&&!/(nummer|datum|zeichen|ung|keit|heit|schaft|konto|rechnung|vertrag|straße|strasse|gmbh)$/.test(f))o.cats.push('namen')}})}});
-  for(const p of list)for(const row of p.rowsW)row.forEach((w,k)=>{const nx=row[k+1],n2=row[k+2];if(nx&&n2&&!nx.cats.length&&(w.cats.includes('namen')||w.cats.includes('adresse'))&&/^\d{1,4}\s?[a-zA-Z]?[,.]?$/.test(nx.t)&&n2.cats.includes('adresse')&&/^\d{5}[,.]?$/.test(n2.t))nx.cats.push('adresse')});
+        if(like&&/^\p{Lu}/u.test(FX(o.t))&&f.length>=2&&!NOTNAME.has(f)&&!NAME_STOP.has(normW(o.t))&&!/(nummer|datum|zeichen|ung|keit|heit|schaft|konto|rechnung|vertrag|straße|strasse|gmbh)$/.test(f))sure(o,'namen')}})}});
+  // E-Mail mit dem Namen des Empfängers: sicher schwärzen
+  if(base.size){const bt=[...base].filter(x=>x.length>=4);list.forEach(p=>p.words.forEach(w=>{if(w.cats.includes('kontakt')&&/@/.test(w.t)&&bt.some(x=>fold(w.t).includes(x)))sure(w,'kontakt')}))}
+  for(const p of list)for(const row of p.rowsW)row.forEach((w,k)=>{const nx=row[k+1],n2=row[k+2];if(nx&&n2&&(!nx.cats.length||(nx.wk&&nx.wk.has('adresse')))&&((w.cats.includes('namen')&&!w.wk.has('namen'))||(w.cats.includes('adresse')&&!w.wk.has('adresse')))&&/^\d{1,4}\s?[a-zA-Z]?[,.]?$/.test(nx.t)&&n2.cats.includes('adresse')&&!n2.wk.has('adresse')&&/^\d{5}[,.]?$/.test(n2.t))sure(nx,'adresse')});
   keepSender(list,base)}
 function toRows(words){
   const ws=words.slice().sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));const rows=[];
@@ -382,6 +397,6 @@ function rectsOf(p) {
 }
 G.Regeln = {
   setze(s, me, list) { S = s || {}; ME = me || null; LIST = list || []; },
-  detect, propagateNames, toRows, rectsOf, isOn, inBox, fold, nameHitRaw
+  detect, propagateNames, toRows, rectsOf, isOn, isVor, inBox, fold, nameHitRaw
 };
 })(self);

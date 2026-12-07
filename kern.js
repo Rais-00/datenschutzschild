@@ -211,12 +211,11 @@ async function kiMarkieren(seiten, einst, fortschritt) {
   } finally { KI.stopp(); }
   alleNeuPruefen(seiten, einst);
 }
-// Wörter, die die KI verdächtig findet, die aber (noch) nicht geschwärzt sind
+// Vorschläge (orange): unsichere Funde, die erst nach Antippen geschwärzt werden
 function verdaechtig(s) {
-  if (!s.ramp || !s.ramp.length) return [];
   const R = [];
-  for (const i of s.ramp) {
-    const w = s.words[i]; if (!w || Regeln.isOn(w) || w.keep || w.user === false) continue;
+  for (const w of s.words) {
+    if (!Regeln.isVor(w)) continue;
     if (!/[\p{L}\d]{2,}/u.test(w.t)) continue;
     const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2;
     if (s.auto && Regeln.inBox(s.auto, cx, cy)) continue;

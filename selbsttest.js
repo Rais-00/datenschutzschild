@@ -5,16 +5,24 @@
 const $ = s => document.querySelector(s);
 const q = new URLSearchParams(location.search);
 const ME = { vorname: 'Max', nachname: 'Mustermann', strasse: 'Musterstraße 12', plz: '45130', ort: 'Essen', geb: '07.01.1986', gebort: '', nummern: '' };
-const S = { einfach: false, streng: false, detektiv: true, absender: true, pruefer: false, adressfeld: true, namen: true, adresse: true, iban: true, nummern: true, lang: true, kontakt: true, geburt: true, ausweis: true, datum: false, eigen: true, ortZeigen: false };
+const S = { einfach: false, streng: false, detektiv: true, absender: true, pruefer: false, adressfeld: true, namen: true, adresse: true, iban: true, nummern: true, lang: true, kontakt: true, geburt: true, ausweis: true, datum: false, eigen: true, ortZeigen: false, kennz: false };
 const FAELLE = [
-  { datei: 'test/foto-tisch.jpg', name: 'Foto auf dunklem Tisch, schräg' },
-  { datei: 'test/foto-schief.jpg', name: 'Foto ohne Rand, 3° schief' },
-  { datei: 'test/text.pdf', name: 'PDF mit Text' },
-  { datei: 'test/scan.pdf', name: 'Scan-PDF (2 Seiten)' }
+  { datei: 'test/foto-tisch.jpg', name: 'Foto auf dunklem Tisch, schräg', art: 'A' },
+  { datei: 'test/foto-schief.jpg', name: 'Foto ohne Rand, 3° schief', art: 'A' },
+  { datei: 'test/text.pdf', name: 'PDF mit Text', art: 'A' },
+  { datei: 'test/scan.pdf', name: 'Scan-PDF (2 Seiten)', art: 'A' },
+  { datei: 'test/text.pdf', name: 'PDF ohne „Meine Daten“', art: 'A', ohneMe: true },
+  { datei: 'test/mahnung.pdf', name: 'Mahnung (PDF): Absender und Nummern lesbar', art: 'B' },
+  { datei: 'test/foto-mahnung.jpg', name: 'Mahnung (Foto): Absender und Nummern lesbar', art: 'B' }
 ];
-// Muss schwarz sein: Wort -> wie oft es mindestens gefunden werden muss
-const SCHWARZ = { 'mustermann': 2, 'musterstraße': 2, '45130': 2, 'de89': 1, '07.01.1986': 1, 'max.mustermann@example.com': 1, '99887766': 1 };
-const SICHTBAR = ['jahresabrechnung', 'grüßen', 'kundenservice'];
+// SCHWARZ: Wort -> wie oft es mindestens gefunden werden muss (und schwarz sein muss)
+// SICHTBAR: darf nie schwarz sein (Absender, Firmen, Kunden- und Aktenzeichen)
+const ERWARTUNG = {
+  A: { SCHWARZ: { 'mustermann': 2, 'musterstraße': 2, '45130': 2, 'de89': 1, '07.01.1986': 1, 'max.mustermann@example.com': 1 },
+       SICHTBAR: ['jahresabrechnung', 'grüßen', 'kundenservice', '99887766', '4711', 'erika', 'hafenweg'] },
+  B: { SCHWARZ: { 'mustermann': 2, 'musterstraße': 1, '45130': 1 },
+       SICHTBAR: ['zahlungserinnerung', 'grüßen', 'schulz', 'jonas', 'stadtwerke', 'beispielbank', 'de12', 'm-2026-0912', '2026/48151', '551', '88412', 'lindenallee', 'becker', 'forderungsmanagement'] }
+};
 const sauber = t => String(t).toLowerCase().replace(/^[^\p{L}\d]+|[,.;:]+$/gu, '');
 
 function zeile(name, ok, info) {
@@ -25,6 +33,7 @@ function zeile(name, ok, info) {
   z.append(sy, t); $('#liste').appendChild(z); return { sy, s };
 }
 function pruefeSeite(s) {
+  const { SCHWARZ, SICHTBAR } = ERWARTUNG[s.__art || 'A'];
   const R = Regeln.rectsOf(s); const fehler = [];
   const drin = w => { const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; return R.some(r => cx >= r[0] && cx <= r[2] && cy >= r[1] && cy <= r[3]); };
   const zaehl = {};
@@ -52,15 +61,15 @@ async function lauf() {
     z0.sy.textContent = '✓'; z0.sy.className = 'symbol gruen'; z0.s.textContent = Math.round(performance.now() - ts) + ' ms';
     for (const f of FAELLE) {
       const z = zeile(f.name, null, 'läuft …'); $('#statusText').textContent = f.name;
-      const tf = performance.now(); let fehler = [], seiten = [];
+      const tf = performance.now(); let fehler = [], seiten = []; const ein = f.ohneMe ? { S, ME: null, LIST: [] } : einst;
       try {
         const blob = await (await fetch(f.datei, { cache: 'no-store' })).blob();
         let quellen;
         if (/\.pdf$/.test(f.datei)) { const doc = await Kern.pdfOeffnen(new File([blob], 'x.pdf')); quellen = []; for (let i = 1; i <= doc.numPages; i++) quellen.push({ art: 'pdf', pdf: doc, nr: i }); }
         else quellen = [{ art: 'foto', blob }];
-        for (const qu of quellen) seiten.push(await Kern.seiteVerarbeiten(qu, einst));
+        for (const qu of quellen) { const sp = await Kern.seiteVerarbeiten(qu, ein); sp.__art = f.art; seiten.push(sp); }
         alle.push(...seiten);
-        Kern.alleNeuPruefen(seiten, einst);
+        Kern.alleNeuPruefen(seiten, ein);
         seiten.forEach((s, i) => pruefeSeite(s).forEach(x => fehler.push((seiten.length > 1 ? 'S' + (i + 1) + ' ' : '') + x)));
       } catch (e) { fehler.push('Absturz: ' + (e && e.message)); }
       const ok = !fehler.length; if (!ok) ergebnis.ok = false;

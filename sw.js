@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Offline-Speicher (Service Worker).
    Alle Programmteile einer Version liegen gemeinsam in EINEM Speicher – nie alte und neue Teile gemischt.
    Neue Version = neuer Name unten. Speichert nur eigene Dateien, nie deine Dokumente. */
-const VERSION = 'dss-1.0-01';
+const VERSION = 'dss-1.1-01';
 const DATEIEN = [
   './', 'index.html', 'app.css', 'app.js', 'kern.js', 'bild.js', 'regeln.js', 'lese-worker.js', 'ki-worker.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
