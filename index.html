@@ -94,7 +94,7 @@ html,body{touch-action:pan-x pan-y}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:10px 0 0}
 .legend em{display:inline-block;width:18px;height:12px;vertical-align:-1px;margin-right:5px;font-style:normal}
 .nav{display:flex;gap:8px;margin-top:10px}
-.strip{display:flex;gap:8px;overflow-x:auto;padding:10px 4px 4px;scroll-snap-type:x mandatory}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:6px 4px 8px;scroll-snap-type:x mandatory}
 .strip button{flex:none;position:relative;border:2px solid transparent;border-radius:9px;padding:0;background:none;scroll-snap-align:start}
 .strip button.cur{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue)}
 .strip i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:11px;font-weight:800;text-align:center;background:rgba(15,23,42,.78);color:#fff;border-radius:0 0 7px 7px;line-height:16px}
@@ -192,11 +192,12 @@ html,body{touch-action:pan-x pan-y}
     <div class="seg"><button id="pv">Vorschau</button></div>
     <div class="seg"><button id="rep">Fehler melden</button></div>
   </div>
+  <div class="strip" id="strip"></div>
+  <div class="okbar"><span class="pill2" id="okInfo"></span></div>
   <div class="stage" id="stage"><canvas id="cv" aria-label="Seite"></canvas></div>
   <div class="legend"><span><em style="background:var(--mark);box-shadow:0 0 0 1px #ca8a04"></em>wird geschwärzt</span><span><em style="outline:1.5px dashed #1d4ed8"></em>erkannt, aber aus</span><span><em style="background:#000c"></em>dein Kasten</span><span><em style="background:#000c;box-shadow:0 0 0 2px #dc2626"></em>vom Prüfer nachgeschwärzt</span><span><em style="outline:1.5px dashed #16a34a"></em>Absender – bleibt sichtbar</span></div>
   <p class="note" id="rHint">Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben.</p>
-  <div class="strip" id="strip"></div>
-  <div class="okbar"><span class="pill2" id="okInfo"></span></div><button class="btn main" id="okBtn" style="margin-bottom:8px">✓ Seite ist geprüft – weiter</button>
+  <button class="btn main" id="okBtn" style="margin-bottom:8px">✓ Seite ist geprüft – weiter</button>
   <div class="nav"><button class="btn ghost" id="prev">‹ Zurück</button><button class="btn ghost" id="next">Weiter ›</button></div>
   <div class="nav"><button class="btn ghost" id="more">+ Mehr scannen</button><button class="mini del" id="rmPage">Seite löschen</button></div>
   <div class="bar"><button class="btn main" id="ok">Passt – PDF erstellen</button></div>
