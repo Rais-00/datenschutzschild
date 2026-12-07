@@ -197,7 +197,7 @@ html.fsOn,html.fsOn body{overflow:hidden;height:100%;overscroll-behavior:none}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben nur auf diesem Handy gespeichert, bis du „Neuer Scan“ tippst. Spätestens beim nächsten Öffnen nach 24 Stunden werden sie gelöscht.</p>
-<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 22</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 23</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -269,7 +269,7 @@ html.fsOn,html.fsOn body{overflow:hidden;height:100%;overscroll-behavior:none}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MAXPAGES=150,LONG=2000,OCRMAX=3200,SRCMAX=4096,LIMIT=24*1024*1024;
+const MAXPAGES=150,LONG=2000,OCRMAX=2600,SRCMAX=3000,LIMIT=24*1024*1024;
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 const CATS=[['detektiv','KI schwärzt sichere Namen selbst (sonst nur rot anzeigen)'],['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
@@ -736,6 +736,7 @@ let leser2=null;
 async function ocr(c){
   if(!window.DSSPaddle)throw new Error('Leseprogramm fehlt');
   const g=flatCanvas(c);const x=g.getContext('2d');const d=x.getImageData(0,0,g.width,g.height).data;const n=g.width*g.height,gr=new Uint8Array(n);for(let i=0;i<n;i++)gr[i]=d[i*4];const W=g.width,H=g.height;if(g!==c)g.width=g.height=1;
+  {let mn=255,mx=0;for(let i=0;i<n;i+=97){const v=gr[i];if(v<mn)mn=v;if(v>mx)mx=v}if(mx-mn<8)throw new Error('Bild leer (Speicher voll?)')}
   try{const ws=await Promise.race([DSSPaddle.recognize(gr,W,H),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Zeitüberschreitung')),180000))]);leser2='ok';return ws.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1}))}
   catch(e){console.warn('Leser',e);leser2='Fehler';throw e}}
 
@@ -762,19 +763,19 @@ async function addPdfs(files){
   let any=false;
   for(const f of files){
     if(/^image\//.test(f.type)){any=(await addImages([f]))||any;continue}
-    try{const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;const n=room(pdf.numPages);if(!n)break;const d=newDoc('PDF');for(let i=1;i<=n;i++)d.pages.push(newPage(d,{kind:'pdf',pdf,num:i}));any=true}
+    try{const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,wasmUrl:new URL('vendor/lib/wasm/',location.href).href,standardFontDataUrl:new URL('vendor/lib/standard_fonts/',location.href).href}).promise;const n=room(pdf.numPages);if(!n)break;const d=newDoc('PDF');for(let i=1;i<=n;i++)d.pages.push(newPage(d,{kind:'pdf',pdf,num:i}));any=true}
     catch(e){toast(e&&e.name==='PasswordException'?'Diese PDF hat ein Passwort und kann nicht geöffnet werden.':'Diese PDF lässt sich nicht öffnen.')}
   }
   return any;
 }
-$('#inGal').addEventListener('change',async e=>{const f=[...e.target.files];e.target.value='';if(f.length&&await addImages(f))processNew()});
-$('#inPdf').addEventListener('change',async e=>{const f=[...e.target.files];e.target.value='';if(f.length&&await addPdfs(f))processNew()});
+$('#inGal').addEventListener('change',async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;askOld();if(await addImages(f))processNew()});
+$('#inPdf').addEventListener('change',async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;askOld();if(await addPdfs(f))processNew()});
 $('#inCam').addEventListener('change',e=>{const f=[...e.target.files].filter(x=>/^image\//.test(x.type)||/\.(jpe?g|heic|heif|png)$/i.test(x.name||''));e.target.value='';if(!f.length||room(1)<1)return;if(!scanDoc)scanDoc=newDoc('Scan');f.forEach(x=>scanDoc.pages.push(newPage(scanDoc,{kind:'img',file:x})));const n=scanDoc.pages.length;$('#snN').textContent=n+(n===1?' Seite aufgenommen':' Seiten aufgenommen');$('#scanSheet').hidden=false});
 
 // ---------- Kamera ----------
 let stream=null,camDoc=null;
 let scanDoc=null;
-$('#scan').onclick=()=>{scanDoc=null;if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)openCam();else $('#inCam').click()};
+$('#scan').onclick=()=>{askOld();scanDoc=null;if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)openCam();else $('#inCam').click()};
 $('#snDone').onclick=()=>{$('#scanSheet').hidden=true;scanDoc=null;processNew()};
 $('#snX').onclick=()=>{if(scanDoc){scanDoc.pages.forEach(free);docs.splice(docs.indexOf(scanDoc),1);scanDoc=null}$('#scanSheet').hidden=true};
 async function openCam(){
@@ -837,7 +838,7 @@ let bgRun=false,revOpen=false;
 function bgMsg(main,sub,frac){if(revOpen){const el=$('#bgInfo');el.hidden=false;el.textContent='⏳ '+main+': '+sub}else busy(true,main,sub,frac)}
 function busy(on,main,sub,frac){$('#busy').hidden=!on;if(main)$('#bMain').textContent=main;$('#bSub').textContent=sub||'';$('#bBar').style.width=Math.round((frac||0)*100)+'%'}
 const tick=()=>new Promise(r=>setTimeout(r,30));
-let procBusy=false,procAgain=false;
+let procBusy=false,procAgain=false;var fromBefore=false;
 async function processNew(){if(procBusy){procAgain=true;toast('Die neuen Seiten kommen gleich dran.');return}procBusy=true;try{await processNew0()}finally{procBusy=false}if(procAgain){procAgain=false;processNew()}}
 async function processNew0(){
   const todo=allPages().filter(p=>p.status==='neu');
@@ -869,7 +870,7 @@ async function processNew0(){
 }
 
 // ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
-const VERSION='22';
+const VERSION='23';
 let nerP=null,nerInfo='';
 let kiInfo='';
 function getKI(){if(!window.DSSKI)return Promise.reject(new Error('fehlt'));kiInfo=kiInfo||'lädt';return DSSKI.init().then(x=>{kiInfo='bereit';return x}).catch(e=>{kiInfo='nicht verfügbar';throw e})}
@@ -1059,7 +1060,9 @@ $('#files').addEventListener('click',async e=>{const b=e.target.closest('button'
 $('#ok').onclick=()=>{if(bgRun){toast('Einen Moment – es werden noch Seiten gelesen.');return}const ps=pages();const open=ps.map((p,i)=>p.ok?0:i+1).filter(Boolean);if(open.length&&!confirm('Noch nicht geprüft: Seite '+open.slice(0,12).join(', ')+(open.length>12?' …':'')+'.\nTrotzdem PDF erstellen?')){cur=open[0]-1;renderStrip();renderPage();return}build(false)};
 $('#split').onclick=()=>build(true);
 $('#resBack').onclick=()=>openReview(cur);
-$('#again').onclick=()=>{DB.clear().catch(()=>{});allPages().forEach(free);docs.length=0;built=[];docSeq=0;cur=0;pendingNote();show('home')};
+function clearAll(){DB.clear().catch(()=>{});allPages().forEach(free);docs.length=0;built=[];docSeq=0;cur=0;fromBefore=false;pendingNote()}
+$('#again').onclick=()=>{clearAll();show('home')};
+function askOld(){if(fromBefore&&pages().length){if(confirm('Es sind noch '+pages().length+' Seiten von vorher da.\n\nOK = alte Seiten löschen und neu anfangen\nAbbrechen = alte Seiten behalten, neue dazu'))clearAll();fromBefore=false}}
 
 // ---------- Einstellungen ----------
 $('#cats').innerHTML=CATS.map(([k,t])=>'<label class="sw"><span>'+t+'</span><input type="checkbox" data-k="'+k+'"'+(S[k]?' checked':'')+'><span></span></label>'+(k==='adresse'?'<label class="sw sub"><span>Ort sichtbar lassen (nur Straße und PLZ schwärzen)</span><input type="checkbox" data-k="ortZeigen"'+(S.ortZeigen?' checked':'')+'><span></span></label>':'')).join('');
@@ -1071,7 +1074,7 @@ $('#list').value=LIST.join('\n');
 let listT;$('#list').addEventListener('input',e=>{clearTimeout(listT);listT=setTimeout(()=>{LIST=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);redetect()},400)});
 function redetect(){const L=allPages().filter(p=>p.status==='fertig');const before=L.map(p=>JSON.stringify(rectsOf(p).map(r=>r.map(Math.round))));L.forEach(detect);propagateNames(L);let un=0;L.forEach((p,i)=>{if(p.ok&&JSON.stringify(rectsOf(p).map(r=>r.map(Math.round)))!==before[i]){p.ok=false;un++;save(p)}});if(un){toast(un+' Seite'+(un>1?'n':'')+' wieder als ungeprüft markiert – die Schwärzung hat sich geändert.');try{renderStrip();okUI()}catch(e){}}if(!$('#review').hidden&&L.length){updCount();draw()}}
 
-(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const blob=x.blob||new Blob([x.ib],{type:x.it}),tblob=x.tblob||new Blob([x.tb],{type:x.tt});const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob,tblob,url:URL.createObjectURL(blob),thumb:URL.createObjectURL(tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[],ok:!!x.ok,noAuto:!!x.noAuto,ramp:x.ramp||[],rampL:x.rampL||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
+(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const blob=x.blob||new Blob([x.ib],{type:x.it}),tblob=x.tblob||new Blob([x.tb],{type:x.tt});const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob,tblob,url:URL.createObjectURL(blob),thumb:URL.createObjectURL(tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[],ok:!!x.ok,noAuto:!!x.noAuto,ramp:x.ramp||[],rampL:x.rampL||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());fromBefore=true;openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
 function startLeser(){if(!window.DSSPaddle){setPill('err','Leseprogramm fehlt – Seite neu laden');return Promise.reject(new Error('fehlt'))}setPill('','Leseprogramm lädt … (beim ersten Mal ca. 7 MB, am besten im WLAN)');
   return DSSPaddle.get().then(()=>{leser2='bereit';setPill('ok','Bereit – du kannst jetzt den Flugmodus anmachen')}).catch(e=>{leser2='Fehler';setPill('err','Leseprogramm lädt nicht – Internet prüfen und Seite neu laden')})}
 setTimeout(()=>startLeser().finally(()=>{if(!S.einfach)setTimeout(()=>getKI().catch(()=>{}),800)}),200);
