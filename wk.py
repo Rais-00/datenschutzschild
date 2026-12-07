@@ -42,11 +42,14 @@ with sync_playwright() as pw:
         ok('Safari: Vollbild füllt Bildschirm', bb['width'] >= dev['viewport']['width'] - 1 and bb['height'] >= dev['viewport']['height'] - 1, bb)
         pg.click('#fsIn'); pg.click('#fsOut'); pg.click('#fsClose'); pg.wait_for_timeout(300)
         ok('Safari: Vollbild zu', not pg.evaluate('()=>__dbgView().fs'))
+        pg.wait_for_timeout(1000); pg.locator('#stage').scroll_into_view_if_needed(); pg.wait_for_timeout(500)
         c0 = pg.text_content('#rCount'); w = pg.evaluate('()=>__dbgView().off'); V = pg.evaluate('()=>__dbgView()')['V']
+        info = ''
         if w:
             bx = pg.locator('#cv').bounding_box(); x = bx['x'] + ((w[0][0] + w[0][2]) / 2 - V['ox']) * V['s']; y = bx['y'] + ((w[0][1] + w[0][3]) / 2 - V['oy']) * V['s']
-            pg.mouse.click(x, y); pg.wait_for_timeout(300)
-        ok('Safari: Wort antippen', pg.text_content('#rCount') != c0, f"{c0} -> {pg.text_content('#rCount')}")
+            info = f'Ziel {round(x)},{round(y)} Box {bx}'
+            pg.tap('#cv', position={'x': x - bx['x'], 'y': y - bx['y']}); pg.wait_for_timeout(500)
+        ok('Safari: Wort antippen', pg.text_content('#rCount') != c0, f"{c0} -> {pg.text_content('#rCount')} {info}")
     step('Bedienung', bedienung)
     def pdf():
         n = pg.locator('#strip button').count(); pg.locator('#strip button').nth(0).click()
