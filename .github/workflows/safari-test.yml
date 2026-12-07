@@ -1,0 +1,26 @@
+name: Safari-Test (WebKit)
+on:
+  push:
+    branches: [webkit-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: test}
+      - uses: actions/checkout@v4
+        with: {ref: main, path: app, lfs: false}
+      - name: Kandidat einsetzen (noch nicht veröffentlichte Version)
+        run: cp -r test/kandidat/* app/ && ls -la app | head -30
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Safari-Technik installieren
+        run: pip install playwright && python -m playwright install --with-deps webkit
+      - name: App starten und testen
+        run: |
+          cd app && (python -m http.server 8080 --bind 127.0.0.1 >/tmp/srv.log 2>&1 &) && sleep 2
+          cd ../test && python wk.py
