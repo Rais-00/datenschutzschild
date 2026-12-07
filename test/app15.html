@@ -93,7 +93,14 @@ html,body{touch-action:pan-x pan-y}
 .nav{display:flex;gap:8px;margin-top:10px}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:10px 4px 4px;scroll-snap-type:x mandatory}
 .strip button{flex:none;position:relative;border:2px solid transparent;border-radius:9px;padding:0;background:none;scroll-snap-align:start}
-.strip button.cur{border-color:var(--blue)}
+.strip button.cur{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue)}
+.strip i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:11px;font-weight:800;text-align:center;background:rgba(15,23,42,.78);color:#fff;border-radius:0 0 7px 7px;line-height:16px}
+.strip button.ok i{background:#16a34a}
+.strip button.ok img{opacity:.75}
+#okBtn.done{background:#16a34a}
+.okbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-weight:700}
+.okbar .pill2{font-size:14px;padding:6px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.okbar .pill2.ok{background:#dcfce7;color:#166534;border-color:#86efac}
 .strip img{width:46px;height:60px;object-fit:cover;border-radius:7px;display:block;background:var(--card)}
 .strip span{position:absolute;right:-4px;top:-4px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:800;border-radius:99px;padding:0 6px;line-height:18px}
 .strip button.bad span{background:var(--red);color:#fff}
@@ -159,7 +166,7 @@ html,body{touch-action:pan-x pan-y}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben bis „Neuer Scan“ (höchstens 24 Stunden) nur auf diesem Handy gespeichert – falls die App mal abstürzt.</p>
-<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 15</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 16</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -186,6 +193,7 @@ html,body{touch-action:pan-x pan-y}
   <div class="legend"><span><em style="background:var(--mark);box-shadow:0 0 0 1px #ca8a04"></em>wird geschwärzt</span><span><em style="outline:1.5px dashed #1d4ed8"></em>erkannt, aber aus</span><span><em style="background:#000c"></em>dein Kasten</span><span><em style="background:#000c;box-shadow:0 0 0 2px #dc2626"></em>vom Prüfer nachgeschwärzt</span><span><em style="outline:1.5px dashed #16a34a"></em>Absender – bleibt sichtbar</span></div>
   <p class="note" id="rHint">Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben.</p>
   <div class="strip" id="strip"></div>
+  <div class="okbar"><span class="pill2" id="okInfo"></span></div><button class="btn main" id="okBtn" style="margin-bottom:8px">✓ Seite ist geprüft – weiter</button>
   <div class="nav"><button class="btn ghost" id="prev">‹ Zurück</button><button class="btn ghost" id="next">Weiter ›</button></div>
   <div class="nav"><button class="btn ghost" id="more">+ Mehr scannen</button><button class="mini del" id="rmPage">Seite löschen</button></div>
   <div class="bar"><button class="btn main" id="ok">Passt – PDF erstellen</button></div>
@@ -217,7 +225,6 @@ html,body{touch-action:pan-x pan-y}
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="paddle.js"></script>
 <script>
 {
@@ -226,14 +233,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const MAXPAGES=150,LONG=2000,OCRMAX=3200,SRCMAX=4096,LIMIT=24*1024*1024;
 function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const CATS=[['einfach','Einfach-Modus: nur „Meine Daten“ und IBAN schwärzen, sonst nichts raten (wenig zu viel geschwärzt)'],['leser2','Neues Leseprogramm (genauer bei Handyfotos) – lädt einmal ca. 13 MB, am besten im WLAN'],['detektiv','Namens-Detektiv (KI auf dem Handy): erkennt Namen auch ohne Liste und ohne „Herr/Frau“ – lädt einmal ca. 135 MB, am besten im WLAN'],['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
-const DEF={einfach:false,leser2:true,detektiv:true,absender:true,pruefer:true,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
-const S={...DEF,...load('dss-settings',{})};
+const CATS=[['einfach','Einfach-Modus: nur „Meine Daten“ und IBAN schwärzen, sonst nichts raten (wenig zu viel geschwärzt)'],['detektiv','Namens-Detektiv (KI auf dem Handy): erkennt Namen auch ohne Liste und ohne „Herr/Frau“ – lädt einmal ca. 135 MB, am besten im WLAN'],['absender','Absender sichtbar lassen (Firma, Amt, Ansprechpartner, deren Adresse, Telefon und IBAN) – damit du weißt, wohin die Antwort geht'],['pruefer','Prüfer: jede Seite nach dem Schwärzen noch einmal lesen und Reste nachschwärzen'],['adressfeld','Adressfeld oben links immer komplett schwärzen (empfohlen)'],['namen','Namen'],['adresse','Adresse mit PLZ und Ort'],['iban','IBAN, BIC und Konto'],['nummern','Kunden-, Vertrags-, Rechnungs-Nr., Aktenzeichen …'],['lang','Lange Zahlen ohne Beschriftung (ab 6 Ziffern)'],['kontakt','Telefon und E-Mail'],['geburt','Geburtsdatum und Geburtsort'],['ausweis','Personalausweis und Reisepass'],['datum','Alle Datumsangaben'],['eigen','Deine eigene Liste']];
+const DEF={einfach:false,detektiv:true,absender:true,pruefer:false,adressfeld:true,namen:true,adresse:true,iban:true,nummern:true,lang:true,kontakt:true,geburt:true,ausweis:true,datum:false,eigen:true,ortZeigen:false};
+const S={...DEF,...load('dss-settings',{})};if(!S.v16){S.v16=1;S.pruefer=false;try{localStorage.setItem('dss-settings',JSON.stringify(S))}catch(e){}}
 let LIST=load('dss-list',[]);
 let ME=load('dss-me',null);
 
 /*DETECT-START*/
-const SEP_RE={test:t=>/·|\||•/.test(t)||((String(t).match(/(^|\s)[-–](\s|$)/g)||[]).length>=2)};
+const SEP_RE={test:t=>/·|\||•/.test(t)||((String(t).match(/(^|\s)[-–.](\s|$)/g)||[]).length>=2)};
 const L='A-Za-zÄÖÜäöüß';
 const NB='(?<![A-Za-zÄÖÜäöüß])', NA='(?![A-Za-zÄÖÜäöüß])';
 const mk=(arr)=>new RegExp(NB+'(?:'+arr.join('|')+')'+NA,'gi');
@@ -413,7 +420,7 @@ function addrBlock(p){
   const minY=Math.min(...all.map(w=>w.y0)),maxY=Math.max(...all.map(w=>w.y1));
   // Zeilen in Abschnitte teilen (großer Abstand = andere Spalte)
   const segs=[];
-  for(const row of p.rowsW){row.forEach((w,i)=>{w.sepA='';if(i>0&&/^[·|•\-–]$/.test(w.t))row[i-1].sepA=w.t});const ws=row.filter(w=>/[\p{L}\d]/u.test(w.t));if(!ws.length)continue;
+  for(const row of p.rowsW){row.forEach((w,i)=>{w.sepA='';if(i>0&&/^[·|•\-–.]$/.test(w.t))row[i-1].sepA=w.t});const ws=row.filter(w=>/[\p{L}\d]/u.test(w.t));if(!ws.length)continue;
     const rh=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b)[ws.length>>1];let cur=[ws[0]];
     for(let i=1;i<=ws.length;i++){if(i===ws.length||ws[i].x0-ws[i-1].x1>Math.max(rh,mh)*2.6){segs.push(cur);if(i<ws.length)cur=[ws[i]]}else cur.push(ws[i])}}
   const L=segs.map(ws=>{const h=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b)[ws.length>>1];const txt=ws.map(w=>ND(w.t)+(w.sepA?' '+w.sepA:'')).join(' ');
@@ -465,7 +472,7 @@ function addrBlock(p){
   return{score:top.sc,lines:ls.map(l=>l.ws),names,streets,box:{x0:Math.max(0,Math.min(...sel.map(w=>w.x0))-px),y0:Math.max(0,Math.min(...sel.map(w=>w.y0))-pad),x1:Math.min(Wd,Math.max(...sel.map(w=>w.x1))+px),y1:Math.min(H,Math.max(...sel.map(w=>w.y1))+pad)}};
 }
 function nameTokens(p){const s=new Set();for(const w of p.words){if(!w.cats.includes('namen'))continue;const n=normW(w.t);if(n.length>=3&&/^\p{Lu}/u.test(FX(w.t))&&!/\d/.test(w.t)&&!NAME_STOP.has(n)&&!FIRST.has(n))s.add(n)}return s}
-const SENDL_RE=/^(tel(efon|\.)?|fon|fax|telefax|e-?mail|mail|internet|web|www|homepage|ansprechpartner(in)?|ihr(e)?\s+(ansprechpartner(in)?|berater(in)?|betreuer(in)?|sachbearbeiter(in)?|kundenbetreuer(in)?)|sachbearbeiter(in)?|bearbeiter(in)?|bearbeitet\s+von|auskunft(\s+erteilt)?|zimmer|raum|durchwahl|sprechzeiten|öffnungszeiten|servicezeiten|kontakt|kundenservice|kundenbetreuung|service|hotline|zentrale|vermittlung|besucheranschrift|hausanschrift|dienstgebäude|abteilung|dienststelle|sachgebiet|team|berater(in)?)\b/i;
+const SENDL_RE=/^(tel(efon|\.)?|fon|fax|telefax|e-?mail|mail|internet|web|www|homepage|ansprechpartner(in)?|ihr(e)?\s+(ansprechpartner(in)?|berater(in)?|betreuer(in)?|sachbearbeiter(in)?|kundenbetreuer(in)?)|sachbearbeiter(in)?|bearbeiter(in)?|bearbeitet\s+von|auskunf?t?(\s+erteilt)?|zimmer|raum|durchwahl|sprechzeiten|öffnungszeiten|servicezeiten|kontakt|kundenservice|kundenbetreuung|service|hotline|zentrale|vermittlung|besucheranschrift|hausanschrift|dienstgebäude|abteilung|dienststelle|sachgebiet|team|berater(in)?)\b/i;
 const FOOT_RE=/(bankverbindung|iban|bic|sitz\b|sitz:|geschäftsführ|vorstand|registergericht|amtsgericht|hrb|hra|\bust\b|ust-?id|steuer-?nr|aufsichtsrat|vorsitz|www\.|\.de\b|telefon|telefax|e-?mail|gläubiger-?id|handelsregister)/i;
 const PAY_RE=/(überweis|einzahl|zahlen\s+sie|zahlung|auf\s+(das|unser)(e)?\s+(unten\s+genannte\s+)?konto|zahlungsempfänger|empfänger|bankverbindung|unser(e)?\s+(konto|bank))/i;
 const MYPAY_RE=/(ihr(e|em|er)?\s+(konto|iban|bank)|abbuch|lastschrift|mandat|erstatt|gutschr|von\s+ihrem)/i;
@@ -580,7 +587,7 @@ function show(id){['home','review','result'].forEach(x=>$('#'+x).hidden=x!==id);
 const DB=(()=>{let op;const open=()=>op||(op=new Promise((res,rej)=>{const q=indexedDB.open('dss',1);q.onupgradeneeded=()=>q.result.createObjectStore('pages',{keyPath:'key'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
  const tx=async(m,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('pages',m);const o=fn(t.objectStore('pages'));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})};
  return{put:v=>tx('readwrite',s=>s.put(v)),all:()=>tx('readonly',s=>s.getAll()),clear:()=>tx('readwrite',s=>s.clear()),del:k=>tx('readwrite',s=>s.delete(k))}})();
-function save(p){if(!p||p.status!=='fertig'||!p.blob)return;DB.put({key:p.key,doc:{id:p.doc.id,name:p.doc.name,kind:p.doc.kind},w:p.w,h:p.h,blob:p.blob,tblob:p.tblob,rows:p.rowsW.map(r=>r.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,user:w.user}))),manual:p.manual,warn:p.warn||'',ner:p.ner||[],check:p.check||null,chkWarn:p.chkWarn||[],ts:Date.now()}).catch(()=>{})}
+function save(p){if(!p||p.status!=='fertig'||!p.blob)return;DB.put({key:p.key,doc:{id:p.doc.id,name:p.doc.name,kind:p.doc.kind},w:p.w,h:p.h,blob:p.blob,tblob:p.tblob,rows:p.rowsW.map(r=>r.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,user:w.user}))),manual:p.manual,warn:p.warn||'',ner:p.ner||[],check:p.check||null,chkWarn:p.chkWarn||[],ok:!!p.ok,ts:Date.now()}).catch(()=>{})}
 let svT;function saveSoon(p){clearTimeout(svT);svT=setTimeout(()=>save(p),400)}
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('gesturechange',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
@@ -654,31 +661,12 @@ function straighten(c){try{const x=c.getContext('2d');const id=x.getImageData(0,
 function flatCanvas(c){try{const x=c.getContext('2d');const id=x.getImageData(0,0,c.width,c.height),n=c.width*c.height,d=id.data;const f=flatten(toGray(d,n),c.width,c.height);for(let i=0,j=0;i<n;i++,j+=4){d[j]=d[j+1]=d[j+2]=f[i];d[j+3]=255}const g=canvas(c.width,c.height);g.getContext('2d').putImageData(id,0,0);return g}catch(e){console.warn(e);return c}}
 let workerP=null,lastStat='';
 function setPill(cls,t){const p=$('#pill');p.className='pill '+cls;p.querySelector('span').textContent=t}
-const TW='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js';
-const ABS=new URL('tess/deu.js',location.href).href;
-function wsrc(){return "try{importScripts("+JSON.stringify(ABS)+")}catch(e){}\nconst _f=self.fetch;self.fetch=function(u,o){if(String(u).indexOf('deu.traineddata')>-1&&self.DSS_DEU){const t=atob(self.DSS_DEU),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return Promise.resolve(new Response(b))}return _f.apply(self,arguments)};\nimportScripts("+JSON.stringify(TW)+");"}
-function diagnose(){return new Promise(res=>{const out={};try{new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0]));out.wasm='ok'}catch(e){out.wasm='blockiert'}
-  let w;try{w=new Worker(URL.createObjectURL(new Blob(["const r={};try{importScripts("+JSON.stringify(ABS)+");r.sprache=self.DSS_DEU?'ok':'leer'}catch(e){r.sprache='Fehler'}try{importScripts("+JSON.stringify(TW)+");r.programm='ok'}catch(e){r.programm='Fehler'}try{new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0]));r.wasmW='ok'}catch(e){r.wasmW='blockiert'}postMessage(r)"],{type:'text/javascript'})))}catch(e){out.worker='blockiert';return res(out)}
-  const t=setTimeout(()=>{out.worker='antwortet nicht';res(out)},15000);w.onmessage=m=>{clearTimeout(t);out.worker='ok';Object.assign(out,m.data);w.terminate();res(out)};w.onerror=()=>{clearTimeout(t);out.worker='Fehler';res(out)}})}
-function getWorker(){
-  if(workerP)return workerP;
-  if(!window.Tesseract){setPill('err','Texterkennung fehlt – Seite neu laden');return Promise.reject(new Error('Tesseract fehlt'))}
-  const names={'loading tesseract core':'Programm','initializing tesseract':'Start','loading language traineddata':'Sprachdaten','initializing api':'Einrichten'};
-  let timer;
-  const start=Tesseract.createWorker('deu',1,{workerPath:URL.createObjectURL(new Blob([wsrc()],{type:'text/javascript'})),workerBlobURL:false,langPath:'https://local.invalid/tess',gzip:false,cacheMethod:'none',
-    logger:m=>{if(m&&m.status){lastStat=m.status;const n=names[m.status];if(n&&!/ok/.test($('#pill').className))setPill('','Texterkennung lädt: '+n+(m.progress?' '+Math.round(m.progress*100)+' %':'')+' …')}},
-    errorHandler:e=>{lastStat='Fehler: '+(e&&e.message||e)}});
-  const to=new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('Zeitüberschreitung')),90000)});
-  workerP=Promise.race([start.then(async w=>{try{await w.setParameters({tessedit_pageseg_mode:'11'})}catch(e){console.warn('psm',e)}return w}),to]).then(w=>{clearTimeout(timer);setPill('ok','Bereit – Texterkennung läuft auf deinem Handy');return w})
-    .catch(e=>{clearTimeout(timer);workerP=null;setPill('err','Texterkennung startet nicht');diagnose().then(d=>{const el=$('#diag');el.hidden=false;el.textContent='Hängt bei: '+(lastStat||'Start')+' ('+(e&&e.message||e)+') · '+Object.entries(d).map(([k,v])=>k+' '+v).join(' · ')+' – bitte Screenshot an Claude schicken.'});throw e});
-  return workerP;
-}
 let leser2=null;
 async function ocr(c){
-  if(S.leser2!==false&&window.DSSPaddle){try{const g=flatCanvas(c);const x=g.getContext('2d');const d=x.getImageData(0,0,g.width,g.height).data;const n=g.width*g.height,gr=new Uint8Array(n);for(let i=0;i<n;i++)gr[i]=d[i*4];const W=g.width,H=g.height;if(g!==c)g.width=g.height=1;
-    const ws=await Promise.race([DSSPaddle.recognize(gr,W,H),new Promise((_,rj)=>setTimeout(()=>rj(new Error('zeit')),180000))]);leser2='ok';return ws.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1}))}catch(e){console.warn('Leser 2',e);leser2='aus ('+(e&&e.message||e)+')'}}
-  return ocr1(c)}
-async function ocr1(c){const w=await getWorker();const g=flatCanvas(c);const {data}=await w.recognize(g);if(g!==c)g.width=g.height=1;const out=[];for(const wd of(data.words||[])){const t=(wd.text||'').trim();if(!t)continue;const b=wd.bbox;out.push({t,x0:b.x0,y0:b.y0,x1:b.x1,y1:b.y1})}return out}
+  if(!window.DSSPaddle)throw new Error('Leseprogramm fehlt');
+  const g=flatCanvas(c);const x=g.getContext('2d');const d=x.getImageData(0,0,g.width,g.height).data;const n=g.width*g.height,gr=new Uint8Array(n);for(let i=0;i<n;i++)gr[i]=d[i*4];const W=g.width,H=g.height;if(g!==c)g.width=g.height=1;
+  try{const ws=await Promise.race([DSSPaddle.recognize(gr,W,H),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Zeitüberschreitung')),180000))]);leser2='ok';return ws.map(w=>({t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1}))}
+  catch(e){console.warn('Leser',e);leser2='Fehler';throw e}}
 
 // ---------- Seiten einlesen ----------
 let pdfjsP=null;
@@ -802,7 +790,7 @@ async function processNew(){
 }
 
 // ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
-const VERSION='15';
+const VERSION='16';
 let nerP=null,nerInfo='';
 function getNer(){if(nerP)return nerP;
   try{if(load('dss-ner-crash',0)>=2){nerInfo='aus (Gerät zu schwach)';return nerP=Promise.reject(new Error('aus'))}}catch(e){}
@@ -845,7 +833,7 @@ const pages=()=>allPages().filter(p=>p.status!=='neu');
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-go]');if(a){e.preventDefault();cur=+a.dataset.go;renderPage();renderStrip()}});
 function openReview(i){if(!pages().length){show('home');return}cur=Math.max(0,Math.min(i,pages().length-1));show('review');renderStrip();renderPage()}
 const total=()=>pages().reduce((a,p)=>a+(p.status==='fertig'?rectsOf(p).length:0),0);
-function renderStrip(){$('#strip').innerHTML=pages().map((p,i)=>'<button data-i="'+i+'" class="'+(i===cur?'cur':'')+(p.status==='fehler'?' bad':'')+(((p.check&&p.check.n)||(p.chkWarn&&p.chkWarn.length))?' chk':'')+'" aria-label="Seite '+(i+1)+'"><img loading="lazy" alt="" src="'+(p.thumb||'')+'"><span>'+(p.status==='fehler'?'!':rectsOf(p).length)+'</span></button>').join('')}
+function renderStrip(){$('#strip').innerHTML=pages().map((p,i)=>'<button data-i="'+i+'" class="'+(i===cur?'cur':'')+(p.ok?' ok':'')+(p.status==='fehler'?' bad':'')+(((p.check&&p.check.n)||(p.chkWarn&&p.chkWarn.length))?' chk':'')+'" aria-label="Seite '+(i+1)+(p.ok?' geprüft':'')+'"><img loading="lazy" alt="" src="'+(p.thumb||'')+'"><i>'+(p.ok?'✓ ':'')+(i+1)+'</i><span>'+(p.status==='fehler'?'!':rectsOf(p).length)+'</span></button>').join('')}
 function renderPage(){
   const ps=pages(),p=ps[cur];
   $('#rTitle').textContent='Seite '+(cur+1)+' von '+ps.length;
@@ -854,8 +842,13 @@ function renderPage(){
   $('#rBanner').innerHTML=checkSummary()+pw.map(t=>'<div class="banner bad">'+esc(t)+'</div>').join('')+(p.isID&&p.status==='fertig'?'<div class="banner">Ausweis oder Pass erkannt: Zieh mit „Kasten ziehen“ einen Kasten über Foto und Unterschrift.</div>':'')+(p.warn?'<div class="banner">'+esc(p.warn)+'</div>':'');
   showPage();
   $('#prev').disabled=cur===0;$('#next').disabled=cur===ps.length-1;
-  $('#strip').querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('cur',i===cur);if(i===cur)b.scrollIntoView({block:'nearest',inline:'center'})});
+  stripTo();okUI();
 }
+function stripTo(){const st=$('#strip');st.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('cur',i===cur);if(i===cur){const L=b.offsetLeft-st.offsetLeft-(st.clientWidth-b.offsetWidth)/2;st.scrollTo({left:Math.max(0,L),behavior:'smooth'})}})}
+function okUI(){const ps=pages(),p=ps[cur];if(!p)return;const n=ps.filter(q=>q.ok).length;
+  $('#okInfo').textContent=n+' von '+ps.length+' Seiten geprüft';$('#okInfo').className='pill2'+(n===ps.length?' ok':'');
+  $('#okBtn').textContent=p.ok?'✓ Geprüft (antippen = zurücknehmen)':(cur<ps.length-1?'✓ Seite ist geprüft – weiter':'✓ Seite ist geprüft');
+  $('#okBtn').classList.toggle('done',!!p.ok);$('#rTitle').textContent='Seite '+(cur+1)+' von '+ps.length+(p.ok?' · ✓ geprüft':'')}
 const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
 
 function updCount(){const p=pages()[cur];const n=p.status==='fertig'?rectsOf(p).length:0;$('#rCount').textContent=n+' Stellen hier · '+total()+' gesamt';const b=$('#strip .cur span');if(b)b.textContent=p.status==='fehler'?'!':n;saveSoon(p)}
@@ -902,6 +895,9 @@ const HINT_TAP='Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: ve
 $('#mTap').onclick=()=>setMode('tap');$('#mDraw').onclick=()=>setMode('draw');
 $('#zIn').onclick=()=>zoomAt(1.6,cv.clientWidth/2,cv.clientHeight/2);$('#zOut').onclick=()=>zoomAt(1/1.6,cv.clientWidth/2,cv.clientHeight/2);
 $('#pv').onclick=()=>{pv=!pv;$('#pv').classList.toggle('on',pv);draw()};
+$('#okBtn').onclick=()=>{const ps=pages(),p=ps[cur];if(!p)return;if(p.ok){p.ok=false;saveSoon(p);renderStrip();renderPage();return}p.ok=true;saveSoon(p);renderStrip();
+  const nx=ps.findIndex((q,i)=>i>cur&&!q.ok);const any=ps.findIndex(q=>!q.ok);
+  if(nx>-1)cur=nx;else if(any>-1)cur=any;else{renderPage();toast('Alle Seiten geprüft ✓ – jetzt „Passt – PDF erstellen“');return}renderPage();try{$('#review').scrollIntoView({block:'start'})}catch(e){}};
 $('#prev').onclick=()=>{if(cur>0){cur--;renderPage()}};$('#next').onclick=()=>{if(cur<pages().length-1){cur++;renderPage()}};
 $('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){cur=+b.dataset.i;renderPage()}});
 $('#more').onclick=()=>{show('home');pendingNote()};
@@ -943,7 +939,7 @@ async function giveFile(name,blob){
 $('#files').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.zip){b.textContent='Packe …';const z=new JSZip();built.forEach(f=>z.file(f.name,f.blob));const blob=await z.generateAsync({type:'blob'});b.textContent='Teilen oder sichern';await giveFile('Dokumente-geschwaerzt.zip',blob);return}
   const f=built[+b.dataset.f];const r=await giveFile(f.name,f.blob);if(r!=='abort')b.textContent='Erledigt ✓'});
-$('#ok').onclick=()=>build(false);
+$('#ok').onclick=()=>{const ps=pages();const open=ps.map((p,i)=>p.ok?0:i+1).filter(Boolean);if(open.length&&!confirm('Noch nicht geprüft: Seite '+open.slice(0,12).join(', ')+(open.length>12?' …':'')+'.\nTrotzdem PDF erstellen?')){cur=open[0]-1;renderStrip();renderPage();return}build(false)};
 $('#split').onclick=()=>build(true);
 $('#resBack').onclick=()=>openReview(cur);
 $('#again').onclick=()=>{DB.clear().catch(()=>{});allPages().forEach(free);docs.length=0;built=[];docSeq=0;cur=0;pendingNote();show('home')};
@@ -955,9 +951,10 @@ $('#list').value=LIST.join('\n');
 let listT;$('#list').addEventListener('input',e=>{clearTimeout(listT);listT=setTimeout(()=>{LIST=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);store('dss-list',LIST);redetect()},400)});
 function redetect(){const L=allPages().filter(p=>p.status==='fertig');L.forEach(detect);propagateNames(L);if(!$('#review').hidden&&L.length){updCount();draw()}}
 
-(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[]};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
-setTimeout(()=>{if(S.leser2!==false&&window.DSSPaddle)DSSPaddle.get().then(()=>{leser2='bereit'}).catch(e=>{leser2='aus'})},200);
-setTimeout(()=>getWorker().catch(()=>{}).finally(()=>{if(S.detektiv!==false)setTimeout(()=>getNer().catch(()=>{}),1500)}),300);
+(async()=>{try{const all=(await DB.all())||[];if(!all.length)return;if(all.some(x=>Date.now()-x.ts>864e5)){await DB.clear();return}all.sort((a,b)=>a.key<b.key?-1:1);const map={};for(const x of all){let d=map[x.doc.id];if(!d){d={id:x.doc.id,name:x.doc.name,kind:x.doc.kind,pages:[]};map[x.doc.id]=d;docs.push(d);docSeq=Math.max(docSeq,d.id)}const p={key:x.key,doc:d,src:{},status:'fertig',w:x.w,h:x.h,blob:x.blob,tblob:x.tblob,url:URL.createObjectURL(x.blob),thumb:URL.createObjectURL(x.tblob),rowsW:x.rows,manual:x.manual||[],warn:x.warn,ner:x.ner||[],check:x.check||null,chkWarn:x.chkWarn||[],ok:!!x.ok};p.words=p.rowsW.flat();detect(p);d.pages.push(p)}propagateNames(allPages());openReview(0);toast('Deine Seiten von eben sind noch da – weiter geht’s.')}catch(e){}})();
+function startLeser(){if(!window.DSSPaddle){setPill('err','Leseprogramm fehlt – Seite neu laden');return Promise.reject(new Error('fehlt'))}setPill('','Leseprogramm lädt … (beim ersten Mal ca. 13 MB, am besten im WLAN)');
+  return DSSPaddle.get().then(()=>{leser2='bereit';setPill('ok','Bereit – Texterkennung läuft auf deinem Handy')}).catch(e=>{leser2='Fehler';setPill('err','Leseprogramm lädt nicht – Internet prüfen und Seite neu laden')})}
+setTimeout(()=>startLeser().finally(()=>{if(S.detektiv!==false)setTimeout(()=>getNer().catch(()=>{}),1500)}),200);
 
 setInterval(()=>{const v=$('#ver');if(v)v.textContent='Version '+VERSION+(leser2?' · Leser: '+leser2:'')+(S.detektiv===false?' · Namens-Detektiv aus':nerInfo?' · Namens-Detektiv: '+nerInfo:'')},1500);
 // ---------- Meine Daten ----------
