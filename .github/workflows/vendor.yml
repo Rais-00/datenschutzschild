@@ -1,0 +1,41 @@
+name: Dateien holen (vendor)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['vendor.txt']
+permissions:
+  contents: write
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bibliotheken und Modelle herunterladen
+        run: |
+          set -e
+          mkdir -p vendor/ort vendor/tf vendor/models/paddle vendor/models/rampart/onnx vendor/lib
+          cd /tmp
+          npm pack onnxruntime-web@1.23.2 >/dev/null && tar xzf onnxruntime-web-1.23.2.tgz && ls package/dist | head -80
+          cp package/dist/ort.min.js package/dist/ort-wasm-simd-threaded.wasm package/dist/ort-wasm-simd-threaded.mjs $GITHUB_WORKSPACE/vendor/ort/
+          cp package/dist/ort-wasm-simd-threaded.jsep.wasm package/dist/ort-wasm-simd-threaded.jsep.mjs $GITHUB_WORKSPACE/vendor/ort/ 2>/dev/null || true
+          rm -rf package
+          npm pack @huggingface/transformers@4.2.0 >/dev/null && tar xzf huggingface-transformers-4.2.0.tgz && ls -la package/dist | head -80
+          cd package/dist && for f in *; do case "$f" in *.map) ;; *) cp -r "$f" $GITHUB_WORKSPACE/vendor/tf/ ;; esac; done; cd /tmp; rm -rf package
+          H=https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/models/paddle/det.onnx $H/detection/PP-OCRv6_tiny_det.onnx
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/models/paddle/rec.onnx $H/recognition/PP-OCRv6_tiny_rec.onnx
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/models/paddle/dict.txt $H/recognition/ppocrv6_tiny_dict.txt
+          R=https://huggingface.co/nationaldesignstudio/rampart/resolve/main
+          for f in config.json tokenizer.json tokenizer_config.json special_tokens_map.json onnx/model_q4.onnx; do curl -fsSL -o $GITHUB_WORKSPACE/vendor/models/rampart/$f $R/$f || echo "fehlt $f"; done
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/pdf-lib.min.js https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/jszip.min.js https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/pdf.min.mjs https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.min.mjs
+          curl -fsSL -o $GITHUB_WORKSPACE/vendor/lib/pdf.worker.min.mjs https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/pdf.worker.min.mjs
+          cd $GITHUB_WORKSPACE && find vendor -type f -exec ls -la {} \; | awk '{print $5, $9}' > vendor/LISTE.txt && sha256sum $(find vendor -type f ! -name LISTE.txt ! -name SHA256.txt) > vendor/SHA256.txt && cat vendor/LISTE.txt
+      - name: Speichern
+        run: |
+          git config user.name "Rais-00"
+          git config user.email "Rais-00@users.noreply.github.com"
+          git add vendor
+          git commit -m "Bibliotheken und KI-Modelle lokal gespeichert (vendor)" || echo nichts
+          git push
