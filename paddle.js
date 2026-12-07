@@ -1,10 +1,8 @@
 /* DatenSchutzSchild – Leseprogramm (PaddleOCR PP-OCRv6 tiny, läuft komplett auf dem Handy) */
 (function(){
-const ORT_VER='1.23.2';
-const ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VER+'/dist/';
-const HF='https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/';
+const ORT='vendor/ort/';
 const MODELS={
-  v6tiny:{det:HF+'detection/PP-OCRv6_tiny_det.onnx',rec:HF+'recognition/PP-OCRv6_tiny_rec.onnx',dict:HF+'recognition/ppocrv6_tiny_dict.txt'}
+  v6tiny:{det:'vendor/models/paddle/det.onnx',rec:'vendor/models/paddle/rec.onnx',dict:'vendor/models/paddle/dict.txt'}
 };
 let MODEL='v6tiny';
 let loading=null;let loadedFor=null;
@@ -15,10 +13,10 @@ async function cachedBuf(url){
 }
 async function init(){
   if(!window.ort)await loadScript(ORT+'ort.min.js');
-  ort.env.wasm.wasmPaths=ORT;
+  ort.env.wasm.wasmPaths=new URL(ORT,location.href).href;
   ort.env.wasm.numThreads=Math.min(4,navigator.hardwareConcurrency||2);
   if(!self.crossOriginIsolated)ort.env.wasm.numThreads=1;
-  const m=MODELS[MODEL];try{const c=await caches.open('dss-models');const keep=new Set([m.det,m.rec,m.dict]);for(const r of await c.keys())if(!keep.has(r.url))await c.delete(r)}catch(e){}
+  const m=MODELS[MODEL];try{const c=await caches.open('dss-models');for(const r of await c.keys())if(r.url.indexOf('/vendor/')<0)await c.delete(r)}catch(e){}
 const [d,r,t]=await Promise.all([cachedBuf(m.det),cachedBuf(m.rec),cachedBuf(m.dict)]);
   const opt={executionProviders:['wasm'],graphOptimizationLevel:'all'};
   const det=await ort.InferenceSession.create(new Uint8Array(d),opt);
