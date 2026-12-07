@@ -103,6 +103,19 @@ html,body{touch-action:pan-x pan-y}
 .strip button.ok img{opacity:.75}
 #okBtn.done{background:#16a34a}
 #review .bar{position:static;background:none}
+.fsGo{position:absolute;right:10px;top:10px;z-index:3;border:0;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:800;font-size:15px;background:rgba(15,23,42,.82);color:#fff}
+.fsTop,.fsBot{display:none}
+html.fsOn,html.fsOn body{overflow:hidden;height:100%;overscroll-behavior:none}
+.stage.fs{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:80;border:0;border-radius:0;background:#4b5563}
+.stage.fs .fsGo{display:none}
+.stage.fs .fsTop,.stage.fs .fsBot{display:flex;position:absolute;left:0;right:0;z-index:3;gap:8px;align-items:center;padding:8px 10px;background:rgba(15,23,42,.86);color:#fff}
+.stage.fs .fsTop{top:0;padding-top:calc(8px + env(safe-area-inset-top))}
+.stage.fs .fsBot{bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom));justify-content:space-between}
+.fsTop>button,.fsBot>button{border:0;border-radius:12px;min-height:46px;min-width:46px;padding:0 12px;font-weight:800;font-size:17px;background:#334155;color:#fff}
+.fsBot #fsOk{flex:1;background:#1d4ed8}.fsBot #fsOk.done{background:#16a34a}
+.fsBot button:disabled{opacity:.35}
+#fsInfo{flex:1;font-size:13px;font-weight:700;line-height:1.25;text-align:center}
+.fsTop .seg{background:#334155;border:0}.fsTop .seg button{color:#cbd5e1}.fsTop .seg button.on{background:#1d4ed8;color:#fff}
 .modes{display:grid;gap:8px}
 .modes button{text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;display:flex;flex-direction:column;gap:2px}
 .modes button b{font-size:16px}.modes button span{font-size:13px;color:var(--mut)}
@@ -183,7 +196,7 @@ html,body{touch-action:pan-x pan-y}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben nur auf diesem Handy gespeichert, bis du „Neuer Scan“ tippst. Spätestens beim nächsten Öffnen nach 24 Stunden werden sie gelöscht.</p>
-<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 19</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 20</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -209,7 +222,11 @@ html,body{touch-action:pan-x pan-y}
   <div class="strip" id="strip"></div>
   <div class="banner" id="bgInfo" hidden></div>
   <div class="okbar"><span class="pill2" id="okInfo"></span></div>
-  <div class="stage" id="stage"><canvas id="cv" aria-label="Seite"></canvas></div>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="Seite"></canvas>
+    <button class="fsGo" id="fsGo" aria-label="Groß ansehen">⛶ Groß</button>
+    <div class="fsTop" id="fsTop"><button id="fsClose">✕ Fertig</button><span id="fsInfo"></span><div class="seg"><button id="fsTap" class="on">Wort</button><button id="fsDraw">Kasten</button></div></div>
+    <div class="fsBot" id="fsBot"><button id="fsPrev" aria-label="Vorige Seite">‹</button><button id="fsOut" aria-label="Verkleinern">−</button><button id="fsIn" aria-label="Vergrößern">+</button><button id="fsOk">✓ Geprüft</button><button id="fsNext" aria-label="Nächste Seite">›</button></div>
+  </div>
   <div class="legend"><span><em style="background:var(--mark);box-shadow:0 0 0 1px #ca8a04"></em>wird geschwärzt</span><span><em style="outline:1.5px dashed #1d4ed8"></em>erkannt, aber aus</span><span><em style="background:#000c"></em>dein Kasten</span><span><em style="background:#000c;box-shadow:0 0 0 2px #dc2626"></em>vom Prüfer nachgeschwärzt</span><span><em style="outline:1.5px dashed #16a34a"></em>Absender – bleibt sichtbar</span></div>
   <p class="note" id="rHint">Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben.</p>
   <button class="btn main" id="okBtn" style="margin-bottom:8px">✓ Seite ist geprüft – weiter</button>
@@ -300,6 +317,7 @@ const FIRST=new Set(('max moritz paul paula leon lukas lucas luca luka finn feli
 'maria marie anna ursula monika petra elisabeth sabine renate helga karin brigitte ingrid erika andrea gisela claudia susanne gabriele christa christine birgit barbara martina stefanie stephanie nicole sandra anja katrin kathrin catrin julia daniela tanja melanie silke heike jutta doris ilse gertrud hildegard margarete margret ruth edith elke angelika marion kerstin manuela simone bettina cornelia anke antje sonja carmen jessica jennifer sarah sara laura lisa lena lea leonie hannah hanna emma mia sophia sofia sophie emilia lina johanna clara klara charlotte ella luisa louisa amelie nele greta frieda ida mila elena alina vanessa jana janina christina kristina katharina franziska theresa teresa melissa michelle nadine natalie nathalie svenja carina karina corinna verena miriam ramona yvonne diana bianca denise jasmin yasmin selina celina larissa annika merle wiebke inga regina rita irene waltraud hannelore lieselotte elfriede dagmar gudrun heidi uta ute beate britta gabi conny steffi nina eva vera marina olga natalia natascha tatjana svetlana swetlana irina galina ludmila agnieszka katarzyna malgorzata małgorzata joanna magdalena ewa aleksandra alexandra viktoria victoria valentina angela anita astrid bärbel carola christiane dorothea dorothee elisa elsa emily emilie erna esther gerda gertrude hedwig helene henriette inge isabel isabell isabella jacqueline jenny josephine judith karla katja kim lara lilly lilli luise lydia madeleine mareike marlene martha mathilda maya melina nadja nora olivia pia rebecca rebekka romy ronja rosa sabrina sandy saskia silvia sylvia stella susan tamara tina ulrike ulla valerie veronika vivien wilma zoe '+
 'mehmet mustafa ahmet ahmed ali hasan hassan hüseyin hussein ibrahim ismail murat mohammed mohamed muhammad mohammad mahmoud mahmut omar ömer osman yusuf youssef yousef emre burak kemal cem can deniz serkan fatih tarik tarek karim khaled khalid hamza bilal abdullah abdul samir sami nabil rami ayse ayşe fatma emine hatice zeynep elif merve esra büşra busra aylin leyla leila fatima aisha aysel yasemin sevgi melek derya hülya özlem sibel amira mariam maryam noor nour rania dilara ebru seda tülay songül gülsen gülay serpil yildiz yıldız sultan hakan erkan volkan orhan ercan engin tolga onur oguz oğuz baris barış ugur uğur yasin yavuz selim recep cihan sinan halil ilker '+
 'piotr krzysztof tomasz pawel paweł marcin michal michał grzegorz jakub wojciech sergej sergei sergey dmitri dmitrij andrej andrei alexej alexei wladimir vladimir igor oleg viktor ivan iwan jurij juri pavel pawel artur artem maxim maksim denis roman ruslan giuseppe giovanni antonio francesco salvatore alessandro stefano dimitrios georgios nikolaos konstantinos ioannis ivana ana milica dragan zoran goran nenad jovana marko stefan dejan').split(' '));
+const LONE_NO=new Set(['jan','max','mark','roman','august','ernst','sultan','frank','can','will','engel','nur','kurt','hans','karl','carl','horst','wolf','rosa','vera','ina','alma','eva','deniz','yildiz','yıldız','melek','sevgi','derya','ana','ivan','cem','emre','sami','rami','ali','ben','tim','tom','marc','olaf','ralf']);
 const NAME_STOP=new Set(['herr','herrn','frau','dr','prof','familie','fam','eheleute','sehr','geehrte','geehrter','hallo','liebe','lieber','guten','tag','gmbh','am','an','auf','im','in','zum','zur','der','die','das','und','von','mit','ihre','ihr','team','abteilung','kundenservice','service','deutschland','postfach','telefon','datum','seite','betreff','rechnung','mahnung','bescheid','vertrag','konto','iban','bic']);
 const GRUSS_RE=/(mit\s+freundlichen|freundliche|viele|beste|herzliche|liebe|schöne)\s+grü(ß|ss)e?n?|hochachtungsvoll|mfg|^\s*lg\s*$/i;
 function collect(row,pos,start,mode){
@@ -391,7 +409,9 @@ function detect(p){
     row.forEach((w,i)=>{const n=normW(w.t);if(!FIRST.has(n)||!/^\p{Lu}/u.test(w.t))return;const nx=row[i+1],pr=row[i-1];let hit=false;
       if(nx&&isSur(nx.t)){add(w,'namen');add(nx,'namen');hit=true;const n2=row[i+2];if(n2&&isSur(n2.t)&&FIRST.has(normW(nx.t)))add(n2,'namen')}
       if(pr&&/,$/.test(pr.t)&&isSur(pr.t)){add(w,'namen');add(pr,'namen');hit=true}
-      if(!hit&&pr&&/^(hallo|hi|moin|servus|dear|liebe|lieber|tag)[,]?$/i.test(pr.t))add(w,'namen')});
+      if(!hit&&pr&&/^(hallo|hi|moin|servus|dear|liebe|lieber|tag)[,]?$/i.test(pr.t)){add(w,'namen');hit=true}
+      // einzelner Vorname im Text ("Bring Maria mit", "Ihre Ehefrau Anna")
+      if(!hit&&!LONE_NO.has(n)&&!(pr&&/^(st\.?|sankt|hl\.?|herrn?|frau|dr\.?|prof\.?)$/i.test(pr.t))&&!(nx&&/^(-|stra(ß|ss)e|str\.?|weg|platz|allee|ring|gasse|haus|hospital|klinik|krankenhaus|stift|schule|kirche|apotheke|gmbh)$/i.test(nx.t)))add(w,'namen')});
     // Unterschrift nach Grußformel
     if(GRUSS_RE.test(s)){for(let k=ri+1;k<=Math.min(rows.length-1,ri+3);k++){const r=rows[k];const txt=r.map(w=>w.t).join(' ');if(r.length>5||/\d/.test(txt)||INST.test(txt))break;const caps=r.filter(w=>isSur(w.t)||/^(Dr\.?|Prof\.?|von|van|de)$/.test(w.t));if(!caps.length||/^(ihre?|das|der|die|team)$/i.test(r[0].t))continue;caps.forEach(w=>add(w,'namen'));break}}
   });
@@ -400,8 +420,11 @@ function detect(p){
   p.streets=blk?blk.streets:[];p.recip=blk?blk.names.map(w=>normW(w.t)).filter(n=>n.length>=3):[];p.blk=blk?{score:blk.score,lines:blk.lines.length,y0:Math.min(...blk.lines.flat().map(w=>w.y0)),y1:Math.max(...blk.lines.flat().map(w=>w.y1))}:null;
   p.auto=S.adressfeld&&blk&&!p.noAuto?blk.box:null;
   if(S.streng&&p.ramp&&!S.einfach)p.ramp.forEach((i,k)=>{const w=p.words[i];if(!w)return;const l=(p.rampL||[])[k]||'';add(w,/NAME/.test(l)&&!/STREET/.test(l)?'namen':/STREET|BUILDING|SECONDARY/.test(l)?'adresse':'nummern')});
-  if(p.ner&&S.detektiv!==false&&!S.einfach)p.ner.forEach(i=>{const w=p.words[i];if(w&&!/\d/.test(w.t)&&!NOTNAME.has(fold(w.t)))add(w,'namen')});
+  if(p.ner&&S.detektiv!==false&&!S.einfach){const ret=new Set();(p.rowsW||[]).forEach(r=>{const t=r.map(w=>w.t).join(' ');if(/[·|•]/.test(t)&&/\b\d{5}\b/.test(t)&&!r.some(w=>w.cats.includes('adresse')&&w.cats.includes('namen')))r.forEach(w=>ret.add(w))});
+    p.ner.forEach(i=>{const w=p.words[i];if(w&&!ret.has(w)&&!/\d/.test(w.t)&&!NOTNAME.has(fold(w.t))&&!/^(platz|stra(ß|ss)e|str\.?|weg|allee|gasse|ring|damm|ufer)[,.]?$/i.test(w.t))add(w,'namen')})}
   wholeGroups(p);freeDates(p);
+  // Lage in der Wohnung: "2. OG links"
+  rows.forEach(r=>r.forEach((w,i)=>{const pr=r[i-1];if(pr&&pr.cats.length&&/^(links|rechts|mitte|li\.?|re\.?|vorne?|hinten)[,.]?$/i.test(w.t)&&/^(OG|EG|DG|UG|KG|HP|Etage|Stock|Geschoss|Obergeschoss|Erdgeschoss|Dachgeschoss)[,.]?$/i.test(pr.t))pr.cats.forEach(c=>add(w,c))}));
   // Reserve: Zeilen direkt über PLZ und Ort (Name, Straße), nur wenn kein Block erkannt
   const H=p.h||1;
   if(!blk)plzRows.forEach(pr=>{
@@ -499,7 +522,7 @@ function addrBlock(p){
     else if(near(top.ls[top.ls.length-1],ls[0])&&ls.length+top.ls.length<=8)top.ls=top.ls.concat(ls)}
   top.pi=-1;top.si=-1;top.ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!SEP_RE.test(l.txt))top.pi=i;if(top.si<0&&isStreetLine(l.ws))top.si=i});
   // Absenderzeile (klein, mit · oder Firma) oben im Lauf: gehört zum Absender
-  {let k=0;const rh0=top.ls.map(l=>l.h).sort((a,b)=>a-b)[top.ls.length>>1];while(k<top.ls.length-2&&!ANR_RE.test(top.ls[k].txt)&&(SEP_RE.test(top.ls[k].txt)||top.ls[k].h<rh0*0.8||(INST.test(top.ls[k].txt)&&/\d{5}/.test(top.ls[k].txt))))k++;
+  {let k=0;const rh0=top.ls.map(l=>l.h).sort((a,b)=>a-b)[top.ls.length>>1];while(k<top.ls.length-2&&!ANR_RE.test(top.ls[k].txt)&&(SEP_RE.test(top.ls[k].txt)||top.ls[k].h<rh0*0.8||(INST.test(top.ls[k].txt)&&/\d{5}/.test(top.ls[k].txt))||(/\d{5}/.test(top.ls[k].txt)&&top.ls.slice(k+1).some(l=>PLZL_RE.test(l.txt)))))k++;
    if(k&&S.absender){top.ls=top.ls.slice(k);top.pi=-1;top.si=-1;top.ls.forEach((l,i)=>{if(PLZL_RE.test(l.txt)&&!SEP_RE.test(l.txt))top.pi=i;if(top.si<0&&isStreetLine(l.ws))top.si=i})}}
   const ls=top.ls,rh=ls.map(l=>l.h).sort((a,b)=>a-b)[ls.length>>1];
   const stop=Math.min(top.si>=0?top.si:99,top.pi>=0?top.pi:99,ls.length);
@@ -626,7 +649,7 @@ let pageSeq=0;
 const newPage=(d,src)=>({key:String(Date.now()).padStart(15,'0')+'-'+String(++pageSeq).padStart(4,'0'),doc:d,src,status:'neu',words:[],rowsW:[],manual:[]});
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,4000)}
 function room(n){const left=MAXPAGES-allPages().length;if(n>left){toast('Maximal '+MAXPAGES+' Seiten auf einmal – der Rest wurde weggelassen.');return Math.max(0,left)}return n}
-function show(id){['home','review','result'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)}
+function show(id){try{if(id!=='review'&&fsOn)setFs(false)}catch(e){}['home','review','result'].forEach(x=>$('#'+x).hidden=x!==id);scrollTo(0,0)}
 
 // ---------- Speicher & Zoom ----------
 const DB=(()=>{let op;const open=()=>op||(op=new Promise((res,rej)=>{const q=indexedDB.open('dss',1);q.onupgradeneeded=()=>q.result.createObjectStore('pages',{keyPath:'key'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
@@ -843,7 +866,7 @@ async function processNew0(){
 }
 
 // ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
-const VERSION='19';
+const VERSION='20';
 let nerP=null,nerInfo='';
 let kiInfo='';
 function getKI(){if(!window.DSSKI)return Promise.reject(new Error('fehlt'));kiInfo=kiInfo||'lädt';return DSSKI.init().then(x=>{kiInfo='bereit';return x}).catch(e=>{kiInfo='nicht verfügbar';throw e})}
@@ -902,10 +925,10 @@ function stripTo(){const st=$('#strip');st.querySelectorAll('button').forEach((b
 function okUI(){const ps=pages(),p=ps[cur];if(!p)return;const n=ps.filter(q=>q.ok).length;
   $('#okInfo').textContent=n+' von '+ps.length+' Seiten geprüft';$('#okInfo').className='pill2'+(n===ps.length?' ok':'');
   $('#okBtn').textContent=p.ok?'✓ Geprüft (antippen = zurücknehmen)':(cur<ps.length-1?'✓ Seite ist geprüft – weiter':'✓ Seite ist geprüft');
-  $('#okBtn').classList.toggle('done',!!p.ok);$('#rTitle').textContent='Seite '+(cur+1)+' von '+ps.length+(p.ok?' · ✓ geprüft':'')}
+  $('#okBtn').classList.toggle('done',!!p.ok);$('#rTitle').textContent='Seite '+(cur+1)+' von '+ps.length+(p.ok?' · ✓ geprüft':'');fsUI()}
 const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
 
-function updCount(){const p=pages()[cur];if(!$('#review').hidden)try{softBanner(p)}catch(e){}const n=p.status==='fertig'?rectsOf(p).length:0;$('#rCount').textContent=n+' Stellen hier · '+total()+' gesamt';const b=$('#strip .cur span');if(b)b.textContent=p.status==='fehler'?'!':n;saveSoon(p)}
+function updCount(){const p=pages()[cur];if(!$('#review').hidden)try{softBanner(p)}catch(e){}const n=p.status==='fertig'?rectsOf(p).length:0;$('#rCount').textContent=n+' Stellen hier · '+total()+' gesamt';try{fsUI()}catch(e){}const b=$('#strip .cur span');if(b)b.textContent=p.status==='fehler'?'!':n;saveSoon(p)}
 // ---------- Ansicht (Canvas: Zoomen ohne Absturz) ----------
 const cv=$('#cv'),cx=cv.getContext('2d');let V={s:1,ox:0,oy:0},IMG=null,IMGkey=null,dr=null,gs=null;const ptrs=new Map();
 const fitW=()=>{const p=pages()[cur];return p&&p.w?cv.clientWidth/p.w:1};
@@ -950,7 +973,24 @@ function ptrUp(e){ptrs.delete(e.pointerId);if(!gs)return;const p=pages()[cur];
     dr=null;gs=null;draw();return}
   if(!gs.moved&&e.type==='pointerup'&&gs.q)tapAt(p,gs.q.x,gs.q.y);gs=null}
 cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);
-window.__dbgView=()=>({V:{...V},fit:fitW(),ptrs:ptrs.size,gs:gs&&{pinch:gs.pinch,moved:gs.moved},dr:!!dr,mode});
+// ---------- Vollbild-Prüfansicht (nichts kann wegspringen) ----------
+let fsOn=false,fsY=0;const stage=$('#stage');
+function setFs(on){on=!!on;if(on===fsOn)return;fsOn=on;if(on)fsY=scrollY;stage.classList.toggle('fs',on);document.documentElement.classList.toggle('fsOn',on);
+  ptrs.clear();gs=null;dr=null;if(!on)requestAnimationFrame(()=>scrollTo(0,fsY));
+  requestAnimationFrame(()=>{V.s=fitW();V.ox=0;V.oy=0;draw();fsUI()})}
+function fsUI(){if(!fsOn)return;const ps=pages(),p=ps[cur];if(!p)return;const n=p.status==='fertig'?rectsOf(p).length:0,sn=p.status==='fertig'?susOf(p).length:0,k=ps.filter(q=>q.ok).length;
+  $('#fsInfo').textContent='Seite '+(cur+1)+'/'+ps.length+' · '+n+' Stellen'+(sn?' · '+sn+' rot prüfen':'')+'\n'+k+' von '+ps.length+' geprüft';$('#fsInfo').style.whiteSpace='pre-line';
+  $('#fsOk').textContent=p.ok?'✓ Ist geprüft':'✓ Geprüft';$('#fsOk').classList.toggle('done',!!p.ok);
+  $('#fsTap').classList.toggle('on',mode==='tap');$('#fsDraw').classList.toggle('on',mode==='draw');$('#fsPrev').disabled=cur===0;$('#fsNext').disabled=cur===ps.length-1}
+$('#fsGo').onclick=()=>setFs(true);$('#fsClose').onclick=()=>setFs(false);
+$('#fsTap').onclick=()=>{setMode('tap');fsUI()};$('#fsDraw').onclick=()=>{setMode('draw');fsUI()};
+$('#fsIn').onclick=()=>zoomAt(1.6,cv.clientWidth/2,cv.clientHeight/2);$('#fsOut').onclick=()=>zoomAt(1/1.6,cv.clientWidth/2,cv.clientHeight/2);
+$('#fsOk').onclick=()=>$('#okBtn').click();$('#fsPrev').onclick=()=>$('#prev').click();$('#fsNext').onclick=()=>$('#next').click();
+// iPhone: Safari schiebt sonst mit zwei Fingern trotzdem die Seite (WebKit-Fehler) -> Bewegung auf dem Bild immer selbst behandeln
+cv.addEventListener('touchmove',e=>{e.preventDefault()},{passive:false});
+stage.addEventListener('touchmove',e=>{if(fsOn)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&!$('#review').hidden)e.preventDefault()},{passive:false});
+window.__dbgView=()=>({cur,fs:fsOn,off:(()=>{const p=pages()[cur];return p&&p.words?p.words.filter(w=>!isOn(w)&&w.t.length>4).slice(5,6).map(w=>[w.x0,w.y0,w.x1,w.y1]):[]})(),V:{...V},fit:fitW(),ptrs:ptrs.size,gs:gs&&{pinch:gs.pinch,moved:gs.moved},dr:!!dr,mode});
 cv.addEventListener('lostpointercapture',e=>{ptrs.delete(e.pointerId)});
 const allUp=e=>{if(!e.touches||e.touches.length===0){ptrs.clear();if(gs&&gs.pinch)gs=null}};
 cv.addEventListener('touchend',allUp);cv.addEventListener('touchcancel',allUp);
@@ -971,7 +1011,7 @@ $('#zIn').onclick=()=>zoomAt(1.6,cv.clientWidth/2,cv.clientHeight/2);$('#zOut').
 $('#pv').onclick=()=>{pv=!pv;$('#pv').classList.toggle('on',pv);draw()};
 $('#okBtn').onclick=()=>{const ps=pages(),p=ps[cur];if(!p)return;if(p.ok){p.ok=false;save(p);renderStrip();renderPage();return}p.ok=true;save(p);renderStrip();
   const nx=ps.findIndex((q,i)=>i>cur&&!q.ok);const any=ps.findIndex(q=>!q.ok);
-  if(nx>-1)cur=nx;else if(any>-1)cur=any;else{renderPage();toast('Alle Seiten geprüft ✓ – jetzt „Passt – PDF erstellen“');return}renderPage();try{$('#review').scrollIntoView({block:'start'})}catch(e){}};
+  if(nx>-1)cur=nx;else if(any>-1)cur=any;else{renderPage();if(fsOn)setFs(false);toast('Alle Seiten geprüft ✓ – jetzt „Passt – PDF erstellen“');return}renderPage();if(!fsOn)try{$('#review').scrollIntoView({block:'start'})}catch(e){}};
 $('#prev').onclick=()=>{if(cur>0){cur--;renderPage()}};$('#next').onclick=()=>{if(cur<pages().length-1){cur++;renderPage()}};
 $('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){cur=+b.dataset.i;renderPage()}});
 $('#more').onclick=()=>{show('home');pendingNote()};
@@ -1061,7 +1101,7 @@ $('#rep').onclick=async()=>{const p=pages()[cur];if(!p||p.status!=='fertig')retu
   try{await navigator.clipboard.writeText(txt);toast('Kopiert! Jetzt im Claude-Chat einfügen und dazuschreiben, was falsch ist.')}catch(e){const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;inset:10% 5%;z-index:60;font-size:12px';document.body.appendChild(t);t.select();toast('Text markiert – auf „Kopieren“ tippen, dann im Chat einfügen.');t.onblur=()=>t.remove()}};
 }
 
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
