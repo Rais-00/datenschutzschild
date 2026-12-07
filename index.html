@@ -183,7 +183,7 @@ html,body{touch-action:pan-x pan-y}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben nur auf diesem Handy gespeichert, bis du „Neuer Scan“ tippst. Spätestens beim nächsten Öffnen nach 24 Stunden werden sie gelöscht.</p>
-<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 18</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 19</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -843,7 +843,7 @@ async function processNew0(){
 }
 
 // ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
-const VERSION='18';
+const VERSION='19';
 let nerP=null,nerInfo='';
 let kiInfo='';
 function getKI(){if(!window.DSSKI)return Promise.reject(new Error('fehlt'));kiInfo=kiInfo||'lädt';return DSSKI.init().then(x=>{kiInfo='bereit';return x}).catch(e=>{kiInfo='nicht verfügbar';throw e})}
@@ -929,19 +929,21 @@ const inBox=(m,x,y)=>x>=m.x0&&x<=m.x1&&y>=m.y0&&y<=m.y1;
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(e.isPrimary||e.pointerType==='mouse'){ptrs.clear();gs=null;dr=null}   // neuer Griff: alte (verlorene) Finger vergessen
   try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(ptrs.size>=2){dr=null;const [a,b]=[...ptrs.values()].slice(-2);const r=cv.getBoundingClientRect();gs={pinch:true,d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:V.s,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,ox:V.ox,oy:V.oy};draw();return}
+  if(ptrs.size>=2){dr=null;const [a,b]=[...ptrs.values()].slice(-2);const r=cv.getBoundingClientRect();gs={pinch:true,d:Math.max(70,Math.hypot(a.x-b.x,a.y-b.y)),s:V.s,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,ox:V.ox,oy:V.oy};draw();return}
   const q=toImg(e);gs={pinch:false,sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,moved:false,q,t:Date.now()};
   const p=pages()[cur];if(mode==='draw'&&p&&p.status==='fertig')dr={x:q.x,y:q.y}});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gs)return;
-  if(gs.pinch){if(ptrs.size<2)return;const [a,b]=[...ptrs.values()].slice(-2);const r=cv.getBoundingClientRect();const s0=fitW();const ns=Math.max(s0,Math.min(s0*6,gs.s*Math.hypot(a.x-b.x,a.y-b.y)/gs.d));const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;const ix=gs.ox+gs.mx/gs.s,iy=gs.oy+gs.my/gs.s;V.s=ns;V.ox=ix-mx/ns;V.oy=iy-my/ns;draw();return}
+  if(gs.pinch){if(ptrs.size<2)return;const [a,b]=[...ptrs.values()].slice(-2);const r=cv.getBoundingClientRect();const s0=fitW();const ns=Math.max(s0,Math.min(s0*6,gs.s*Math.max(70,Math.hypot(a.x-b.x,a.y-b.y))/gs.d));const mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;const ix=gs.ox+gs.mx/gs.s,iy=gs.oy+gs.my/gs.s;V.s=ns;V.ox=ix-mx/ns;V.oy=iy-my/ns;draw();return}
+  if(gs.after)return;   // nach dem Zoomen: übrig gebliebener Finger macht nichts
   const dx=e.clientX-gs.sx,dy=e.clientY-gs.sy;if(Math.hypot(dx,dy)>10)gs.moved=true;
   if(dr){const q=toImg(e);dr.x1=q.x;dr.y1=q.y;draw();return}
   if(gs.moved){const ddx=e.clientX-gs.lx,ddy=e.clientY-gs.ly;gs.lx=e.clientX;gs.ly=e.clientY;
     const wantX=V.ox-ddx/V.s,wantY=V.oy-ddy/V.s;V.ox=wantX;V.oy=wantY;clampV();
-    const rest=(wantY-V.oy)*V.s;if(Math.abs(rest)>0.5)window.scrollBy(0,rest);   // Bild ist am Rand -> ganze Seite weiter scrollen
+    const rest=(wantY-V.oy)*V.s;if(V.s<=fitW()*1.02&&Math.abs(rest)>0.5)window.scrollBy(0,rest);   // nur ungezoomt: ganze Seite scrollen
     draw()}});
 function ptrUp(e){ptrs.delete(e.pointerId);if(!gs)return;const p=pages()[cur];
-  if(gs.pinch){if(!ptrs.size)gs=null;else if(ptrs.size===1){const [a]=[...ptrs.values()];gs={pinch:false,sx:a.x,sy:a.y,lx:a.x,ly:a.y,moved:true,q:null,t:Date.now()}}return}
+  if(gs.pinch){const f=fitW();if(V.s<f*1.1){V.s=f;draw()}gs=ptrs.size?{after:true}:null;return}
+  if(gs.after){if(!ptrs.size)gs=null;return}
   if(dr){const big=dr.x1!==undefined&&Math.abs(dr.x1-dr.x)>p.w*0.008&&Math.abs(dr.y1-dr.y)>p.h*0.004;
     if(big){p.manual.push({x0:Math.max(0,Math.min(dr.x,dr.x1)),y0:Math.max(0,Math.min(dr.y,dr.y1)),x1:Math.min(p.w,Math.max(dr.x,dr.x1)),y1:Math.min(p.h,Math.max(dr.y,dr.y1))});updCount()}
     else if(e.type==='pointerup')tapAt(p,dr.x,dr.y);
@@ -963,7 +965,7 @@ function tapAt(p,x,y){if(!p||p.status!=='fertig')return;
   toast('Hier wurde kein Wort erkannt. Tipp oben auf „Kasten ziehen“ und zieh einen Kasten darüber.')}
 addEventListener('resize',()=>{if(!$('#review').hidden)draw()});
 function setMode(m){mode=m;$('#mTap').classList.toggle('on',m==='tap');$('#mDraw').classList.toggle('on',m==='draw');$('#rHint').textContent=m==='tap'?HINT_TAP:'Mit einem Finger einen Kasten ziehen. Zwei Finger: vergrößern und verschieben. Antippen eines schwarzen Kastens löscht ihn.';draw()}
-const HINT_TAP='Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben (am Rand scrollt die ganze Seite).';
+const HINT_TAP='Tipp auf ein Wort zum Schwärzen oder Freigeben. Zwei Finger: vergrößern. Ein Finger: verschieben. Ganz klein: ein Finger scrollt die Seite.';
 $('#mTap').onclick=()=>setMode('tap');$('#mDraw').onclick=()=>setMode('draw');
 $('#zIn').onclick=()=>zoomAt(1.6,cv.clientWidth/2,cv.clientHeight/2);$('#zOut').onclick=()=>zoomAt(1/1.6,cv.clientWidth/2,cv.clientHeight/2);
 $('#pv').onclick=()=>{pv=!pv;$('#pv').classList.toggle('on',pv);draw()};
