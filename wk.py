@@ -65,6 +65,8 @@ with sync_playwright() as pw:
         ok('Safari: PDF einlesen', True, pg.text_content('#rTitle'))
     step('PDF einlesen', pdf_rein)
     def neu():
+        n_db = pg.evaluate("()=>new Promise(r=>{const q=indexedDB.open('dss',1);q.onsuccess=()=>{const t=q.result.transaction('pages').objectStore('pages').count();t.onsuccess=()=>r(t.result);t.onerror=()=>r(-1)};q.onerror=()=>r(-2)})")
+        ok('Safari: Seiten gespeichert', n_db >= 5, n_db)
         pg.reload(); pg.wait_for_selector('#review:not([hidden])', timeout=60000)
         ok('Safari: nach Neuladen sind die Seiten noch da', pg.locator('#strip button').count() >= 5, pg.text_content('#okInfo'))
     step('Neuladen', neu)
