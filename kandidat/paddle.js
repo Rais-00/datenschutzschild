@@ -36,6 +36,7 @@ const [d,r,t]=await Promise.all([cachedBuf(m.det),cachedBuf(m.rec),cachedBuf(m.d
 function get(){if(loadedFor!==MODEL){loading=null;loadedFor=MODEL}return loading||(loading=init().catch(e=>{loading=null;throw e}))}
 
 /* gray: Uint8Array w*h ; liefert Wörter {t,x0,y0,x1,y1,c} in Bildkoordinaten */
+const tick=()=>new Promise(r=>setTimeout(r,0));   // kurz Luft holen, damit der Bildschirm weiterläuft
 async function recognize(gray,w,h,opts){
   opts=opts||{};const M=await get();
   const LIM=opts.limit||1920;
@@ -46,6 +47,7 @@ async function recognize(gray,w,h,opts){
   const inp=new Float32Array(3*dw*dh);const mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225];
   for(let y=0;y<dh;y++){const yy=Math.min(h-1,Math.floor((y+0.5)*sy));for(let x=0;x<dw;x++){const v=gray[yy*w+Math.min(w-1,Math.floor((x+0.5)*sx))]/255;const i=y*dw+x;
     inp[i]=(v-mean[0])/std[0];inp[dw*dh+i]=(v-mean[1])/std[1];inp[2*dw*dh+i]=(v-mean[2])/std[2]}}
+  await tick();
   const dout=await M.det.run({[M.det.inputNames[0]]:new ort.Tensor('float32',inp,[1,3,dh,dw])});
   const prob=dout[M.det.outputNames[0]].data;
   // Bereiche über Schwelle sammeln
@@ -58,6 +60,7 @@ async function recognize(gray,w,h,opts){
       if(y>0&&!lab[j-dw]&&prob[j-dw]>TH){lab[j-dw]=lab[i];st[top++]=j-dw}
       if(y<dh-1&&!lab[j+dw]&&prob[j+dw]>TH){lab[j+dw]=lab[i];st[top++]=j+dw}}
     boxes.push({x0,y0,x1:x1+1,y1:y1+1,n,sc:sp/n})}
+  await tick();
   const lines=[];
   for(const b of boxes){const bw=b.x1-b.x0,bh=b.y1-b.y0;if(bh<2||bw<2||b.sc<BOX)continue;
     const d=(bw*bh)*1.5/(2*(bw+bh));// wie PaddleOCR: Rand um 1,5 vergrößern
@@ -80,6 +83,7 @@ async function recognize(gray,w,h,opts){
     grp.forEach((it,b)=>{const {L,lw,lh,W}=it;const kx=lw/W,ky=lh/RH;const off=b*3*RH*WB;
       for(let y=0;y<RH;y++){const yy=Math.min(h-1,Math.floor(L.y0+(y+0.5)*ky));for(let x=0;x<W;x++){
         const v=gray[yy*w+Math.min(w-1,Math.floor(L.x0+(x+0.5)*kx))]/255*2-1;const k=y*WB+x;t[off+k]=v;t[off+RH*WB+k]=v;t[off+2*RH*WB+k]=v}}});
+    await tick();
     const ro=await M.rec.run({[M.rec.inputNames[0]]:new ort.Tensor('float32',t,[n,3,RH,WB])});
     const o=ro[M.rec.outputNames[0]];const T=o.dims[1],C=o.dims[2],a=o.data;
     grp.forEach((it,b)=>{const {L,lw,W}=it;const base=b*T*C;const Tu=Math.min(T,Math.ceil(T*W/WB));

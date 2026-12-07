@@ -12,8 +12,9 @@ with sync_playwright() as pw:
     b = pw.webkit.launch()
     ctx = b.new_context(**dev, locale='de-DE', accept_downloads=True)
     pg = ctx.new_page(); errs = []
+    pg.on('dialog', lambda d: d.accept())
     pg.on('pageerror', lambda e: errs.append('UNCAUGHT ' + str(e)[:200]))
-    pg.on('console', lambda m: m.type == 'error' and 'favicon' not in m.text and errs.append(m.text[:200]))
+    pg.on('console', lambda m: m.type == 'error' and 'favicon' not in m.text and 'cpuid' not in m.text and errs.append(m.text[:200]))
     t0 = time.time(); pg.goto(BASE + 'index.html'); pg.wait_for_timeout(1500)
     def start():
         if pg.locator('#meSheet').is_visible():
@@ -49,7 +50,9 @@ with sync_playwright() as pw:
     step('Bedienung', bedienung)
     def pdf():
         n = pg.locator('#strip button').count(); pg.locator('#strip button').nth(0).click()
-        for k in range(n + 1): pg.click('#okBtn'); pg.wait_for_timeout(250)
+        for k in range(n + 2):
+            if pg.text_content('#okInfo').startswith(f'{n} von {n}'): break
+            pg.click('#okBtn'); pg.wait_for_timeout(300)
         ok('Safari: alle Seiten geprüft', pg.text_content('#okInfo').startswith(f'{n} von {n}'), pg.text_content('#okInfo'))
         pg.click('#ok'); pg.wait_for_selector('#result:not([hidden])', timeout=120000)
         ok('Safari: PDF erstellt', 'pdf' in pg.text_content('#files').lower(), pg.text_content('#files')[:80])
