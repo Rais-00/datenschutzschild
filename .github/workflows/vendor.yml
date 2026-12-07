@@ -13,14 +13,12 @@ jobs:
       - name: Bibliotheken und Modelle herunterladen
         run: |
           set -e
-          mkdir -p vendor/ort vendor/tf vendor/models/paddle vendor/models/rampart/onnx vendor/lib
+          mkdir -p vendor/ort vendor/models/paddle vendor/models/rampart/onnx vendor/lib
           cd /tmp
           npm pack onnxruntime-web@1.23.2 >/dev/null && tar xzf onnxruntime-web-1.23.2.tgz && ls package/dist | head -80
           cp package/dist/ort.min.js package/dist/ort-wasm-simd-threaded.wasm package/dist/ort-wasm-simd-threaded.mjs $GITHUB_WORKSPACE/vendor/ort/
           cp package/dist/ort-wasm-simd-threaded.jsep.wasm package/dist/ort-wasm-simd-threaded.jsep.mjs $GITHUB_WORKSPACE/vendor/ort/ 2>/dev/null || true
           rm -rf package
-          npm pack @huggingface/transformers@4.2.0 >/dev/null && tar xzf huggingface-transformers-4.2.0.tgz && ls -la package/dist | head -80
-          cd package/dist && for f in *; do case "$f" in *.map) ;; *) cp -r "$f" $GITHUB_WORKSPACE/vendor/tf/ ;; esac; done; cd /tmp; rm -rf package
           H=https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main
           curl -fsSL -o $GITHUB_WORKSPACE/vendor/models/paddle/det.onnx $H/detection/PP-OCRv6_tiny_det.onnx
           curl -fsSL -o $GITHUB_WORKSPACE/vendor/models/paddle/rec.onnx $H/recognition/PP-OCRv6_tiny_rec.onnx
