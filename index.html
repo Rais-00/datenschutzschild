@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>DatenSchutzSchild</title>
@@ -196,7 +197,7 @@ html.fsOn,html.fsOn body{overflow:hidden;height:100%;overscroll-behavior:none}
     <div class="card" id="cats" style="margin-top:10px"></div>
   </details>
   <p class="foot">Deine Fotos und PDFs verlassen dieses Handy nicht. Die Automatik findet viel, aber nicht immer alles: Schau dir das Ergebnis kurz an. Angefangene Seiten bleiben nur auf diesem Handy gespeichert, bis du „Neuer Scan“ tippst. Spätestens beim nächsten Öffnen nach 24 Stunden werden sie gelöscht.</p>
-<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 20</p>
+<p class="note" id="ver" style="text-align:center;margin:18px 0 6px">Version 21</p>
 </main>
 
 <section class="cam" id="cam" hidden>
@@ -259,10 +260,11 @@ html.fsOn,html.fsOn body{overflow:hidden;height:100%;overscroll-behavior:none}
 <div class="busy" id="scanSheet" hidden><div class="card"><b id="snN">1 Seite aufgenommen</b><p class="note">Noch eine Seite fotografieren oder fertig machen. Tipp: Blatt flach auf einen dunklen Tisch legen, gutes Licht, das ganze Blatt mit etwas Rand ins Bild. Die App zieht die Seite dann selbst gerade.</p><div class="nav" style="flex-direction:column"><label class="btn ghost" for="inCam">+ Noch eine Seite</label><button class="btn main" id="snDone">Fertig – jetzt schwärzen</button><button class="mini del" id="snX">Abbrechen</button></div></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="vendor/lib/pdf-lib.min.js"></script>
-<script src="vendor/lib/jszip.min.js"></script>
-<script src="paddle.js"></script>
-<script src="ki.js"></script>
+<script>window.DSS_HASH={"vendor/models/paddle/det.onnx": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8", "vendor/models/paddle/rec.onnx": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6", "vendor/models/paddle/dict.txt": "2f3717bbd530b681b6db3be35cc485e8a41a932b9558b833986bf0894eb21f2d", "vendor/models/paddle-small/det.onnx": "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e", "vendor/models/paddle-small/rec.onnx": "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634", "vendor/models/paddle-small/dict.txt": "41557512862dfe31970cf22407742b629725461dd84c0d8771bde9c87c2202c8", "vendor/models/rampart/tokenizer.json": "98ade711428b42a1b5343c403a73344535e92de8e19359cdb567ef34da210259", "vendor/models/rampart/tokenizer_config.json": "0088a6f8bcdd4014184fb068b83ebb12896a9db2bb269a71f73de83fef24bceb", "vendor/models/rampart/special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a", "vendor/models/rampart/config.json": "003b84bbcd489f5e782fe5cad8f3249c3653ec880089abb1ccc398a0d895e3e6", "vendor/models/rampart/onnx/model_q4.onnx": "9f27d24949b0581701071ea5ef522d77ccd3f50c525cc91eac4d265b0fc2afe5"};window.DSS_SRI={"vendor/ort/ort.min.js": "sha384-Vr5vF5QDwa0pDK/CvufSL4tD1gkZ+6NIupAwr6vZuiZfqHsofXAstcHKf3NT8FRK", "vendor/ort/ort.webgpu.min.js": "sha384-tquUxULYlkBu2bBWZEve2XdKaw4VNDj/LFavcm7f1OIM5Ru/igGFCQ69/q8t4RNL"};</script>
+<script src="vendor/lib/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI"></script>
+<script src="vendor/lib/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG"></script>
+<script src="paddle.js" integrity="sha384-5+XaA2j77RCeTAdxifhaRIdEDF9t2z563W3OrZe6tlXBWgXO/kCs0iz9d+eSGfKY"></script>
+<script src="ki.js" integrity="sha384-Ks463g5VYNw5rcT69Iy98pWKj30VVgdmYrX+m/oirAUp1QHGwXtiQt57Lfz5QGxn"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -866,7 +868,7 @@ async function processNew0(){
 }
 
 // ---------- Namens-Detektiv (läuft nur auf dem Gerät) ----------
-const VERSION='20';
+const VERSION='21';
 let nerP=null,nerInfo='';
 let kiInfo='';
 function getKI(){if(!window.DSSKI)return Promise.reject(new Error('fehlt'));kiInfo=kiInfo||'lädt';return DSSKI.init().then(x=>{kiInfo='bereit';return x}).catch(e=>{kiInfo='nicht verfügbar';throw e})}
@@ -1073,7 +1075,7 @@ function startLeser(){if(!window.DSSPaddle){setPill('err','Leseprogramm fehlt �
   return DSSPaddle.get().then(()=>{leser2='bereit';setPill('ok','Bereit – du kannst jetzt den Flugmodus anmachen')}).catch(e=>{leser2='Fehler';setPill('err','Leseprogramm lädt nicht – Internet prüfen und Seite neu laden')})}
 setTimeout(()=>startLeser().finally(()=>{if(!S.einfach)setTimeout(()=>getKI().catch(()=>{}),800)}),200);
 
-setInterval(()=>{const v=$('#ver');if(v)v.textContent='Version '+VERSION+(leser2?' · Leser: '+leser2:'')+(S.einfach?'':kiInfo?' · KI: '+kiInfo:'')},1500);
+setInterval(()=>{const v=$('#ver');if(v)v.textContent='Version '+VERSION+(leser2?' · Leser: '+leser2+(leser2==='bereit'&&window.DSSPaddle&&DSSPaddle.backend&&DSSPaddle.backend()==='webgpu'?' (Grafikchip, schnell)':''):'')+(S.einfach?'':kiInfo?' · KI: '+kiInfo:'')},1500);
 // ---------- Meine Daten ----------
 {const F={vorname:'meV',nachname:'meN',strasse:'meS',plz:'meP',ort:'meO',geb:'meG',gebort:'meB',nummern:'meZ'};
  const showMe=()=>{const m=ME||{};const nm=[m.vorname,m.nachname].filter(Boolean).join(' ');$('#meName').textContent=nm||'Noch nicht eingetragen';

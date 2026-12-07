@@ -3,8 +3,13 @@
 (function(){
 const BASE='vendor/models/rampart/';
 let P=null;
-function loadOrt(){if(window.ort)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/ort/ort.min.js';s.onload=res;s.onerror=()=>rej(new Error('ort'));document.head.appendChild(s)})}
-async function buf(u){try{const c=await caches.open('dss-models');let r=await c.match(u);if(!r){const n=await fetch(u);if(!n.ok)throw new Error('HTTP '+n.status);await c.put(u,n.clone());r=n}return await r.arrayBuffer()}catch(e){const n=await fetch(u);if(!n.ok)throw new Error('HTTP '+n.status);return await n.arrayBuffer()}}
+function loadOrt(){if(window.ort)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');const I=window.DSS_SRI&&window.DSS_SRI['vendor/ort/ort.min.js'];if(I)s.integrity=I;s.src='vendor/ort/ort.min.js';s.onload=res;s.onerror=()=>rej(new Error('ort'));document.head.appendChild(s)})}
+async function verify(url,ab){const H=window.DSS_HASH&&window.DSS_HASH[url];if(!H)return true;const d=await crypto.subtle.digest('SHA-256',ab);return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===H}
+async function buf(u){let c=null;try{c=await caches.open('dss-models')}catch(e){}
+  if(c){try{const r=await c.match(u);if(r){const ab=await r.arrayBuffer();if(await verify(u,ab))return ab;await c.delete(u)}}catch(e){}}
+  const n=await fetch(u,{cache:'no-cache'});if(!n.ok)throw new Error('HTTP '+n.status);const ab=await n.clone().arrayBuffer();
+  if(!await verify(u,ab))throw new Error('Datei beschädigt oder verändert: '+u);
+  if(c){try{await c.put(u,n)}catch(e){}}return ab}
 function init(){return P||(P=(async()=>{
   await loadOrt();ort.env.wasm.wasmPaths=new URL('vendor/ort/',location.href).href;if(!self.crossOriginIsolated)ort.env.wasm.numThreads=1;
   const [mb,tb,cb]=await Promise.all([buf(BASE+'onnx/model_q4.onnx'),buf(BASE+'tokenizer.json'),buf(BASE+'config.json')]);
