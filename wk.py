@@ -59,16 +59,20 @@ with sync_playwright() as pw:
         pg.click('#resBack')
     step('PDF', pdf)
     def pdf_rein():
-        pg.click('#more'); pg.set_input_files('#inPdf', ['bilder/brief.pdf'])
-        pg.wait_for_function("()=>document.querySelectorAll('#strip button').length>=5", timeout=240000)
+        pg.click('#more'); pg.set_input_files('#inPdf', ['bilder/brief.pdf', 'bilder/scan.pdf'])
+        pg.wait_for_function("()=>document.querySelectorAll('#strip button').length>=7", timeout=240000)
         pg.wait_for_function("()=>document.querySelector('#bgInfo').hidden", timeout=240000)
         ok('Safari: PDF einlesen', True, pg.text_content('#rTitle'))
+        cs = []
+        for i in [5, 6]:
+            pg.locator('#strip button').nth(i).click(); pg.wait_for_timeout(300); cs.append(pg.text_content('#rCount'))
+        ok('Safari: Scan-PDF vom Kopierer (Bildformat JPEG2000) wird gelesen und geschwärzt', all(not c.startswith('0 ') for c in cs), cs)
     step('PDF einlesen', pdf_rein)
     def neu():
         n_db = pg.evaluate("()=>new Promise(r=>{const q=indexedDB.open('dss',1);q.onsuccess=()=>{const t=q.result.transaction('pages').objectStore('pages').count();t.onsuccess=()=>r(t.result);t.onerror=()=>r(-1)};q.onerror=()=>r(-2)})")
-        ok('Safari: Seiten gespeichert', n_db >= 5, n_db)
+        ok('Safari: Seiten gespeichert', n_db >= 7, n_db)
         pg.reload(); pg.wait_for_selector('#review:not([hidden])', timeout=60000)
-        ok('Safari: nach Neuladen sind die Seiten noch da', pg.locator('#strip button').count() >= 5, pg.text_content('#okInfo'))
+        ok('Safari: nach Neuladen sind die Seiten noch da', pg.locator('#strip button').count() >= 7, pg.text_content('#okInfo'))
     step('Neuladen', neu)
     def offline():
         sw = pg.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();return !!(r&&r.active)}")

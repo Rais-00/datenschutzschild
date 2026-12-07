@@ -21,8 +21,7 @@ async function init(){
   ort.env.wasm.wasmPaths=new URL(ORT,location.href).href;
   ort.env.wasm.numThreads=Math.min(4,navigator.hardwareConcurrency||2);
   if(!self.crossOriginIsolated)ort.env.wasm.numThreads=1;
-  // Rechnen in einem Hintergrund-Thread: der Bildschirm bleibt flüssig, auch während weitere Seiten gelesen werden
-  PROXY=!window.DSS_NO_PROXY&&lsGet('dss-noproxy')!=='1'&&typeof Worker!=='undefined';try{ort.env.wasm.proxy=PROXY}catch(e){PROXY=false}
+    PROXY=lsGet('dss-proxy')==='1'&&typeof Worker!=='undefined';   // aus: auf dem iPhone lieferte der Hintergrund-Thread leere Ergebnissetry{ort.env.wasm.proxy=PROXY}catch(e){PROXY=false}
   const m=MODELS[MODEL];try{const c=await caches.open('dss-models');for(const r of await c.keys())if(r.url.indexOf('/vendor/')<0||/paddle-small|newmean/.test(r.url))await c.delete(r)}catch(e){}
 const [d,r,t]=await Promise.all([cachedBuf(m.det),cachedBuf(m.rec),cachedBuf(m.dict)]);
   const opt={executionProviders:['wasm'],graphOptimizationLevel:'all'};
