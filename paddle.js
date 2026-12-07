@@ -1,12 +1,13 @@
-/* DatenSchutzSchild – Leser 2 (PaddleOCR PP-OCRv5 mobile, läuft komplett im Browser) */
+/* DatenSchutzSchild – Leseprogramm (PaddleOCR PP-OCRv6 tiny, läuft komplett auf dem Handy) */
 (function(){
 const ORT_VER='1.23.2';
 const ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VER+'/dist/';
 const HF='https://huggingface.co/snowfluke/ppu-paddle-ocr-models/resolve/main/';
-const DET=HF+'detection/PP-OCRv5_mobile_det_infer.onnx';
-const REC=HF+'recognition/multi/latin/v5/latin_PP-OCRv5_mobile_rec_infer.onnx';
-const DICT=HF+'recognition/multi/latin/v5/ppocrv5_latin_dict.txt';
-let loading=null;
+const MODELS={
+  v6tiny:{det:HF+'detection/PP-OCRv6_tiny_det.onnx',rec:HF+'recognition/PP-OCRv6_tiny_rec.onnx',dict:HF+'recognition/ppocrv6_tiny_dict.txt'}
+};
+let MODEL='v6tiny';
+let loading=null;let loadedFor=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Script '+src));document.head.appendChild(s)})}
 async function cachedBuf(url){
   try{const c=await caches.open('dss-models');let r=await c.match(url);if(!r){const n=await fetch(url);if(!n.ok)throw new Error('HTTP '+n.status);await c.put(url,n.clone());r=n}return await r.arrayBuffer()}
@@ -17,14 +18,15 @@ async function init(){
   ort.env.wasm.wasmPaths=ORT;
   ort.env.wasm.numThreads=Math.min(4,navigator.hardwareConcurrency||2);
   if(!self.crossOriginIsolated)ort.env.wasm.numThreads=1;
-  const [d,r,t]=await Promise.all([cachedBuf(DET),cachedBuf(REC),cachedBuf(DICT)]);
+  const m=MODELS[MODEL];try{const c=await caches.open('dss-models');const keep=new Set([m.det,m.rec,m.dict]);for(const r of await c.keys())if(!keep.has(r.url))await c.delete(r)}catch(e){}
+const [d,r,t]=await Promise.all([cachedBuf(m.det),cachedBuf(m.rec),cachedBuf(m.dict)]);
   const opt={executionProviders:['wasm'],graphOptimizationLevel:'all'};
   const det=await ort.InferenceSession.create(new Uint8Array(d),opt);
   const rec=await ort.InferenceSession.create(new Uint8Array(r),opt);
   const chars=['']; new TextDecoder().decode(t).split(/\r?\n/).forEach(c=>{if(c!=='')chars.push(c)}); chars.push(' ');
   return {det,rec,chars};
 }
-function get(){return loading||(loading=init().catch(e=>{loading=null;throw e}))}
+function get(){if(loadedFor!==MODEL){loading=null;loadedFor=MODEL}return loading||(loading=init().catch(e=>{loading=null;throw e}))}
 
 /* gray: Uint8Array w*h ; liefert Wörter {t,x0,y0,x1,y1,c} in Bildkoordinaten */
 async function recognize(gray,w,h,opts){
@@ -92,5 +94,5 @@ async function recognize(gray,w,h,opts){
   words.sort((a,b)=>a.y0-b.y0||a.x0-b.x0);
   return words;
 }
-window.DSSPaddle={get,recognize,ready:()=>!!loading};
+window.DSSPaddle={get,recognize,ready:()=>!!loading,setModel:n=>{MODEL=n},models:MODELS};
 })();
