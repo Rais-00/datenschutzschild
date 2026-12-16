@@ -79,7 +79,8 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .zoom button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--blau); }
 .zoom button + button { border-top: .5px solid var(--linie); }
 .buehne { flex: 1; position: relative; min-height: 0; overflow: hidden; }
-#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#cv, #balken { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#balken { pointer-events: none; }
 .blaettern { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
 .zaehler { flex: 1; text-align: center; font-size: 13px; color: var(--grau); padding: 6px 0; }
 .streifen { display: flex; gap: 8px; overflow-x: auto; position: relative; padding: 4px 10px 8px; flex: none; scrollbar-width: none; }

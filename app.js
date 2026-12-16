@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Bedienung (Start, Liste, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '2.0';
+const VERSION = '2.1';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 50;
 
@@ -32,7 +32,7 @@ let kameraOffen = false;
 // ---------- Kleine Helfer ----------
 let toastT;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 3800); }
-function zeige(id) { ['start', 'pruefen', 'ergebnis'].forEach(x => $('#' + x).hidden = x !== id); if (id !== 'pruefen') window.scrollTo(0, 0); }
+function zeige(id) { ['start', 'pruefen', 'ergebnis'].forEach(x => $('#' + x).hidden = x !== id); const f = document.activeElement; if (f && f !== document.body && f.blur) f.blur(); window.scrollTo(0, 0); }
 function arbeit(an, titel, text, anteil) { $('#arbeit').hidden = !an; if (titel) $('#aTitel').textContent = titel; $('#aText').textContent = text || ''; $('#aBalken').style.width = Math.round((anteil || 0) * 100) + '%'; }
 let wl = null;
 async function wachAn() { try { wl = await navigator.wakeLock.request('screen'); } catch (e) { } }
@@ -83,7 +83,7 @@ $('#btnLog').onclick = async () => {
 $('#klappLog').addEventListener('toggle', () => { $('#logText').textContent = Kern.LOG.length ? Kern.LOG.join('\n') : 'Keine Fehler.'; });
 
 function wartetZeigen() { const n = seiten.length; $('#wartet').hidden = !n; $('#wartetText').textContent = n === 1 ? '1 Seite ist offen.' : n + ' Seiten sind offen.'; }
-function pruefenAuf() { $('#toast').hidden = true; zeige('pruefen'); seiteZeigen(); }
+function pruefenAuf() { $('#toast').hidden = true; vorschau = false; $('#btnVorschau').classList.remove('an'); zeige('pruefen'); seiteZeigen(); }
 $('#btnZurPruefung').onclick = () => { if (seiten.length) pruefenAuf(); };
 
 // ---------- Foto aufnehmen und Dateien öffnen ----------
@@ -148,7 +148,9 @@ async function verarbeiten(quellen) {
 }
 
 // ---------- Prüfen: Anzeige mit Zoomen ----------
-const cv = $('#cv'), cx = cv.getContext('2d');
+const cv = $('#cv'), cx = cv.getContext('2d');          // unten: der Brief
+const cb = $('#balken'), bx = cb.getContext('2d');       // darüber: Balken und Kasten (schnell neu gemalt, ohne den Brief)
+let gemalt = '';
 const finger = new Map(); let geste = null, zug = null, tipp = null;
 let V = { s: 1, ox: 0, oy: 0 }, BILD = null, bildVon = null, modus = 'wort', vorschau = false, groesse = null, hg = '#f2f2f7';
 const seite = () => seiten[akt];
@@ -178,16 +180,23 @@ let zq = 0; function zeichne() { if (!zq) zq = requestAnimationFrame(() => { zq 
 function malen() {
   const s = seite(); const d = Math.min(window.devicePixelRatio || 1, 3);
   const w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (!w || !h) return;
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = hg; cx.fillRect(0, 0, w, h);
-  if (!s || !BILD || bildVon !== s.id) return;
-  const k = d * V.s; cx.setTransform(k, 0, 0, k, -V.ox * k, -V.oy * k);
-  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = finger.size ? 'low' : 'high'; cx.drawImage(BILD, 0, 0, s.w, s.h);
-  cx.fillStyle = vorschau ? '#000' : 'rgba(0,0,0,.72)';
-  for (const r of Regeln.rectsOf(s)) cx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+  const da = !!(s && BILD && bildVon === s.id), k = d * V.s, schnell = !!geste && !zug && (geste.art === 'zoom' || geste.bewegt);
+  // Den Brief nur neu malen, wenn sich der Ausschnitt geändert hat. Antippen und Kasten brauchen das nicht.
+  const soll = [w, h, hg, da && s.id, V.s, V.ox, V.oy, schnell].join('|');
+  if (soll !== gemalt) {
+    gemalt = soll;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = hg; cx.fillRect(0, 0, w, h);
+    if (da) { cx.setTransform(k, 0, 0, k, -V.ox * k, -V.oy * k); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = schnell ? 'low' : 'high'; cx.drawImage(BILD, 0, 0, s.w, s.h); }
+  }
+  if (cb.width !== w || cb.height !== h) { cb.width = w; cb.height = h; }
+  bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, w, h); if (!da) return;
+  bx.setTransform(k, 0, 0, k, -V.ox * k, -V.oy * k);
+  bx.fillStyle = vorschau ? '#000' : 'rgba(0,0,0,.72)';
+  for (const r of Regeln.rectsOf(s)) bx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
   if (zug && zug.x1 !== undefined) {
     const x = Math.min(zug.x, zug.x1), y = Math.min(zug.y, zug.y1), b = Math.abs(zug.x1 - zug.x), t = Math.abs(zug.y1 - zug.y);
-    cx.fillStyle = 'rgba(0,122,255,.25)'; cx.fillRect(x, y, b, t); cx.strokeStyle = '#007aff'; cx.lineWidth = 2 / V.s; cx.strokeRect(x, y, b, t);
+    bx.fillStyle = 'rgba(0,122,255,.25)'; bx.fillRect(x, y, b, t); bx.strokeStyle = '#007aff'; bx.lineWidth = 2 / V.s; bx.strokeRect(x, y, b, t);
   }
 }
 function bildWeg() { if (BILD && BILD.close) BILD.close(); BILD = null; bildVon = null; }
@@ -197,9 +206,12 @@ function bildHolen() {
   Kern.bildFuerAnzeige(s.blob).then(b => { if (bildVon === s.id) { BILD = b; zeichne(); } else if (b.close) b.close(); })
     .catch(e => { Kern.log('Anzeige: ' + e.message); if (bildVon === s.id) bildVon = null; toast('Die Seite kann gerade nicht angezeigt werden.'); });
 }
+// Zurück aus einer anderen App: Das iPhone kann Bilder inzwischen aus dem Speicher geworfen haben -> frisch laden
+function wiederDa() { if (document.hidden || $('#pruefen').hidden || !seite() || arbeitet) return; finger.clear(); geste = null; zug = null; gemalt = ''; bildVon = null; bildHolen(); zeichne(); }
+document.addEventListener('visibilitychange', wiederDa); window.addEventListener('pageshow', e => { if (e.persisted) wiederDa(); });
 function seiteZeigen() {
   const s = seite(); if (!s) return;
-  hg = getComputedStyle(document.body).backgroundColor || hg; zug = null; geste = null; finger.clear();
+  hg = getComputedStyle(document.body).backgroundColor || hg; zug = null; geste = null; tipp = null; gemalt = ''; finger.clear();
   $('#pTitel').textContent = seiten.length === 1 ? 'Prüfen' : 'Seite ' + (akt + 1) + ' von ' + seiten.length;
   $('#btnVor').disabled = akt === 0; $('#btnNach').disabled = akt >= seiten.length - 1; $('#btnVor').hidden = $('#btnNach').hidden = seiten.length < 2;
   streifenZeigen(); geaendert(); einpassen(); bildHolen(); zeichne();
@@ -260,7 +272,7 @@ cv.addEventListener('pointerdown', e => {
   finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (finger.size === 2) { zug = null; const z = zweiFinger(); geste = { art: 'zoom', d: z.d, s: V.s, x: z.x, y: z.y }; zeichne(); return; }
   const o = stelle(e.clientX, e.clientY); geste = { art: 'eins', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, bewegt: false, o };
-  if (modus === 'kasten' && !vorschau) zug = { x: o.x, y: o.y };
+  if (modus === 'kasten') zug = { x: o.x, y: o.y };
 });
 cv.addEventListener('pointermove', e => {
   if (!finger.has(e.pointerId) || !geste) return; finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -268,7 +280,7 @@ cv.addEventListener('pointermove', e => {
     if (finger.size < 2) return;
     const z = zweiFinger(); V.s = grenze(geste.s * z.d / geste.d); V.ox = geste.x - z.mx / V.s; V.oy = geste.y - z.my / V.s; begrenzen(); zeichne(); return;
   }
-  if (!geste.bewegt && Math.hypot(e.clientX - geste.sx, e.clientY - geste.sy) > 8) geste.bewegt = true;
+  if (!geste.bewegt && Math.hypot(e.clientX - geste.sx, e.clientY - geste.sy) > 12) geste.bewegt = true;
   if (!geste.bewegt) return;
   if (zug) { const o = stelle(e.clientX, e.clientY); zug.x1 = o.x; zug.y1 = o.y; zeichne(); return; }
   V.ox -= (e.clientX - geste.lx) / V.s; V.oy -= (e.clientY - geste.ly) / V.s; geste.lx = e.clientX; geste.ly = e.clientY; begrenzen(); zeichne();
@@ -291,11 +303,13 @@ function loslassen(e) {
   // Zwei verschiedene Wörter schnell hintereinander antippen schaltet beide um.
   const jetzt = Date.now();
   if (tipp && tipp.s === s && jetzt - tipp.t < 320 && Math.hypot(tipp.x - e.clientX, tipp.y - e.clientY) < 24) {
-    if (tipp.zurueck) tipp.zurueck(); tipp = null; geaendert();
+    if (tipp.zurueck) tipp.zurueck(); tipp = null; $('#toast').hidden = true; geaendert();
     zoomAuf(V.s > passend() * 1.3 ? passend() : passend() * 3, g.o.mx, g.o.my); return;
   }
   tipp = { t: jetzt, x: e.clientX, y: e.clientY, s, zurueck: antippen(s, g.o.x, g.o.y) };
 }
+// Kein Finger mehr auf dem Glas: alles vergessen. Sonst hält ein verlorenes Loslass-Signal die Bedienung fest.
+['touchend', 'touchcancel'].forEach(n => cv.addEventListener(n, e => { if (e.touches.length) return; const g = geste; setTimeout(() => { if (geste === g && finger.size) { finger.clear(); geste = null; zug = null; zeichne(); } }, 60); }));
 cv.addEventListener('pointerup', loslassen); cv.addEventListener('pointercancel', loslassen);
 // iPhone: sonst zoomt Safari die ganze App statt nur den Brief
 ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => { if (!$('#pruefen').hidden) e.preventDefault(); }, { passive: false }));
@@ -304,16 +318,15 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const o = stelle(e.clien
 
 // Antippen: Kasten löschen oder Wort umschalten. Gibt eine Funktion zurück, die es rückgängig macht
 function antippen(s, x, y) {
-  if (vorschau) return null;
   for (let i = s.manual.length - 1; i >= 0; i--) if (Regeln.inBox(s.manual[i], x, y)) { const k = s.manual.splice(i, 1)[0]; geaendert(); return () => s.manual.splice(i, 0, k); }
-  if (modus === 'kasten') return null;
+  if (modus === 'kasten') { toast('Zum Schwärzen mit dem Finger einen Kasten ziehen.'); return null; }
   let best = null, bd = 1e9;
   for (const w of s.words) {
     const h = w.y1 - w.y0, m = Math.max(4, h * 0.25, 8 / V.s);
     if (x < w.x0 - m || x > w.x1 + m || y < w.y0 - m || y > w.y1 + m) continue;
     const d = Math.max(0, w.x0 - x, x - w.x1) + Math.abs((w.y0 + w.y1) / 2 - y); if (d < bd) { bd = d; best = w; }
   }
-  if (!best) return null;
+  if (!best) { toast('Hier ist kein erkanntes Wort. Nimm „Kasten“ und zieh darüber.'); return null; }
   const alt = best.user; best.user = !Regeln.isOn(best); geaendert(); return () => { best.user = alt; };
 }
 
