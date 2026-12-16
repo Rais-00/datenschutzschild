@@ -1,9 +1,9 @@
 /* DatenSchutzSchild – Offline-Speicher (Service Worker).
    Alle Programmteile einer Version liegen gemeinsam in EINEM Speicher – nie alte und neue Teile gemischt.
    Neue Version = neuer Name unten. Speichert nur eigene Dateien, nie deine Dokumente. */
-const VERSION = 'dss-1.1-01';
+const VERSION = 'dss-2.0-01';
 const DATEIEN = [
-  './', 'index.html', 'app.css', 'app.js', 'kern.js', 'bild.js', 'regeln.js', 'lese-worker.js', 'ki-worker.js',
+  './', 'index.html', 'app.css', 'app.js', 'kern.js', 'bild.js', 'regeln.js', 'lese-worker.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'lib/pdf-lib.min.js', 'lib/ort/ort.wasm-core.min.js', 'lib/ort/ort-wasm-simd.wasm',
   'lib/pdfjs/pdf.min.mjs', 'lib/pdfjs/pdf.worker.min.mjs',
@@ -14,15 +14,17 @@ const DATEIEN = [
   'lib/pdfjs/standard_fonts/FoxitSerifBold.pfb', 'lib/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb', 'lib/pdfjs/standard_fonts/FoxitSerifItalic.pfb',
   'lib/pdfjs/standard_fonts/FoxitSymbol.pfb', 'lib/pdfjs/standard_fonts/LiberationSans-Bold.ttf', 'lib/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf',
   'lib/pdfjs/standard_fonts/LiberationSans-Italic.ttf', 'lib/pdfjs/standard_fonts/LiberationSans-Regular.ttf',
-  'modelle/lesen/det.onnx', 'modelle/lesen/rec.onnx', 'modelle/lesen/dict.txt',
-  'modelle/namen/model_q4.onnx', 'modelle/namen/tokenizer.json', 'modelle/namen/config.json'
+  'modelle/lesen/det.onnx', 'modelle/lesen/rec.onnx', 'modelle/lesen/dict.txt'
 ];
 // Diese Ordner werden bei Bedarf nachgeladen und dann ebenfalls gespeichert
 const NACHLADEN = /\/lib\/pdfjs\/(cmaps|standard_fonts|wasm)\//;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(u => new Request(u, { cache: 'reload' })))).then(() => caches.keys())
+    .then(k => { if (k.some(x => x.startsWith('dss-1.'))) return self.skipWaiting(); }));   // Version 1 kennt das Warten noch nicht
 });
+// Neue Version wartet, bis die App sagt: gerade ist nichts offen. So mischen sich nie alte und neue Teile.
+self.addEventListener('message', e => { if (e.data === 'uebernehmen') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== VERSION).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });

@@ -51,6 +51,11 @@ function findQuad(g,w,h){const k=Math.max(1,Math.ceil(Math.max(w,h)/600));const 
     const ang=Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)+1e-9))*180/Math.PI;if(ang<60||ang>120)return null}
   const qw=(d(R[0],R[1])+d(R[3],R[2]))/2,qh=(d(R[0],R[3])+d(R[1],R[2]))/2,ar=Math.max(qw,qh)/Math.min(qw,qh);
   if(ar<1.1||ar>1.9)return null;
+  // Rand prüfen: An allen vier Seiten muss das Papier sichtbar heller sein als der Tisch (sonst falscher Rand, z. B. heller Tisch)
+  const hell=(x,y)=>{const X=Math.round(x/k-0.5),Y=Math.round(y/k-0.5);return X<0||Y<0||X>=s.w||Y>=s.h?null:a[Y*s.w+X]};
+  for(let i=0;i<4;i++){const A=Q[i],B=Q[(i+1)%4],len=d(A,B)||1,nx=-(B[1]-A[1])/len*k*5,ny=(B[0]-A[0])/len*k*5;let ok=0,n2=0;
+    for(let t=0.06;t<0.95;t+=0.04){const x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t,innen=hell(x+nx,y+ny),aussen=hell(x-nx,y-ny);n2++;if(innen!==null&&(aussen===null||innen-aussen>8))ok++}
+    if(ok<n2*0.75)return null}
   return{pts:R,qw,qh}}
 function homography(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
   for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
@@ -91,15 +96,30 @@ function schraeglage(g, w, h) {
   if (score(0) > bs * 0.97) return 0;
   return Math.round(b2 * 100) / 100;
 }
-// Bild um -winkel drehen, Ränder weiß
-function drehen(c, winkel, neueLeinwand) {
-  const a = -winkel * Math.PI / 180, s = Math.abs(Math.sin(a)), co = Math.abs(Math.cos(a));
-  const W = Math.round(c.width * co + c.height * s), H = Math.round(c.width * s + c.height * co);
-  const o = neueLeinwand(W, H); const x = o.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  x.translate(W / 2, H / 2); x.rotate(a); x.imageSmoothingQuality = 'high';
-  x.drawImage(c, -c.width / 2, -c.height / 2);
-  return o;
+// Bild (RGBA) um -winkel Grad drehen, Ränder weiß
+function drehen(src, w, h, winkel) {
+  const a = winkel * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
+  const W = Math.round(w * Math.abs(c) + h * Math.abs(s)), H = Math.round(w * Math.abs(s) + h * Math.abs(c));
+  const o = new Uint8ClampedArray(W * H * 4).fill(255);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = x + 0.5 - W / 2, dy = y + 0.5 - H / 2;
+    const u = dx * c - dy * s + w / 2 - 0.5, v = dx * s + dy * c + h / 2 - 0.5;
+    if (u < 0 || v < 0 || u > w - 1.001 || v > h - 1.001) continue;
+    const u0 = u | 0, v0 = v | 0, tu = u - u0, tv = v - v0, p = (v0 * w + u0) * 4, q = p + w * 4, k = (y * W + x) * 4;
+    for (let n = 0; n < 3; n++) o[k + n] = (src[p + n] * (1 - tu) + src[p + 4 + n] * tu) * (1 - tv) + (src[q + n] * (1 - tu) + src[q + 4 + n] * tu) * tv;
+  }
+  return { d: o, w: W, h: H };
 }
-G.Bild = { toGray, flatten, findQuad, warp, homography, shrink, boxBlur, mmFilt, schraeglage, drehen };
+// Vierteldrehungen im Uhrzeigersinn (n = 1, 2, 3)
+function viertel(src, w, h, n) {
+  const a = new Uint32Array(src.buffer, src.byteOffset, w * h), W = n === 2 ? w : h, H = n === 2 ? h : w, o = new Uint32Array(W * H);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = n === 1 ? h - 1 - y : n === 2 ? w - 1 - x : y, Y = n === 1 ? x : n === 2 ? h - 1 - y : w - 1 - x;
+    o[Y * W + X] = a[y * w + x];
+  }
+  return { d: new Uint8ClampedArray(o.buffer), w: W, h: H };
+}
+// Bild (RGBA) verkleinern, mit Mittelwert über die Nachbarn
+function kleiner(src, w, h, W, H) { return warp(src, w, h, [[0, 0], [w, 0], [w, h], [0, h]], W, H); }
+G.Bild = { toGray, flatten, findQuad, warp, homography, shrink, boxBlur, mmFilt, schraeglage, drehen, viertel, kleiner };
 })(self);

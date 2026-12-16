@@ -4,25 +4,33 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const q = new URLSearchParams(location.search);
-const ME = { vorname: 'Max', nachname: 'Mustermann', strasse: 'Musterstraße 12', plz: '45130', ort: 'Essen', geb: '07.01.1986', gebort: '', nummern: '' };
-const S = { einfach: false, streng: false, detektiv: true, absender: true, pruefer: false, adressfeld: true, namen: true, adresse: true, iban: true, nummern: true, lang: true, kontakt: true, geburt: true, ausweis: true, datum: false, eigen: true, ortZeigen: false, kennz: false };
+const LISTE = { namen: 'Max Mustermann', geburt: '07.01.1986', adressen: 'Musterstraße 12, 45130 Essen', nummern: 'DE89 3704 0044 0532 0130 00\n99887766', sonstiges: 'max.mustermann@example.com' };
 const FAELLE = [
   { datei: 'test/foto-tisch.jpg', name: 'Foto auf dunklem Tisch, schräg', art: 'A' },
   { datei: 'test/foto-schief.jpg', name: 'Foto ohne Rand, 3° schief', art: 'A' },
+  { datei: 'test/foto-tisch.jpg', name: 'Foto quer (Handy gedreht)', art: 'A', drehen: 1 },
+  { datei: 'test/foto-schief.jpg', name: 'Foto auf dem Kopf', art: 'A', drehen: 2 },
+  { datei: 'test/foto-mahnung.jpg', name: 'Foto quer, andere Richtung', art: 'B', drehen: 3 },
   { datei: 'test/text.pdf', name: 'PDF mit Text', art: 'A' },
   { datei: 'test/scan.pdf', name: 'Scan-PDF (2 Seiten)', art: 'A' },
-  { datei: 'test/text.pdf', name: 'PDF ohne „Meine Daten“', art: 'A', ohneMe: true },
-  { datei: 'test/mahnung.pdf', name: 'Mahnung (PDF): Absender und Nummern lesbar', art: 'B' },
-  { datei: 'test/foto-mahnung.jpg', name: 'Mahnung (Foto): Absender und Nummern lesbar', art: 'B' }
+  { datei: 'test/mahnung.pdf', name: 'Mahnung (PDF)', art: 'B' },
+  { datei: 'test/foto-mahnung.jpg', name: 'Mahnung (Foto)', art: 'B' },
+  { datei: 'test/foto-mahnung.jpg', name: 'Leere Liste schwärzt nichts', art: 'LEER' }
 ];
 // SCHWARZ: Wort -> wie oft es mindestens gefunden werden muss (und schwarz sein muss)
-// SICHTBAR: darf nie schwarz sein (Absender, Firmen, Kunden- und Aktenzeichen)
+// SICHTBAR: darf nie schwarz sein, weil es nicht auf der Liste steht
 const ERWARTUNG = {
-  A: { SCHWARZ: { 'mustermann': 2, 'musterstraße': 2, '45130': 2, 'de89': 1, '07.01.1986': 1, 'max.mustermann@example.com': 1 },
-       SICHTBAR: ['jahresabrechnung', 'grüßen', 'kundenservice', '99887766', '4711', 'erika', 'hafenweg'] },
+  A: { SCHWARZ: { 'max': 1, 'mustermann': 2, 'musterstraße': 2, '45130': 2, 'de89': 1, '07.01.1986': 1, '99887766': 1, 'max.mustermann@example.com': 1 },
+       SICHTBAR: ['jahresabrechnung', 'grüßen', 'kundenservice', '4711', 'erika', 'hafenweg', 'herrn', 'kundennummer', 'iban'] },
   B: { SCHWARZ: { 'mustermann': 2, 'musterstraße': 1, '45130': 1 },
-       SICHTBAR: ['zahlungserinnerung', 'grüßen', 'schulz', 'jonas', 'stadtwerke', 'beispielbank', 'de12', 'm-2026-0912', '2026/48151', '551', '88412', 'lindenallee', 'becker', 'forderungsmanagement'] }
+       SICHTBAR: ['zahlungserinnerung', 'grüßen', 'schulz', 'jonas', 'stadtwerke', 'beispielbank', 'de12', 'm-2026-0912', '2026/48151', '551', '88412', 'lindenallee', 'becker', 'forderungsmanagement'] },
+  LEER: { SCHWARZ: {}, SICHTBAR: ['mustermann', 'musterstraße', '45130'] }
 };
+async function gedreht(blob, n) {
+  const b = await createImageBitmap(blob), q = n % 2, c = document.createElement('canvas'); c.width = q ? b.height : b.width; c.height = q ? b.width : b.height;
+  const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(n * Math.PI / 2); x.drawImage(b, -b.width / 2, -b.height / 2);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+}
 const sauber = t => String(t).toLowerCase().replace(/^[^\p{L}\d]+|[,.;:]+$/gu, '');
 
 function zeile(name, ok, info) {
@@ -52,7 +60,6 @@ function pruefeSeite(s) {
 async function lauf() {
   $('#btnStart').disabled = true; $('#liste').innerHTML = '';
   const t0 = performance.now(); const ergebnis = { ok: true, faelle: [], ua: navigator.userAgent };
-  const einst = { S, ME, LIST: [] };
   const alle = [];
   try {
     $('#statusText').textContent = 'Leseprogramm startet …';
@@ -61,15 +68,14 @@ async function lauf() {
     z0.sy.textContent = '✓'; z0.sy.className = 'symbol gruen'; z0.s.textContent = Math.round(performance.now() - ts) + ' ms';
     for (const f of FAELLE) {
       const z = zeile(f.name, null, 'läuft …'); $('#statusText').textContent = f.name;
-      const tf = performance.now(); let fehler = [], seiten = []; const ein = f.ohneMe ? { S, ME: null, LIST: [] } : einst;
+      const tf = performance.now(); let fehler = [], seiten = []; const ein = f.art === 'LEER' ? {} : LISTE;
       try {
-        const blob = await (await fetch(f.datei, { cache: 'no-store' })).blob();
+        let blob = await (await fetch(f.datei, { cache: 'no-store' })).blob(); if (f.drehen) blob = await gedreht(blob, f.drehen);
         let quellen;
         if (/\.pdf$/.test(f.datei)) { const doc = await Kern.pdfOeffnen(new File([blob], 'x.pdf')); quellen = []; for (let i = 1; i <= doc.numPages; i++) quellen.push({ art: 'pdf', pdf: doc, nr: i }); }
         else quellen = [{ art: 'foto', blob }];
         for (const qu of quellen) { const sp = await Kern.seiteVerarbeiten(qu, ein); sp.__art = f.art; seiten.push(sp); }
         alle.push(...seiten);
-        Kern.alleNeuPruefen(seiten, ein);
         seiten.forEach((s, i) => pruefeSeite(s).forEach(x => fehler.push((seiten.length > 1 ? 'S' + (i + 1) + ' ' : '') + x)));
       } catch (e) { fehler.push('Absturz: ' + (e && e.message)); }
       const ok = !fehler.length; if (!ok) ergebnis.ok = false;
@@ -78,13 +84,6 @@ async function lauf() {
       z.s.textContent = (ok ? 'alles geschwärzt' : fehler.slice(0, 4).join(' · ')) + ' · ' + (ms / 1000).toFixed(1) + ' s' + (seiten[0] ? ' · ' + seiten[0].info : '');
       ergebnis.faelle.push({ name: f.name, ok, fehler, ms, info: seiten.map(s => s.info + ' / ' + s.words.length + ' Wörter') });
     }
-    // Namens-KI über alles
-    const zk = zeile('Namens-KI', null, 'läuft …'); const tk = performance.now();
-    try { await Kern.kiMarkieren(alle, einst); const n = alle.reduce((a, s) => a + (s.ramp ? s.ramp.length : 0), 0); const fe = []; alle.forEach((s, i) => pruefeSeite(s).forEach(x => fe.push('S' + (i + 1) + ' ' + x)));
-      const ok = n > 0 && !fe.length; if (!ok) ergebnis.ok = false; zk.sy.textContent = ok ? '✓' : '✗'; zk.sy.className = 'symbol ' + (ok ? 'gruen' : ''); if (!ok) zk.sy.style.background = '#ff3b30';
-      zk.s.textContent = n + ' Funde · ' + ((performance.now() - tk) / 1000).toFixed(1) + ' s' + (fe.length ? ' · ' + fe.slice(0, 3).join(' · ') : '');
-      ergebnis.faelle.push({ name: 'Namens-KI', ok, fehler: fe, funde: n });
-    } catch (e) { ergebnis.ok = false; zk.sy.textContent = '✗'; zk.sy.style.background = '#ff3b30'; zk.s.textContent = 'Absturz: ' + e.message; ergebnis.faelle.push({ name: 'Namens-KI', ok: false, fehler: ['Absturz: ' + e.message] }); }
     // PDF bauen
     const zp = zeile('Geschwärzte PDF bauen', null, 'läuft …');
     try { const b = await Kern.pdfBauen(alle); const ok = b.size > 10000; if (!ok) ergebnis.ok = false; zp.sy.textContent = ok ? '✓' : '✗'; zp.sy.className = 'symbol ' + (ok ? 'gruen' : ''); zp.s.textContent = alle.length + ' Seiten · ' + (b.size / 1048576).toFixed(1) + ' MB'; ergebnis.faelle.push({ name: 'PDF bauen', ok, groesse: b.size }); }

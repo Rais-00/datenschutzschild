@@ -21,14 +21,7 @@ Es werden keine Daten an fremde Server geschickt.
    https://github.com/Hopding/pdf-lib
    Dateien: lib/pdf-lib.min.js (Lizenztext: lib/pdf-lib-LICENSE.md)
 
-5. Namens-KI „Rampart“ (National Design Studio) – Creative Commons Namensnennung 4.0 (CC BY 4.0)
-   https://huggingface.co/nationaldesignstudio/rampart
-   Dateien: modelle/namen/ (verkleinerte Fassung, sonst unverändert)
-   Namensnennung: Modell „Rampart“ von National Design Studio, Lizenz CC BY 4.0,
-   https://creativecommons.org/licenses/by/4.0/
-
 Lizenztexte
 -----------
 MIT-Lizenz: https://opensource.org/license/mit
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
-CC BY 4.0: https://creativecommons.org/licenses/by/4.0/legalcode

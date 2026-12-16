@@ -20,9 +20,14 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install playwright@1 >/dev/null
           npx playwright install --with-deps webkit chromium
+      - name: Schwärz-Regeln
+        run: node test/regeln-test.js
       - name: Test-Server starten
         run: node test/server.js 8080 &
+      - name: Bedienung mit nachgemachten Fingern
+        run: sleep 2 && NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/bedien-test.js http://localhost:8080/
       - name: WebKit-Test
+        if: always()
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/browser-test.js webkit http://localhost:8080/
       - name: Chromium-Test
         if: always()

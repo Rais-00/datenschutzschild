@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f2f2f7">
@@ -24,16 +24,16 @@
 <section id="start" class="ansicht">
   <header class="grosstitel">
     <h1>DatenSchutzSchild</h1>
-    <p>Schwärzt private Daten in Briefen und PDFs. Alles bleibt auf diesem Gerät.</p>
+    <p>Brief fotografieren. Was auf deiner Liste steht, wird schwarz. Alles bleibt auf diesem Gerät.</p>
   </header>
 
   <div class="status" id="status"><span class="punkt"></span><span id="statusText">Wird vorbereitet …</span></div>
 
-  <div class="wartet" id="wartet" hidden><span id="wartetText"></span><button class="link" id="btnZurPruefung" type="button">Zur Prüfung</button></div>
+  <div class="wartet" id="wartet" hidden><span id="wartetText"></span><button class="link" id="btnZurPruefung" type="button">Weiter prüfen</button></div>
 
   <button class="haupt" id="btnScan" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-    Dokument scannen
+    Brief fotografieren
   </button>
 
   <div class="gruppe">
@@ -44,65 +44,53 @@
   <input type="file" id="inFoto" accept="image/*" multiple hidden>
   <input type="file" id="inKamera" accept="image/*" capture="environment" hidden>
 
-  <h2 class="gruppentitel">Meine Daten</h2>
+  <h2 class="gruppentitel">Meine Liste</h2>
   <div class="gruppe">
-    <button class="zeile" id="btnMe" type="button"><span class="symbol orange"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><span class="text"><b id="meName">Noch nicht eingetragen</b><small id="meInfo">Name, Adresse, Geburtsdatum, Nummern</small></span><span class="pfeil"></span></button>
+    <button class="zeile" id="btnListe" type="button"><span class="symbol orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="text"><b id="liTitel">Noch leer</b><small id="liInfo"></small></span><span class="pfeil"></span></button>
   </div>
-  <p class="fuss">Was du hier einträgst, wird in jedem Dokument gesucht und immer geschwärzt. Es bleibt nur auf diesem Gerät.</p>
-
-  <h2 class="gruppentitel">Was wird geschwärzt</h2>
-  <div class="gruppe" id="einst"></div>
-  <p class="fuss">Normal: deine Daten, Empfänger-Anschrift, Nummern, IBAN, Telefon und E-Mail. Der Absender (Firma, Amt) bleibt lesbar, damit man weiß, von wem der Brief ist.</p>
+  <p class="fuss">Geschwärzt wird nur, was du hier einträgst. Alles andere bleibt lesbar.</p>
 
   <h2 class="gruppentitel">Hilfe</h2>
   <div class="gruppe">
-    <details class="klapp"><summary class="zeile"><span class="text">Fehlerprotokoll</span></summary>
+    <details class="klapp" id="klappLog"><summary class="zeile"><span class="text">Fehlerprotokoll</span></summary>
       <div class="klappinhalt"><p class="klein">Enthält nur technische Meldungen, keine Inhalte deiner Dokumente.</p><pre id="logText">Keine Fehler.</pre><button class="knopf2" id="btnLog" type="button">Protokoll kopieren</button></div>
     </details>
     <details class="klapp"><summary class="zeile"><span class="text">Datenschutz und Lizenzen</span></summary>
       <div class="klappinhalt klein">
-        <p>Diese App sendet nichts ins Internet. Fotos, PDFs und „Meine Daten“ verlassen dein Gerät nicht. Eine Sicherheitsregel im Code verbietet der Seite jede Verbindung zu fremden Servern. Beim ersten Öffnen werden nur die Programmteile der App selbst geladen, danach funktioniert sie auch im Flugmodus.</p>
-        <p>Gescannte Seiten liegen nur im Arbeitsspeicher und sind weg, sobald du die App schließt oder „Neues Dokument“ tippst. „Meine Daten“ und deine Einstellungen werden auf diesem Gerät gespeichert, bis du sie löschst.</p>
-        <p>Die Automatik findet viel, aber nicht immer alles. Schau dir jede Seite vor dem Teilen an.</p>
-        <p>Verwendete Bausteine: PaddleOCR PP-OCRv6 (Apache 2.0), ONNX Runtime Web (MIT), PDF.js (Apache 2.0), pdf-lib (MIT), Namens-KI „Rampart“ von National Design Studio (CC BY 4.0). Details in LIZENZEN.txt.</p>
-        <button class="knopf2 rot" id="btnAllesLoeschen" type="button">Meine Daten und Einstellungen löschen</button>
+        <p>Diese App sendet nichts ins Internet. Fotos, PDFs und deine Liste verlassen dein Gerät nicht. Eine Sicherheitsregel im Code verbietet der Seite jede Verbindung zu fremden Servern. Beim ersten Öffnen werden nur die Programmteile der App selbst geladen, danach funktioniert sie auch im Flugmodus.</p>
+        <p>Fotos liegen nur im Arbeitsspeicher und sind weg, sobald du die App schließt oder „Neues Dokument“ tippst. Deine Liste bleibt auf diesem Gerät gespeichert, bis du sie löschst. Sie ist nicht extra verschlüsselt: Wer dein entsperrtes Handy hat, kann sie lesen.</p>
+        <p>Bei unscharfen Fotos kann die App etwas übersehen. Schau dir jede Seite vor dem Teilen an.</p>
+        <p>Verwendete Bausteine: PaddleOCR PP-OCRv6 (Apache 2.0), ONNX Runtime Web (MIT), PDF.js (Apache 2.0), pdf-lib (MIT). Details in LIZENZEN.txt.</p>
+        <button class="knopf2 rot" id="btnAllesLoeschen" type="button">Meine Liste löschen</button>
       </div>
     </details>
   </div>
   <p class="version" id="version"></p>
 </section>
 
-<!-- ================= Kamera ================= -->
-<section id="kamera" class="ansicht schwarz" hidden>
-  <video id="vid" playsinline muted autoplay></video>
-  <canvas id="camOv"></canvas>
-  <div class="blitz" id="blitz"></div>
-  <div class="camOben"><button class="camKnopf" id="camX" type="button">Abbrechen</button><button class="camKnopf" id="camAuto" type="button">Auto: an</button></div>
-  <div class="camTipp" id="camTipp">Kamera startet …</div>
-  <div class="camUnten">
-    <div class="camLetzte" id="camLetzte"></div>
-    <button class="ausloeser" id="ausloeser" type="button" aria-label="Foto aufnehmen"></button>
-    <button class="camKnopf fett" id="camFertig" type="button" hidden>Fertig</button>
-  </div>
-</section>
-
 <!-- ================= Prüfen ================= -->
 <section id="pruefen" class="ansicht" hidden>
   <header class="leiste">
-    <button class="link" id="btnAbbrechen" type="button">Abbrechen</button>
-    <b id="pTitel">Seite 1 von 1</b>
+    <button class="link" id="btnZurueck" type="button">Zurück</button>
+    <b id="pTitel">Prüfen</b>
     <button class="link fett" id="btnFertig" type="button">Fertig</button>
   </header>
-  <div class="hinweise" id="hinweise"></div>
-  <div class="buehne" id="buehne"><canvas id="cv" aria-label="Seite"></canvas></div>
-  <div class="zaehler" id="zaehler"></div>
-  <div class="streifen" id="streifen"></div>
-  <footer class="werkzeug">
+  <div class="hinweis rot" id="warnung" hidden></div>
+  <button class="gefunden" id="btnGefunden" type="button"><span class="punkt"></span><span id="gefText"></span><span class="pfeil"></span></button>
+  <div class="buehne" id="buehne"><canvas id="cv" role="img" aria-label="Der Brief. Wort antippen: schwarz oder wieder frei"></canvas>
+    <div class="zoom"><button id="zPlus" type="button" aria-label="Größer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zMinus" type="button" aria-label="Kleiner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+  </div>
+  <div class="blaettern">
     <button class="wz" id="btnVor" type="button" aria-label="Vorige Seite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="zaehler" id="zaehler"></div>
+    <button class="wz" id="btnNach" type="button" aria-label="Nächste Seite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <div class="streifen" id="streifen" hidden></div>
+  <footer class="werkzeug">
+    <button class="wz" id="btnSeiteWeg" type="button" aria-label="Diese Seite verwerfen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
     <div class="segment" role="group" aria-label="Werkzeug"><button id="mWort" class="an" type="button">Wort</button><button id="mKasten" type="button">Kasten</button></div>
     <button class="wz text" id="btnVorschau" type="button">Vorschau</button>
-    <button class="wz" id="btnPlus" type="button" aria-label="Seiten hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="wz" id="btnNach" type="button" aria-label="Nächste Seite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="wz" id="btnPlus" type="button" aria-label="Nächste Seite fotografieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10v6M9 13h6"/></svg></button>
   </footer>
 </section>
 
@@ -124,26 +112,28 @@
   <b id="aTitel">Bitte warten …</b>
   <div class="balken"><i id="aBalken"></i></div>
   <p class="grau" id="aText"></p>
-  <p class="klein grau">Lass den Bildschirm an. Alles passiert auf diesem Gerät.</p>
+  <button class="knopf2" id="aAbbrechen" type="button" hidden>Abbrechen</button>
 </div></div>
 
-<div class="blatt" id="meBlatt" hidden><div class="karte formular">
-  <div class="blattKopf"><button class="link" id="meAbbrechen" type="button">Abbrechen</button><b>Meine Daten</b><button class="link fett" id="meSichern" type="button">Sichern</button></div>
-  <p class="klein grau">Wird in jedem Dokument gesucht und immer geschwärzt, auch wenn nur der Vor- oder Nachname dasteht. Bleibt nur auf diesem Gerät.</p>
-  <div class="feldgruppe">
-    <label>Vorname<input id="meV" autocomplete="off" autocapitalize="words"></label>
-    <label>Nachname<input id="meN" autocomplete="off" autocapitalize="words"></label>
-    <label>Straße und Hausnummer<input id="meS" autocomplete="off"></label>
-    <label>PLZ<input id="meP" inputmode="numeric" autocomplete="off"></label>
-    <label>Ort<input id="meO" autocomplete="off"></label>
-    <label>Geburtsdatum<input id="meG" inputmode="numeric" placeholder="TT.MM.JJJJ" autocomplete="off"></label>
-    <label>Geburtsort<input id="meB" autocomplete="off"></label>
-  </div>
-  <label class="lang">Meine Nummern (Kunden-Nr., Aktenzeichen, IBAN …), eine pro Zeile<textarea id="meZ" rows="3"></textarea></label>
-  <label class="lang">Weitere Namen (Familie, Kollegen), einer pro Zeile<textarea id="meL" rows="3"></textarea></label>
+<div class="blatt" id="liBlatt" hidden><div class="karte formular">
+  <div class="blattKopf"><button class="link" id="liAbbrechen" type="button">Abbrechen</button><b>Meine Liste</b><button class="link fett" id="liSichern" type="button">Sichern</button></div>
+  <p class="klein grau">Nur was hier steht, wird geschwärzt. Die Liste bleibt auf diesem Gerät.</p>
+  <div class="eintrag"><label for="li-namen">Namen</label><small id="lh-namen">Vor- und Nachname, eine Person pro Zeile. Der Nachname wird auch allein gefunden.</small><textarea id="li-namen" rows="3" placeholder="Max Mustermann
+Anna Mustermann" aria-describedby="lh-namen lp-namen" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"></textarea><p class="problem" id="lp-namen" role="alert"></p></div>
+  <div class="eintrag"><label for="li-geburt">Geburtsdaten</label><small id="lh-geburt">Ein Datum pro Zeile.</small><textarea id="li-geburt" rows="2" placeholder="07.01.1986" aria-describedby="lh-geburt lp-geburt" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p class="problem" id="lp-geburt" role="alert"></p></div>
+  <div class="eintrag"><label for="li-adressen">Adressen</label><small id="lh-adressen">Eine Adresse pro Zeile. Die Postleitzahl wird überall schwarz, wo sie steht.</small><textarea id="li-adressen" rows="3" placeholder="Musterstraße 12, 45130 Essen" aria-describedby="lh-adressen lp-adressen" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"></textarea><p class="problem" id="lp-adressen" role="alert"></p></div>
+  <div class="eintrag"><label for="li-nummern">Nummern</label><small id="lh-nummern">BG-Nummer, Aktenzeichen, Kundennummer, Vertragskonto, IBAN, Telefon. Schreib die Nummer selbst ab, eine pro Zeile.</small><textarea id="li-nummern" rows="3" placeholder="35502//0012345
+99887766" aria-describedby="lh-nummern lp-nummern" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p class="problem" id="lp-nummern" role="alert"></p></div>
+  <div class="eintrag"><label for="li-sonstiges">Sonstiges</label><small id="lh-sonstiges">E-Mail oder jedes andere Wort, eins pro Zeile.</small><textarea id="li-sonstiges" rows="2" placeholder="max@beispiel.de" aria-describedby="lh-sonstiges lp-sonstiges" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p class="problem" id="lp-sonstiges" role="alert"></p></div>
 </div></div>
 
-<div class="toast" id="toast" hidden></div>
+<div class="blatt" id="gefBlatt" hidden><div class="karte formular">
+  <div class="blattKopf"><button class="link" id="gefListeAuf" type="button">Liste ändern</button><b>Gefunden</b><button class="link fett" id="gefZu" type="button">Schließen</button></div>
+  <div class="gruppe" id="gefListe"></div>
+  <p class="klein grau">„Nicht gefunden“ heißt: Es steht nicht im Brief, oder es war schlecht lesbar. Schau im Zweifel selbst nach.</p>
+</div></div>
+
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script src="lib/pdf-lib.min.js"></script>
 <script src="bild.js"></script>

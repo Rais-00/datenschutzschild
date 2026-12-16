@@ -1,10 +1,12 @@
 /* DatenSchutzSchild – Leseprogramm im Hintergrund (PaddleOCR PP-OCRv6 tiny).
    Läuft in einem eigenen Hintergrund-Thread auf dem Gerät. Holt nur eigene Dateien, sendet nichts.
    Speicher: onnxruntime 1.18 ohne „geteilten Speicher“ – reserviert keine 4 GB (iPhone-Problem der neueren Versionen).
-   Nachrichten:  {typ:'start', hashes}            -> {typ:'bereit'} | {typ:'fehler'}
-                 {typ:'lesen', id, grau, w, h}    -> {typ:'woerter', id, woerter} | {typ:'fehler', id} */
+   Auch Geradeziehen, Drehen und Licht ausgleichen passiert hier, damit der Bildschirm nie einfriert.
+   Nachrichten:  {typ:'start', hashes}              -> {typ:'bereit'} | {typ:'fehler'}
+                 {typ:'seite', id, rgba, w, h, foto, lang} -> {typ:'seite', id, rgba, w, h, woerter, info} | {typ:'fehler', id}
+                 unterwegs: {typ:'stand', id, text, anteil} */
 'use strict';
-importScripts('lib/ort/ort.wasm-core.min.js');
+importScripts('lib/ort/ort.wasm-core.min.js', 'bild.js');
 
 const MODELL = { det: 'modelle/lesen/det.onnx', rec: 'modelle/lesen/rec.onnx', dict: 'modelle/lesen/dict.txt' };
 let M = null, HASH = {};
@@ -59,8 +61,22 @@ function flaechen(prob, dw, dh, th, lab, x0, y0, x1, y1, startId) {
   return { boxes: out, next: id };
 }
 
+// Wortgrenzen genau machen: Der Balken muss den ganzen Buchstaben bedecken, nicht nur dessen Mitte.
+// Vom geschätzten Rand nach außen gehen, bis eine Lücke ohne Tinte kommt (höchstens bis zum Nachbarwort).
+function raender(gray, w, words, ab) {
+  const W = words.slice(ab);
+  const alt = W.map(v => [v.x0, v.x1]);
+  W.forEach((v, i) => {
+    const h = v.y1 - v.y0, a = Math.max(0, Math.round(v.y0 + h * 0.15)), b = Math.round(v.y1 - h * 0.15), luecke = Math.max(2, Math.round(h * 0.09));
+    const tinte = x => { let n = 0; for (let y = a; y < b; y++) if (gray[y * w + x] < 140) n++; return n > 1 && n < (b - a) * 0.97; };
+    const geh = (x, dir, stop) => { let leer = 0, letzte = x; for (let k = 0; k < h * 1.2; k++) { const X = Math.round(x + dir * k); if (X < 0 || X >= w || (stop - X) * dir <= 0) break; if (tinte(X)) { leer = 0; letzte = X; } else if (++leer >= luecke) break; } return letzte; };
+    const l = i ? alt[i - 1][1] : 0, r = i < W.length - 1 ? alt[i + 1][0] : w;
+    v.x0 = Math.min(v.x0, geh(v.x0 + h * 0.1, -1, l)); v.x1 = Math.max(v.x1, geh(v.x1 - h * 0.1, 1, r));
+  });
+}
+
 const RH = 48;
-async function lesen(gray, w, h, limit) {
+async function lesen(gray, w, h, limit, stand) {
   const LIM = limit || 1600;
   const s = Math.min(1, LIM / Math.max(w, h));
   const dw = Math.max(32, Math.round(w * s / 32) * 32), dh = Math.max(32, Math.round(h * s / 32) * 32);
@@ -114,12 +130,14 @@ async function lesen(gray, w, h, limit) {
     const lw = L.x1 - L.x0, lh = L.y1 - L.y0; if (lw < 4 || lh < 4) continue;
     items.push({ L, lw, lh, W: Math.max(16, Math.min(3200, Math.round(RH * lw / lh))) });
   }
+  // Liegt die Schrift quer? Dann sind die gefundenen Zeilen höher als breit
+  { const lang = items.filter(i => i.lw > i.lh * 2).length, hoch = items.filter(i => i.lh > i.lw * 2).length; if (hoch > lang * 1.5 && hoch >= 4 && stand) return { quer: true, words }; }
   items.sort((a, b) => a.W - b.W);
   const BS = 6;
   for (let i = 0; i < items.length;) {
     const grp = [items[i]]; let j = i + 1;
     while (j < items.length && grp.length < BS && items[j].W <= items[i].W * 1.35 + 16) { grp.push(items[j]); j++; }
-    i = j;
+    i = j; if (stand) stand(i / items.length);
     const WB = grp[grp.length - 1].W, n = grp.length;
     const t = new Float32Array(n * 3 * RH * WB);
     grp.forEach((it, b) => {
@@ -146,7 +164,7 @@ async function lesen(gray, w, h, limit) {
         else if (bi !== 0 && bi === prev && seq.length) seq[seq.length - 1].k2 = k;
         prev = bi;
       }
-      const step = (WB / T) * (lw / W); let cur = null;
+      const step = (WB / T) * (lw / W); let cur = null; const erstes = words.length;
       const flush = () => {
         if (cur && cur.t.trim()) {
           const wx0 = Math.max(L.x0, L.x0 + cur.k0 * step - step * 0.3), wx1 = Math.min(L.x1, L.x0 + (cur.k1 + 1) * step + step * 0.3);
@@ -160,15 +178,60 @@ async function lesen(gray, w, h, limit) {
       };
       for (const sq of seq) {
         if (sq.ch === ' ') { flush(); continue; }
+        if (cur && /^[^\d:]*\p{L}[^\d:]*:$/u.test(cur.t) && /[\p{L}\d]/u.test(sq.ch)) flush();      // „Name:Mustermann“ = zwei Wörter
         if (!cur) cur = { t: '', k0: sq.k, k1: sq.k, ps: 0 };
         cur.t += sq.ch; cur.k1 = sq.k2 || sq.k; cur.ps += sq.p;
       }
       flush();
+      raender(gray, w, words, erstes);
     });
     try { o.dispose && o.dispose(); } catch (e) { }
   }
   words.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
-  return words;
+  return { quer: false, words };
+}
+
+// Wie gut ließ sich die Seite lesen? (0 bis 1, nach Zeichen gewichtet)
+function guete(ws) { let n = 0, s = 0; for (const w of ws) { n += w.t.length; s += w.c * w.t.length; } return n ? s / n : 0; }
+const anzahl = ws => ws.reduce((a, w) => a + (w.c > 0.8 ? w.t.length : 0), 0);
+
+// Eine ganze Seite: Blatt finden, gerade ziehen, richtig herum drehen, lesen
+async function seite(m) {
+  const stand = (text, anteil) => self.postMessage({ typ: 'stand', id: m.id, text, anteil });
+  let B = { d: new Uint8ClampedArray(m.rgba), w: m.w, h: m.h }; m.rgba = null; const info = [];
+  stand('Blatt wird gerade gezogen …', 0.05);
+  let qd = null;
+  if (m.foto) {
+    const k = Math.max(1, Math.max(B.w, B.h) / 900), kw = Math.round(B.w / k), kh = Math.round(B.h / k);
+    const kl = Bild.kleiner(B.d, B.w, B.h, kw, kh); qd = Bild.findQuad(Bild.toGray(kl, kw * kh), kw, kh);
+    if (qd) {
+      const pts = qd.pts.map(([a, b]) => [a * B.w / kw, b * B.h / kh]); const L = Math.max(qd.qw, qd.qh) * k, f = Math.min(1, m.lang / L);
+      const W = Math.round(qd.qw * k * f), H = Math.round(qd.qh * k * f);
+      B = { d: Bild.warp(B.d, B.w, B.h, pts, W, H), w: W, h: H }; info.push('Blatt gefunden');
+    }
+  }
+  { const f = m.lang / Math.max(B.w, B.h); if (f < 1) { const W = Math.round(B.w * f), H = Math.round(B.h * f); B = { d: Bild.kleiner(B.d, B.w, B.h, W, H), w: W, h: H }; } }
+  const versuch = async (n, a, z) => {
+    let S = n ? Bild.viertel(B.d, B.w, B.h, n) : B;
+    let g = Bild.flatten(Bild.toGray(S.d, S.w * S.h), S.w, S.h); const winkel = Bild.schraeglage(g, S.w, S.h);
+    if (Math.abs(winkel) >= 0.3) { S = Bild.drehen(S.d, S.w, S.h, winkel); g = Bild.flatten(Bild.toGray(S.d, S.w * S.h), S.w, S.h); }
+    let mn = 255, mx = 0; for (let i = 0; i < g.length; i += 97) { if (g[i] < mn) mn = g[i]; if (g[i] > mx) mx = g[i]; }
+    if (mx - mn < 8) return { S, words: [], quer: false, n, leer: true };
+    const r = await lesen(g, S.w, S.h, m.limit, v => stand('Text wird gelesen …', a + v * (z - a)));
+    return { S, words: r.words, quer: r.quer, n, winkel };
+  };
+  stand('Text wird gesucht …', 0.12);
+  let best = await versuch(0, 0.15, 0.95);
+  // Quer oder auf dem Kopf fotografiert? Dann die anderen Richtungen probieren und die beste nehmen
+  const q = best.quer, schlecht = !best.leer && (q || guete(best.words) < 0.75);
+  if (schlecht) for (const n of q ? [1, 3] : [2]) {
+    stand('Blatt wird gedreht …', 0.3); const v = await versuch(n, 0.3, 0.95);
+    if (!v.quer && (best.quer || anzahl(v.words) > anzahl(best.words) * 1.2)) best = v;
+    if (!best.quer && guete(best.words) > 0.85) break;
+  }
+  if (best.n) info.push('richtig herum gedreht'); if (Math.abs(best.winkel || 0) >= 0.3) info.push(best.winkel.toFixed(1).replace('.', ',') + '° ausgeglichen');
+  const rgba = best.S.d.buffer;
+  self.postMessage({ typ: 'seite', id: m.id, rgba, w: best.S.w, h: best.S.h, woerter: best.words, guete: guete(best.words), info: info.join(', ') }, [rgba]);
 }
 
 self.onmessage = async e => {
@@ -178,11 +241,10 @@ self.onmessage = async e => {
       HASH = m.hashes || {};
       if (!M) await start();
       self.postMessage({ typ: 'bereit', id: m.id });
-    } else if (m.typ === 'lesen') {
+    } else if (m.typ === 'seite') {
       if (!M) await start();
-      const woerter = await lesen(new Uint8Array(m.grau), m.w, m.h, m.limit);
-      self.postMessage({ typ: 'woerter', id: m.id, woerter });
-    }
+      await seite(m);
+    } else throw new Error('Unbekannter Auftrag');      // z. B. von einer noch offenen alten Version
   } catch (err) {
     self.postMessage({ typ: 'fehler', id: m.id, text: String((err && err.message) || err) });
   }
