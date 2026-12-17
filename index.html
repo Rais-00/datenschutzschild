@@ -48,7 +48,7 @@
   <div class="gruppe">
     <button class="zeile" id="btnListe" type="button"><span class="symbol orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="text"><b id="liTitel">Noch leer</b><small id="liInfo"></small></span><span class="pfeil"></span></button>
   </div>
-  <p class="fuss">Geschwärzt wird nur, was du hier einträgst. Alles andere bleibt lesbar.</p>
+  <p class="fuss">Geschwärzt wird nur, was du hier einträgst. Bei fast gleichen Wörtern fragt die App dich.</p>
 
   <h2 class="gruppentitel">Hilfe</h2>
   <div class="gruppe">
@@ -77,6 +77,7 @@
   </header>
   <div class="hinweis rot" id="warnung" hidden></div>
   <button class="gefunden" id="btnGefunden" type="button"><span class="punkt"></span><span id="gefText"></span><span class="pfeil"></span></button>
+  <button class="gefunden frage" id="btnFast" type="button" hidden><span class="punkt"></span><span id="fastText"></span><span class="pfeil"></span></button>
   <div class="buehne" id="buehne"><canvas id="cv" role="img" aria-label="Der Brief. Wort antippen: schwarz oder wieder frei"></canvas><canvas id="balken" aria-hidden="true"></canvas>
     <div class="zoom"><button id="zPlus" type="button" aria-label="Größer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zMinus" type="button" aria-label="Kleiner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
   </div>
@@ -125,6 +126,13 @@ Anna Mustermann" aria-describedby="lh-namen lp-namen" autocomplete="off" autocor
   <div class="eintrag"><label for="li-nummern">Nummern</label><small id="lh-nummern">BG-Nummer, Aktenzeichen, Kundennummer, Vertragskonto, IBAN, Telefon. Schreib die Nummer selbst ab, eine pro Zeile.</small><textarea id="li-nummern" rows="3" placeholder="35502//0012345
 99887766" aria-describedby="lh-nummern lp-nummern" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p class="problem" id="lp-nummern" role="alert"></p></div>
   <div class="eintrag"><label for="li-sonstiges">Sonstiges</label><small id="lh-sonstiges">E-Mail oder jedes andere Wort, eins pro Zeile.</small><textarea id="li-sonstiges" rows="2" placeholder="max@beispiel.de" aria-describedby="lh-sonstiges lp-sonstiges" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><p class="problem" id="lp-sonstiges" role="alert"></p></div>
+</div></div>
+
+<div class="blatt" id="fastBlatt" role="dialog" aria-modal="true" aria-labelledby="fastTitel" hidden><div class="karte formular">
+  <div class="blattKopf"><span class="platzhalter"></span><b id="fastTitel">Fast gleich</b><button class="link fett" id="fastZu" type="button">Schließen</button></div>
+  <p class="klein grau" id="fastInfo"></p>
+  <div id="fastListe"></div>
+  <button class="knopf2" id="fastAlle" type="button">Alle offenen schwärzen</button>
 </div></div>
 
 <div class="blatt" id="gefBlatt" hidden><div class="karte formular">

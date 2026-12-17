@@ -71,10 +71,14 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .hinweis.rot { background: #ffebee; color: #8a1c1c; }
 @media (prefers-color-scheme: dark) { .hinweis.rot { background: #3a1414; color: #ffb4b4; } }
 .gefunden { flex: none; display: flex; align-items: center; gap: 8px; margin: 8px 10px; min-height: 44px; padding: 8px 14px; border-radius: 12px; background: var(--karte); font-size: 15px; font-weight: 600; text-align: left; }
-.gefunden #gefText { flex: 1; }
+.gefunden #gefText, .gefunden #fastText { flex: 1; }
 .gefunden .punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); flex: none; }
 .gefunden.gut .punkt { background: var(--gruen); }
 .gefunden .pfeil { width: 9px; height: 9px; border-top: 2px solid #c4c4c7; border-right: 2px solid #c4c4c7; transform: rotate(45deg); }
+#btnFast { margin-top: 0; }
+.gefunden.frage { background: #ffe58a; color: #3d2f00; }
+.gefunden.frage .punkt { background: #b87900; }
+.gefunden.frage .pfeil { border-color: #7a5c00; }
 .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; border-radius: 12px; background: var(--karte); box-shadow: 0 1px 6px rgba(0, 0, 0, .25); overflow: hidden; }
 .zoom button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--blau); }
 .zoom button + button { border-top: .5px solid var(--linie); }
@@ -127,5 +131,20 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 #gefListe .zahl { color: var(--grau); font-size: 14px; flex: none; }
 #gefListe .zahl.ja { color: var(--text); font-weight: 600; font-size: 17px; }
 #gefListe .leer { padding: 4px 16px; }
+
+/* Fast gleiche Wörter */
+.platzhalter { width: 84px; }
+.frageKarte { background: var(--hg); border-radius: 12px; border-left: 5px solid #f0b400; padding: 12px 14px; margin: 0 0 12px; }
+.frageKarte.fertig { border-left-color: var(--linie); }
+.frageKarte p { margin: 0; overflow-wrap: anywhere; }
+.frageKarte .wort { font-size: 19px; font-weight: 600; }
+.frageKarte .wort small { font-size: 14px; font-weight: 400; color: var(--grau); }
+.frageKarte .liste { font-size: 15px; color: var(--grau); margin: 2px 0 8px; }
+.frageKarte .satz { font-size: 15px; margin-bottom: 4px; }
+.saetze { margin-bottom: 12px; }
+.frageKarte mark { background: #ffe58a; color: #3d2f00; border-radius: 4px; padding: 0 3px; }
+.wahl { display: flex; gap: 8px; }
+.wahl button { flex: 1; min-height: 46px; padding: 8px 6px; border-radius: 10px; background: var(--karte); border: 1.5px solid var(--linie); font-size: 16px; font-weight: 600; }
+.wahl button.an { border-color: var(--text); background: var(--text); color: var(--karte); }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--unten) + 90px); z-index: 60; background: rgba(30, 30, 32, .92); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; width: max-content; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }

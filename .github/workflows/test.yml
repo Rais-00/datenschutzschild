@@ -29,6 +29,9 @@ jobs:
       - name: Antippen und Kasten in Safari-Technik
         if: always()
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/tipp-test.js webkit http://localhost:8080/
+      - name: Rückfrage bei fast gleichen Wörtern in Safari-Technik
+        if: always()
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/fast-test.js webkit http://localhost:8080/
       - name: WebKit-Test
         if: always()
         run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node test/browser-test.js webkit http://localhost:8080/

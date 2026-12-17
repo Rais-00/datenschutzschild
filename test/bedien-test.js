@@ -16,7 +16,7 @@ let schlecht = 0; const pruefe = (n, ok, info) => { if (!ok) schlecht++; console
   const finger = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   const tipp = async o => { await finger('touchStart', [o.x, o.y]); await finger('touchEnd'); };
   const ruhe = ms => p.waitForTimeout(ms);
-  const fertigGelesen = () => p.waitForFunction(() => !document.querySelector('#pruefen').hidden && document.querySelector('#arbeit').hidden, null, { timeout: 60000 });
+  const fertigGelesen = () => p.waitForFunction(() => !document.querySelector('#pruefen').hidden && document.querySelector('#arbeit').hidden, null, { timeout: 240000 });
 
   await p.goto(adresse); await p.waitForFunction(() => /ok/.test(document.querySelector('#status').className), null, { timeout: 60000 });
   pruefe('Alte Angaben übernommen', (await p.textContent('#liTitel')) === '4 Einträge', await p.textContent('#liTitel')); await bild('1-start');

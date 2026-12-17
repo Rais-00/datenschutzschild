@@ -15,7 +15,8 @@ const FAELLE = [
   { datei: 'test/scan.pdf', name: 'Scan-PDF (2 Seiten)', art: 'A' },
   { datei: 'test/mahnung.pdf', name: 'Mahnung (PDF)', art: 'B' },
   { datei: 'test/foto-mahnung.jpg', name: 'Mahnung (Foto)', art: 'B' },
-  { datei: 'test/foto-mahnung.jpg', name: 'Leere Liste schwärzt nichts', art: 'LEER' }
+  { datei: 'test/foto-mahnung.jpg', name: 'Leere Liste schwärzt nichts', art: 'LEER' },
+  { datei: 'test/foto-mahnung.jpg', name: 'Fast gleicher Name: erst fragen, dann schwärzen', art: 'FAST' }
 ];
 // SCHWARZ: Wort -> wie oft es mindestens gefunden werden muss (und schwarz sein muss)
 // SICHTBAR: darf nie schwarz sein, weil es nicht auf der Liste steht
@@ -24,6 +25,7 @@ const ERWARTUNG = {
        SICHTBAR: ['jahresabrechnung', 'grüßen', 'kundenservice', '4711', 'erika', 'hafenweg', 'herrn', 'kundennummer', 'iban'] },
   B: { SCHWARZ: { 'mustermann': 2, 'musterstraße': 1, '45130': 1 },
        SICHTBAR: ['zahlungserinnerung', 'grüßen', 'schulz', 'jonas', 'stadtwerke', 'beispielbank', 'de12', 'm-2026-0912', '2026/48151', '551', '88412', 'lindenallee', 'becker', 'forderungsmanagement'] },
+  FAST: { SCHWARZ: {}, SICHTBAR: ['mustermann', 'musterstraße', 'schulz'] },
   LEER: { SCHWARZ: {}, SICHTBAR: ['mustermann', 'musterstraße', '45130'] }
 };
 async function gedreht(blob, n) {
@@ -68,7 +70,7 @@ async function lauf() {
     z0.sy.textContent = '✓'; z0.sy.className = 'symbol gruen'; z0.s.textContent = Math.round(performance.now() - ts) + ' ms';
     for (const f of FAELLE) {
       const z = zeile(f.name, null, 'läuft …'); $('#statusText').textContent = f.name;
-      const tf = performance.now(); let fehler = [], seiten = []; const ein = f.art === 'LEER' ? {} : LISTE;
+      const tf = performance.now(); let fehler = [], seiten = []; const ein = f.art === 'LEER' ? {} : f.art === 'FAST' ? { namen: 'Max Mistermann' } : LISTE; Regeln.vergiss();
       try {
         let blob = await (await fetch(f.datei, { cache: 'no-store' })).blob(); if (f.drehen) blob = await gedreht(blob, f.drehen);
         let quellen;
@@ -77,6 +79,10 @@ async function lauf() {
         for (const qu of quellen) { const sp = await Kern.seiteVerarbeiten(qu, ein); sp.__art = f.art; seiten.push(sp); }
         alle.push(...seiten);
         seiten.forEach((s, i) => pruefeSeite(s).forEach(x => fehler.push((seiten.length > 1 ? 'S' + (i + 1) + ' ' : '') + x)));
+        if (f.art === 'FAST') {
+          const F = Regeln.fragen(seiten); if (F.length !== 1 || F[0].anzahl !== 2 || !F[0].offen) fehler.push('falsche Rückfragen: ' + F.map(x => x.text).join(', '));
+          F.forEach(x => Regeln.antworte(x.key, true)); if (!seiten[0].words.filter(w => /mustermann/i.test(w.t)).every(Regeln.isOn)) fehler.push('nach „Schwärzen“ noch sichtbar');
+        }
       } catch (e) { fehler.push('Absturz: ' + (e && e.message)); }
       const ok = !fehler.length; if (!ok) ergebnis.ok = false;
       const ms = Math.round(performance.now() - tf);

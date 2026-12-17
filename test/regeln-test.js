@@ -64,6 +64,57 @@ for (const [l, Z] of EXTRA) { R.setze(l); R.eintraege().forEach(e => { if (e.pro
 R.setze(LISTE);
 // schlecht gelesene Wörter (geringe Sicherheit): kleine Fehler sind erlaubt
 for (const z of ['Herrn [Max Mustermamn]', 'Herrn [Max Mu5termann]', 'Herrn [Mex Mustermann]', '[Musterstrase 12]', 'Nr. [9988776G]', 'geb. [07.01.l986]', 'Frau Erika Schulz', 'Es soll so los sein']) pruefe('unscharf: ' + z, [z], 0.7);
+// Fast gleiche Wörter: gelb fragen, nie von selbst schwärzen. {…} = gelb, alles andere darf nicht gelb sein
+const GELB = [
+  [{ namen: 'Max Mistermann' }, ['Herrn {Max Mustermann}', 'Sehr geehrter Herr {Mustermann,}', 'Name: {Max Mustermann}', '{Mustermanns} Antrag', '{Mustermann,} [Max]', '[Max Mistermann]', 'Max Schneider', 'ein neues Muster']],
+  [{ namen: 'Max Mustermann' }, ['{Musterman}', '{Mustermmann}', '{Mustemrann}', '{Max Peter Mistermann}', '{M. Mistermann}', 'Herr {Mex} [Mustermann]', '[Mustermann,] {Mex}', '{mistermann@example.com}', 'Herr Meister', 'Max-Planck-Straße 5', 'Mustermannstraße 4', 'Stadtwerke Musterstadt']],
+  [{ namen: 'Max Beck' }, ['{Max Beek}', 'Frau Bock', 'Herr Beek', 'Max Schulz']],
+  [{ namen: 'Khalid El Amrani\nStephan Meier' }, ['Herr {Khalid El Amrany}', 'Herr {Amrany}', 'Herr {Khalit} [El Amrani]', 'Hallo {Khalit,}', 'Khalit Schneider', '{Stefan} [Meier]', 'Herr {Meyer}', '{Stefan Meyer}', 'Meine Miete']],
+  [{ namen: 'Erika Kunze\nPeter Klein\nWei Li' }, ['Sehr geehrter Kunde', 'Sehr geehrte Frau {Kunze-}'.replace('{Kunze-}', '[Kunze]'), 'kleine Kinder', 'nach SGB II', 'Es sei denn']],
+  [{ namen: 'Tim Freitag' }, ['Herr {Freytag}', 'am [Freitag]']],
+  [{ geburt: '07.01.1986' }, ['geb. {07.01.1968}', 'geb. {08.01.1986}', 'Datum 07.01.2026', 'geb. 09.12.1977']],
+  [{ adressen: 'Musterstraße 12, 45130 Essen\nBismarckstraße 7\nGartenstraße 3' }, ['{Mustrestraße 12}', '{Bismarkstr. 7,} [45130 Essen]', 'Mustrestraße 14', 'Marienstraße 3', '45131 Essen', 'im Garten', 'Gartenstraße 5', 'Gartenstraße 99']],
+  [{ namen: 'Thomas Bauer' }, ['Herr {Bauar}', '{Thomas Baver}', 'Herr {Baver}', 'Herr [Baur]', 'im Bau']],
+  [{ namen: 'Max Mustermann' }, ['[Max Mustermann] Az 5', '[Mustermann] 12', 'Herr {Mistermann} Az']],
+  [{ geburt: '03.11.2025' }, ['Datum 03.12.2025', 'geb. am {03.12.2025}']],
+  [{ nummern: '12345678\n4711\n0201 4455667' }, ['Kundennummer {12345687}', 'Kd {1234567}', 'Nr. 12349978', 'Nr. 4712', 'Tel. {0201 4455668}', 'Tel. 0201 4455999', 'Betrag 1.234,56 EUR']],
+  [{ sonstiges: 'max@beispiel.de\nFahrradclub Nord' }, ['Mail {max@beispeil.de}', 'Verein {Fahradclub Nord}', 'info@example.com']]
+];
+for (const [l, Z] of GELB) { R.setze(l); for (const z of Z) {
+  zusatz++; R.vergiss(); const soll = (z.match(/\{[^}]*\}/g) || []).join(' ').replace(/[{}]/g, ''); const t = z.replace(/[{}]/g, '');
+  const { s } = seite([t], 1), gelb = s.words.filter(w => R.offeneFragen(w).length).map(w => w.t).join(' '); pruefe('mit Gelb: ' + z, [t], 1);
+  if (gelb !== soll) { falsch++; console.log('FEHLER gelb in: ' + z + '\n   gelb: ' + gelb + '\n   soll: ' + soll); }
+  // „Schwärzen“ macht genau die gelben Wörter zusätzlich schwarz, „Nicht schwärzen“ lässt sie lesbar
+  const vorher = s.words.filter(R.isOn).length, n = s.words.filter(w => R.offeneFragen(w).length).length; R.fragen([s]).forEach(f => R.antworte(f.key, true));
+  if (s.words.filter(R.isOn).length !== vorher + n || R.fragen([s]).some(f => f.offen)) { falsch++; console.log('FEHLER Antwort Ja: ' + z); }
+  R.fragen([s]).forEach(f => R.antworte(f.key, false)); if (s.words.filter(R.isOn).length !== vorher || R.gelbeOf(s).length) { falsch++; console.log('FEHLER Antwort Nein: ' + z); }
+} }
+R.vergiss(); R.setze({ namen: 'Max Mistermann\nAnna Mistermann' });
+{ // ein Wort, viele Stellen, zwei Seiten, zwei passende Einträge = EINE Frage
+  const a = seite(['Herrn Max Mustermann', 'Sehr geehrter Herr Mustermann,', 'MUSTERMANN']).s, b = seite(['Frau Anna Mustermann']).s, f = R.fragen([a, b]); zusatz++;
+  if (f.length !== 1 || f[0].anzahl !== 4 || !f[0].offen || f[0].n.length !== 2) { falsch++; console.log('FEHLER eine Frage', f); }
+  R.antworte(f[0].key, true); zusatz++; if (![a, b].every(s => s.words.filter(w => /muster|max|anna/i.test(w.t)).every(R.isOn)) || [a, b].some(s => s.words.filter(w => /herr|frau|sehr/i.test(w.t)).some(R.isOn))) { falsch++; console.log('FEHLER gilt für alle Stellen'); }
+  R.vergiss(true); if (R.fragen([a, b])[0].antwort !== true) { falsch++; console.log('FEHLER Ja bleibt'); } R.vergiss(); if (!R.fragen([a, b])[0].offen) { falsch++; console.log('FEHLER vergessen'); }
+}
+{ // Funde der zweiten neutralen Prüfung
+  const gelb = s => s.words.filter(w => R.offeneFragen(w).length).map(w => w.t).join(' '), schwarz = s => s.words.filter(R.isOn).map(w => w.t).join(' ');
+  const soll = (name, ist, s) => { zusatz++; if (ist !== s) { falsch++; console.log('FEHLER ' + name + '\n   ist:  ' + ist + '\n   soll: ' + s); } };
+  // kurzer Name gilt auch dort, wo kein Vorname daneben steht, auch auf anderen Seiten
+  R.setze({ namen: 'Max Beck' }); R.vergiss(); const a = seite(['Herrn Max Beek', 'Sehr geehrter Herr Beek,']).s, b = seite(['Frau Beek wohnt dort', 'die beeker Straße']).s; let f = R.fragen([a, b]);
+  soll('Beek ist eine Frage', f.length + ' ' + f[0].anzahl + ' ' + f[0].stellen.length, '1 3 3'); soll('Beek gelb', gelb(a) + '|' + gelb(b), 'Max Beek Beek,|Beek');
+  R.antworte(f[0].key, true); soll('Beek überall schwarz', schwarz(a) + '|' + schwarz(b), 'Max Beek Beek,|Beek');
+  // von Hand geschwärzt, danach Liste geändert: was gelb ist, ist auch eine offene Frage
+  R.vergiss(); R.setze({}); const c = seite(['Herrn Max Mustermann']).s; R.umschalten(c.words[2]); R.setze({ namen: 'Max Mistermann' }); R.detect(c); f = R.fragen([c]); soll('Gelb = offen', gelb(c) + ' ' + f.length + ' ' + f[0].offen, 'Max 1 true');
+  // verschiedene Wörter sind verschiedene Fragen
+  R.setze({ namen: 'Carsten Meier' }); soll('Karstens und Karsten getrennt', R.fragen([seite(['Frau Karstens', 'Herrn Karsten Meier']).s]).map(x => x.text).sort().join(' '), 'Karsten Karstens');
+  R.setze({ nummern: '12345678' }); soll('Nummern getrennt', String(R.fragen([seite(['Nr. 1234567', 'Nr. 12345675']).s]).length), '2');
+  R.setze({ geburt: '11.12.1968' }); soll('Daten getrennt', String(R.fragen([seite(['geb. 1.12.1968', 'geb. 11.2.1968']).s]).length), '2');
+  // zweimal von Hand umgeschaltet: späterer Eintrag wirkt trotzdem
+  R.setze({}); const d = seite(['Herrn Murat Yilmaz']).s; R.umschalten(d.words[2]); R.umschalten(d.words[2]); R.setze({ namen: 'Murat Yilmaz' }); R.detect(d); soll('Umschalten hält nichts fest', schwarz(d), 'Murat Yilmaz');
+  R.umschalten(d.words[2]); soll('Von Hand freigeben geht', schwarz(d), 'Murat');
+}
+{ const V2 = V; R.setze({ namen: 'Max Mistermann' }); const { s } = seite([V2 + 'Herr Muster-', 'mann, wir schreiben']), f = R.fragen([s]); zusatz++; if (f.length !== 1 || f[0].text !== 'Mustermann') { falsch++; console.log('FEHLER getrenntes Wort', f); }
+  const g = R.fragen([seite([V2 + 'Herr Max', 'Mustermann wohnt dort']).s]); zusatz++; if (g.length !== 1) { falsch++; console.log('FEHLER Name über zwei Zeilen', g); } }
 // Leere Liste schwärzt nichts
 R.setze({}); pruefe('leere Liste', ['Herrn Max Mustermann 45130 Essen 99887766']);
 // Einträge ohne Nummer werden gemeldet

@@ -1,5 +1,6 @@
 /* DatenSchutzSchild – Schwärz-Regeln. Läuft nur auf dem Gerät, sendet nichts.
    Grundsatz: Geschwärzt wird NUR, was der Nutzer in seine Liste eingetragen hat. Die App rät nicht.
+   Fast gleiche Wörter („Mistermann“ statt „Mustermann“) werden nur gelb markiert: Der Nutzer entscheidet.
    Die Liste hat fünf Felder (je Zeile ein Eintrag): namen, geburt, adressen, nummern, sonstiges. */
 (function (G) {
 'use strict';
@@ -15,6 +16,7 @@ const ALS_ZIFFER = { o: '0', i: '1', l: '1', s: '5', b: '8', z: '2' };
 function wortForm(t) {           // für Namen, Straßen, Wörter
   return falten(t).replace(/[^\p{L}\d]/gu, '').replace(/stra(ss?|b|8)e$/, 'str').replace(/([aou])e/g, '$1').replace(/[0158i]/g, c => ALS_BUCHSTABE[c]);
 }
+const langForm = t => falten(t).replace(/[^\p{L}\d]/gu, '').replace(/stra(ss?|b|8)e$/, 'str').replace(/[0158i]/g, c => ALS_BUCHSTABE[c]);   // wie wortForm, aber „ue“ bleibt „ue“
 function zahlForm(t) {           // für Nummern: O=0, I=l=1, S=5, B=8, Z=2
   return falten(t).replace(/[^\p{L}\d]/gu, '').replace(/[oilsbz]/g, c => ALS_ZIFFER[c]);
 }
@@ -33,6 +35,22 @@ function abstand(a, b, max) {    // wie viele Zeichen sind verschieden?
     for (let j = 1; j <= b.length; j++) { n[j] = Math.min(v[j] + 1, n[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (n[j] < mn) mn = n[j]; }
     if (mn > max) return max + 1;
     v = n;
+  }
+  return v[b.length];
+}
+// Wie abstand, aber zwei vertauschte Buchstaben zählen als EIN Fehler („Mustemrann“)
+function tippfehler(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let u = null, v = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const n = [i]; let mn = i;
+    for (let j = 1; j <= b.length; j++) {
+      n[j] = Math.min(v[j] + 1, n[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) n[j] = Math.min(n[j], u[j - 2] + 1);
+      if (n[j] < mn) mn = n[j];
+    }
+    if (mn > max + 1) return max + 1;
+    u = v; v = n;
   }
   return v[b.length];
 }
@@ -67,7 +85,7 @@ function datumEintrag(t) {
 
 // Kurze Wörter (unter 4 Buchstaben, z. B. „Li“) müssen genau passen, sonst träfe „Li“ auch „SGB II“
 const kurzRoh = t => { const f = falten(t).replace(/[^\p{L}]/gu, ''); return f.length < 4 ? f : ''; };
-const teil = t => ({ ziel: form(t), roh: kurzRoh(t) });
+const teil = t => ({ ziel: form(t), roh: kurzRoh(t), txt: t, lang: stuecke(t).map(langForm).join('') });
 const NUR_PARTIKEL = /^(von|van|vom|zu|zur|zum|de|del|della|der|den|dem|da|dos|ter|ten|abu|abd|bin|ibn|und|y)$/i;
 
 // Ein Name: „Max Müller“, „Müller, Max“, „Max von der Heide“ oder nur „Max“
@@ -122,8 +140,8 @@ function adressAuftraege(text) {
     }
     // Straße + erste Hausnummer; „Hinterhaus“, „2. OG“ dahinter ist für die Suche egal. „17. Juni“ ist keine Hausnummer
     const s = teilText.match(/^(.*?\p{L}.*?)\s*(?<!\d)(\d{1,4})(?!\d)(?!\.\s*\p{L})/u);
-    if (s) A.push({ art: 'strasse', ziel: form(s[1]), nr: s[2] });
-    else if (/\p{L}/u.test(teilText)) A.push(/(stra(ß|ss)e|str\.?|weg|platz|allee|gasse|ring|damm|ufer)$/i.test(teilText) ? { art: 'strasse', ziel: form(teilText), nr: '' } : { art: 'wort', ...teil(teilText), gross: gross(teilText) });
+    if (s) A.push({ art: 'strasse', ziel: form(s[1]), nr: s[2], txt: s[1] });
+    else if (/\p{L}/u.test(teilText)) A.push(/(stra(ß|ss)e|str\.?|weg|platz|allee|gasse|ring|damm|ufer)$/i.test(teilText) ? { art: 'strasse', ziel: form(teilText), nr: '', txt: teilText } : { art: 'wort', ...teil(teilText), gross: gross(teilText) });
     else A.push(...nummerAuftraege(teilText));
   }
   return A;
@@ -182,8 +200,14 @@ function suchbar(ws) {
     return { s, von, start, ende };
   };
   let roh = ''; const pos = ws.map(w => { const a = roh.length; roh += w.t + ' '; return [a, a + w.t.length]; });
-  return { ws, W: bau(wortForm), Z: bau(zahlForm), roh, pos };
+  // F: jedes Wort vereinheitlicht · klar: alles sicher gelesen, dann braucht es keine Suche nach Lesefehlern
+  return { ws, W: bau(wortForm), Z: bau(zahlForm), lang() { return this.L = this.L || bau(langForm); }, roh, pos, F: ws.map(w => form(w.t)), klar: ws.every(w => w.c === undefined || w.c >= SICHER) };
 }
+// Schneller Vorab-Test: Welche Zeichen kommen vor? Zu verschieden = kann nicht fast gleich sein (spart fast die ganze Rechenzeit)
+const bit = c => { const k = c.charCodeAt(0); return 1 << (k >= 97 ? (k - 97) % 26 : 26 + k % 6); };
+const zeichen = t => { let m = 0; for (const c of t) m |= bit(c); return m; };
+const anzahlBits = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+const zuVerschieden = (F, a, n, Z, max) => { F.bits = F.bits || Array.from(F.s, bit); let m = 0; for (let x = a; x < a + n; x++) m |= F.bits[x]; return anzahlBits(m ^ Z) > max; };
 const sicherheit = (ws, i, j) => { let c = 1; for (let k = i; k <= j; k++) c = Math.min(c, ws[k].c === undefined ? 1 : ws[k].c); return c; };
 
 // Ziel in einem Abschnitt suchen -> [[erstes Wort, letztes Wort], …]
@@ -191,10 +215,10 @@ function suche(A, F, ziel, immerUngenau) {
   const R = []; if (!ziel) return R;
   let ab = -1;
   while ((ab = F.s.indexOf(ziel, ab + 1)) >= 0) if (F.start.has(ab) && F.ende.has(ab + ziel.length)) R.push([F.von[ab], F.von[ab + ziel.length - 1], true]);
-  const k = ziel.length < 5 ? 0 : ziel.length < 9 ? 1 : 2; if (!k) return R;
-  const K = [];
+  const k = ziel.length < 5 ? 0 : ziel.length < 9 ? 1 : 2; if (!k || (!immerUngenau && A.klar)) return R;
+  const K = [], Z = zeichen(ziel);
   for (const a of F.start) for (let n = Math.max(1, ziel.length - k); n <= ziel.length + k; n++) {
-    const b = a + n; if (!F.ende.has(b)) continue; const i = F.von[a], j = F.von[b - 1];
+    const b = a + n; if (!F.ende.has(b) || zuVerschieden(F, a, n, Z, 2 * k)) continue; const i = F.von[a], j = F.von[b - 1];
     if (!immerUngenau && sicherheit(A.ws, i, j) >= SICHER) continue;
     const d = abstand(F.s.slice(a, b), ziel, k); if (d <= k) K.push([i, j, d]);
   }
@@ -221,7 +245,7 @@ const lies = {
     for (const [i, j] of sucheTeil(A, t)) if ((!t.gross || gross(A.ws[i].t) || /@/.test(A.ws[i].t)) && !heisstNach(A.ws[j].t)) treffer(i, j);
   },
   name(A, t, treffer) {
-    const { ws } = A, F = ws.map(w => form(w.t)), ok = i => (gross(ws[i].t) || /@/.test(ws[i].t)) && !heisstNach(ws[i].t);
+    const { ws, F } = A, ok = i => (gross(ws[i].t) || /@/.test(ws[i].t)) && !heisstNach(ws[i].t);
     const vorn = new Set(); for (const v of t.vor) for (const [i, j] of sucheTeil(A, v)) if (ok(i)) for (let k = i; k <= j; k++) vorn.add(k);
     const unsicher = w => (w.c === undefined ? 1 : w.c) < SICHER;
     const istVor = i => ws[i] && (vorn.has(i) || t.vor.some(v => (F[i].length === 1 && F[i] === v.ziel[0] && gross(ws[i].t)) || (gross(ws[i].t) && unsicher(ws[i]) && aehnlich(F[i], v.ziel))));
@@ -286,12 +310,103 @@ const lies = {
   }
 };
 
+// ---------- Fast gleiche Wörter: nur fragen, nie von selbst schwärzen ----------
+// Ein Zeichen Unterschied, bei langen Wörtern (ab 9 Buchstaben) zwei. Kurze Wörter nur, wenn der Rest des Namens daneben steht.
+const stufe = n => n < 5 ? 0 : n < 9 ? 1 : 2;
+const kahl = t => String(t).replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '');
+const ohnePh = t => t.replace(/ph/g, 'f');                    // Stephan = Stefan
+const unterschied = (a, b, k) => Math.max(1, tippfehler(ohnePh(a), ohnePh(b), k));
+function sucheFast(F, ziel, k) {                                // -> [[erstes Wort, letztes Wort, Unterschied], …]
+  const R = []; if (!k) return R; const Z = zeichen(ziel), max = 2 * k + (/ph|f/.test(ziel) ? 3 : 0);
+  for (const a of F.start) for (let n = Math.max(2, ziel.length - k - 1); n <= ziel.length + k + 1; n++) {
+    if (!F.ende.has(a + n) || zuVerschieden(F, a, n, Z, max)) continue;
+    const t = F.s.slice(a, a + n); if (t === ziel) continue;    // genau gleich: darüber haben die Regeln oben schon entschieden
+    const d = unterschied(t, ziel, k); if (d <= k) R.push([F.von[a], F.von[a + n - 1], d]);
+  }
+  return R;
+}
+// Alltagswörter („Kunde“ bei „Kunze“) nicht fragen, außer der Eintrag ist selbst so ein Wort
+const alltag = (ws, i, j, txt) => i === j && KEIN_NAME.test(kahl(ws[i].t)) && !KEIN_NAME.test(kahl(txt));
+// Ein Name oder Wort. Aus zwei Wörtern zusammengesetzt („Es sei“ = „Essel“) nur bei langen oder mehrteiligen Einträgen
+// kurz = auch sehr kurze Wörter (ab 3 Buchstaben), der Aufrufer prüft dann die Nachbarwörter
+function fastTeil(A, t, kurz) {
+  const { ws } = A, knapp = kurz && !stufe(t.lang.length) && t.lang.length >= 3 ? 1 : 0;
+  const L = []; for (const [F, z] of t.lang !== t.ziel ? [[A.W, t.ziel], [A.lang(), t.lang]] : [[A.W, t.ziel]]) {
+    const k = stufe(z.length) || knapp; L.push(...sucheFast(F, z, k)); if (z.length >= 4) L.push(...sucheFast(F, z + 's', k).filter(([, j]) => /s[^\p{L}]*$/iu.test(ws[j].t)));
+  }
+  // Ein Wort zu viel dabei („Mistermann Az“)? Dann zählt die kürzere Stelle
+  const kuerzer = (i, j, d) => i < j && [A.F.slice(i, j), A.F.slice(i + 1, j + 1)].some(x => { const s = x.join(''); return s === t.ziel || unterschied(s, t.ziel, d) <= d; });
+  return L.filter(([i, j, d]) => (i === j || t.ziel.length >= 9 || stuecke(t.txt).length > 1) && ws.slice(i, j + 1).every(w => /\p{L}/u.test(w.t)) && !kuerzer(i, j, d) && !heisstNach(ws[j].t) && !alltag(ws, i, j, t.txt));
+}
+const fast = {
+  wort(A, t, frage) { for (const [i, j, d] of fastTeil(A, t)) if (!t.gross || gross(A.ws[i].t) || /@/.test(A.ws[i].t)) frage(i, j, d); },
+  name(A, t, frage) {
+    const { ws, F } = A, ok = i => !!ws[i] && (gross(ws[i].t) || /@/.test(ws[i].t)) && !heisstNach(ws[i].t);
+    const genau = T => { const S = new Set(); for (const v of T) for (const [i, j] of sucheTeil(A, v)) if (ok(i) || ok(j)) for (let k = i; k <= j; k++) S.add(k); return S; };
+    const vorn = genau(t.vor), hinten = genau(t.kern ? [t.nach, t.kern] : [t.nach]);
+    // Steht der Vorname daneben (genau, als Buchstabe oder fast gleich), reichen auch kurze Wörter: „Max Beek“ bei „Max Beck“
+    const nahVor = i => ok(i) && !alltag(ws, i, i, '') && t.vor.some(v => Math.min(v.ziel.length, F[i].length) >= 3 && unterschied(F[i], v.ziel, 1) <= 1);
+    const istVor = i => ok(i) && (vorn.has(i) || nahVor(i) || t.vor.some(v => F[i].length === 1 && F[i] === v.ziel[0]));
+    const trennt = i => /[;:.]$/.test(ws[i].t) && F[i].length > 1;
+    for (const z of t.kern ? [t.nach, t.kern] : [t.nach]) {
+      const k = stufe(z.lang.length);
+      for (const [i, j, d] of fastTeil(A, z, true)) {
+        if (!ok(i) && !(j > i && ok(j))) continue;
+        let a = i, b = j;
+        while (istVor(a - 1) && !trennt(a - 1) && !/,$/.test(ws[a - 1].t)) a--;
+        if (a === i && vorn.has(i - 2) && nachnameMoeglich(ws[i - 1]) && !trennt(i - 1) && !trennt(i - 2)) a = i - 2;      // „Max Peter Mistermann“
+        if (/,$/.test(ws[j].t) || a === i) while (b < j + 3 && istVor(b + 1) && !trennt(b)) b++;
+        if (k || a < i || b > j) frage(i, j, d, a, b);
+      }
+    }
+    for (const v of t.vor) {
+      for (const i of hinten) for (const n of [i - 1, i + 1]) if (ws[n] && !hinten.has(n) && !vorn.has(n) && nahVor(n) && !trennt(Math.min(i, n)) && (n < i || /,$/.test(ws[i].t))) frage(n, n, 1);
+      if (!t.allein) continue;
+      for (const [i, j, d] of fastTeil(A, v)) {
+        if (!ok(i)) continue;
+        const n = ws[j + 1] || A.weiter;                        // anderer Nachname dahinter = andere Person
+        if (n && nachnameMoeglich(n) && !/[,;:.!?)]$/.test(ws[j].t) && !(ws[i - 1] && VORNAME_FELD.test(ws[i - 1].t)) && !hinten.has(j + 1)) continue;
+        frage(i, j, d);
+      }
+    }
+  },
+  strasse(A, t, frage) {
+    const { ws } = A, L = t.ziel.replace(/str$/, '').length, k = stufe(L);
+    for (const [i, j, d] of sucheFast(A.W, t.ziel, k || (L >= 3 ? 1 : 0))) {
+      if (!ws.slice(i, j + 1).some(w => gross(w.t)) || !/\p{L}/u.test(ws[j].t) || alltag(ws, i, j, t.txt)) continue;
+      const klebt = ws[j].t.match(/\p{L}\.?(\d+)\s?[a-zA-Z]?$/u), n = ws[j + 1], nr = klebt ? klebt[1] : n && (n.t.match(/^(\d{1,4})(?:[a-zA-Z]?|[-\/].*)[,.;)]?$/) || [])[1];
+      if (nr && t.nr ? nr !== t.nr : !k) continue;             // andere Hausnummer = andere Adresse
+      frage(i, j, d, i, nr && !klebt ? j + 1 : j);
+    }
+  },
+  // Nummern: erst ab 8 Ziffern und nur ein Fehler, sonst ist es meist einfach eine andere Nummer
+  zahl(A, t, frage) {
+    if (t.iban || t.ziffern < 8) return; const nur = w => w && /^\d+$/.test(w.t);
+    for (const [i, j, d] of sucheFast(A.Z, t.ziel, 1)) {
+      const text = A.ws.slice(i, j + 1).map(w => w.t).join(' ');
+      if (ziffern(text) < t.ziffern - 1 || datumsangaben(text).length || nur(A.ws[i - 1]) || nur(A.ws[j + 1])) continue;
+      frage(i, j, d);
+    }
+  },
+  // Geburtsdatum mit einem Zahlendreher. Daten aus den letzten zwei Jahren sind meist Briefdaten: nur fragen, wenn „geb.“ davor steht
+  datum(A, t, frage) {
+    const z = x => String(x.d).padStart(2, '0') + String(x.m).padStart(2, '0') + x.j;
+    for (const g of datumsangaben(A.roh)) {
+      if (g.kurz || tippfehler(z(g), z(t), 1) !== 1 || (g.j > new Date().getFullYear() - 2 && !/geb/i.test(A.roh.slice(Math.max(0, g.a - 25), g.a)))) continue;
+      const I = []; A.pos.forEach((p, i) => { if (p[0] < g.b && p[1] > g.a) I.push(i); }); if (I.length) frage(I[0], I[I.length - 1], 1, I[0], I[I.length - 1], 'd' + z(g));
+    }
+  }
+};
+// Antworten des Nutzers, gelten für das ganze Dokument: Schlüssel -> true (schwärzen) / false (nicht)
+const ANTWORT = new Map();
+
 let E = [];
 function setze(liste) { E = uebersetzen(liste); }
 
 // Schwärzt auf einer Seite alles, was auf der Liste steht. w.hit = Nummern der gefundenen Einträge
 function detect(p) {
-  for (const w of p.words) w.hit = [];
+  for (const w of p.words) { w.hit = []; w.fast = []; }
+  const nochmal = [];       // alle durchsuchten Abschnitte, für die Suche nach fast gleichen Wörtern
   const merke = (w, n) => { if (!w.hit.includes(n)) w.hit.push(n); };
   p.treffer = E.map(() => 0);
   const S = p.rowsW.map(abschnitte);
@@ -321,35 +436,92 @@ function detect(p) {
   S.forEach((teile, r) => teile.forEach(A => {
     const N = darunter(A, r), l = A.ws[A.ws.length - 1];
     A.weiter = N && l.x1 > rechts - (rechts - links) * 0.15 ? N.ws[0] : null;      // Text läuft in der nächsten Zeile weiter
-    lauf(A);
+    lauf(A); nochmal.push([A]);
     if (!N) return;
     if (/\p{L}-$/u.test(l.t) && /^\p{Ll}/u.test(N.ws[0].t)) {                         // getrennt: „Muster-“ / „mann“
-      const beide = { ...l, t: l.t.slice(0, -1) + N.ws[0].t, hit: [...l.hit] }, m = A.ws.length - 1;
-      lauf(suchbar([...A.ws.slice(0, -1), beide, ...N.ws.slice(1, 8)]), (i, j) => i <= m && j >= m);
+      const beide = { ...l, t: l.t.slice(0, -1) + N.ws[0].t, hit: [...l.hit], aus: [l, N.ws[0]] }, m = A.ws.length - 1;
+      const B = suchbar([...A.ws.slice(0, -1), beide, ...N.ws.slice(1, 8)]), ueber = (i, j) => i <= m && j >= m;
+      lauf(B, ueber); nochmal.push([B, ueber]);
       for (const n of beide.hit) { merke(l, n); merke(N.ws[0], n); }
     } else {                                                                          // umgebrochen: IBAN, Datum, Name über zwei Zeilen
-      const a = A.ws.slice(-8), b = N.ws.slice(0, 8); lauf(suchbar([...a, ...b]), (i, j) => i < a.length && j >= a.length);
+      const a = A.ws.slice(-8), b = N.ws.slice(0, 8), B = suchbar([...a, ...b]), ueber = (i, j) => i < a.length && j >= a.length;
+      lauf(B, ueber); nochmal.push([B, ueber]);
     }
   }));
+  fastGleiche(p, nochmal);
 }
 
-const isOn = w => w.user !== undefined ? w.user : !!(w.hit && w.hit.length);
+// Schlüssel einer Frage: gleiche Schreibweise (groß/klein und Satzzeichen egal) = gleiche Frage. Nichts anderes zusammenwerfen!
+const schluessel = t => falten(t).replace(/[^\p{L}\d]/gu, '');
+// Sucht fast gleiche Wörter. Ergebnis: p.fast = [{ key, text, d, kern: [Wörter], alle: [mit Vorname], n: [Nummern der Einträge] }], w.fast = [Schlüssel]
+function fastGleiche(p, abschnitteAlle) {
+  const K = [];
+  for (const [A, ueber] of abschnitteAlle) E.forEach((e, n) => {
+    for (const t of e.auftraege) if (fast[t.art]) fast[t.art](A, t, (i, j, d, a = i, b = j, key) => {
+      if (ueber && !ueber(a, b)) return;
+      const echt = (x, y) => A.ws.slice(x, y + 1).flatMap(w => w.aus || [w]);
+      const kern = echt(i, j); if (kern.every(w => w.hit.length)) return;                // ist schon schwarz
+      const text = kahl(A.ws.slice(i, j + 1).map(w => w.t).join(' '));
+      K.push({ key: key || schluessel(text), text, d, kern, alle: echt(a, b), n: [n] });
+    });
+  });
+  p.fast = [];
+  for (const k of K.sort((x, y) => x.d - y.d || y.alle.length - x.alle.length)) {
+    const da = p.fast.find(f => f.kern.some(w => k.kern.includes(w)));                  // dieselbe Stelle nur einmal fragen
+    if (da) { if (!da.n.includes(k.n[0])) da.n.push(k.n[0]); continue; }
+    p.fast.push(k); for (const w of k.alle) if (!w.fast.includes(k.key)) w.fast.push(k.key);
+  }
+}
+const antworte = (key, wert) => { if (wert === undefined) ANTWORT.delete(key); else ANTWORT.set(key, wert); };
+const vergiss = nurNein => { for (const [k, v] of [...ANTWORT]) if (!nurNein || !v) ANTWORT.delete(k); };
+// Gelb = der Nutzer muss noch entscheiden
+const offeneFragen = w => w.user === undefined && !isOn(w) ? (w.fast || []).filter(k => !ANTWORT.has(k)) : [];
+// „Max Beek“ gefunden? Dann gehört auch „Herr Beek“ auf jeder anderen Seite dazu: gleiche Schreibweise = gleiche Frage
+function verknuepfen(seiten) {
+  const M = new Map(); for (const s of seiten) for (const f of s.fast || []) if (f.kern.length === 1 && /\p{L}/u.test(f.text) && !M.has(f.key)) M.set(f.key, f);
+  if (M.size) for (const s of seiten) for (const w of s.words) {
+    if (w.hit.length || !gross(w.t) || heisstNach(w.t)) continue; if (w.schl === undefined) w.schl = schluessel(w.t);
+    const f = M.get(w.schl); if (!f || w.fast.includes(f.key)) continue;
+    w.fast.push(f.key); s.fast.push({ ...f, kern: [w], alle: [w] });
+  }
+}
+// Alle Fragen über alle Seiten, jedes Wort nur einmal: [{ key, text, d, n, anzahl, stellen: [{ seite, vor, mitte, nach }], antwort, offen }]
+function fragen(seiten) {
+  verknuepfen(seiten);
+  const M = new Map();
+  seiten.forEach((s, nr) => (s.fast || []).forEach(f => {
+    let g = M.get(f.key);
+    if (!g) M.set(f.key, g = { key: f.key, text: f.text, d: f.d, n: [], anzahl: 0, stellen: [], antwort: ANTWORT.get(f.key), offen: false });
+    if (g.stellen.length < 20) {                                  // Umgebung der Stelle, gleiche Sätze nur einmal
+      const z = s.rowsW.find(r => r.includes(f.kern[0])) || f.kern, a = z.indexOf(f.kern[0]), b = Math.max(a, z.indexOf(f.kern[f.kern.length - 1]));
+      const T = (x, y) => z.slice(Math.max(0, x), y).map(w => w.t).join(' '), st = { seite: nr, vor: T(a - 4, a), mitte: T(a, b + 1), nach: T(b + 1, b + 5) };
+      if (!g.stellen.some(x => x.vor === st.vor && x.nach === st.nach)) g.stellen.push(st);
+    }
+    g.anzahl++; f.n.forEach(n => { if (!g.n.includes(n)) g.n.push(n); }); if (f.alle.some(w => offeneFragen(w).includes(f.key))) g.offen = true;
+  }));
+  return [...M.values()];
+}
+// Wort von Hand umschalten. Entspricht das Ergebnis der Automatik, wird nichts festgehalten (sonst bliebe es später trotz Eintrag lesbar)
+function umschalten(w) { const soll = !isOn(w); w.user = undefined; if (isOn(w) !== soll) w.user = soll; }
+
+const isOn = w => w.user !== undefined ? w.user : !!(w.hit && w.hit.length) || (w.fast || []).some(k => ANTWORT.get(k) === true);
 const inBox = (m, x, y) => x >= m.x0 && x <= m.x1 && y >= m.y0 && y <= m.y1;
 // Rechtecke, die geschwärzt werden (Wörter einer Zeile werden zu einem Balken verbunden)
-function rectsOf(p) {
+function balken(p, an) {
   const R = [];
   for (const row of p.rowsW) {
     let cur = null;
     for (const w of row) {
-      if (!isOn(w)) { cur = null; continue; }
+      if (!an(w)) { cur = null; continue; }
       const h = w.y1 - w.y0, pad = Math.max(2, h * 0.12), px = Math.max(3, h * 0.2);
       const r = [w.x0 - px, w.y0 - pad, w.x1 + px, w.y1 + pad];
       if (cur && r[0] - cur[2] < h * 1.2) { cur[0] = Math.min(cur[0], r[0]); cur[1] = Math.min(cur[1], r[1]); cur[2] = Math.max(cur[2], r[2]); cur[3] = Math.max(cur[3], r[3]); }
       else { cur = r; R.push(cur); }
     }
   }
-  for (const m of p.manual) R.push([m.x0, m.y0, m.x1, m.y1]);
   return R;
 }
-G.Regeln = { FELDER, uebersetzen, setze, eintraege: () => E, detect, toRows, rectsOf, isOn, inBox };
+const rectsOf = p => [...balken(p, isOn), ...p.manual.map(m => [m.x0, m.y0, m.x1, m.y1])];
+const gelbeOf = p => balken(p, w => offeneFragen(w).length > 0);      // nur für die Anzeige, kommt nie in die Datei
+G.Regeln = { FELDER, uebersetzen, setze, eintraege: () => E, detect, toRows, rectsOf, gelbeOf, isOn, inBox, fragen, offeneFragen, antworte, vergiss, umschalten };
 })(typeof self !== 'undefined' ? self : globalThis);

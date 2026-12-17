@@ -132,11 +132,14 @@ async function seiteVerarbeiten(q, liste, stand, abbruch) {
   return s;
 }
 function alleNeuPruefen(seiten, liste) { Regeln.setze(liste); seiten.forEach(s => Regeln.detect(s)); }
-function seiteFrei(s) { if (s) { s.blob = null; s.mini = ''; s.words = []; s.rowsW = []; } }
+function seiteFrei(s) { if (s) { s.blob = null; s.mini = ''; s.words = []; s.rowsW = []; s.fast = []; } }
 // Bild fertig entpackt, damit Zoomen und Verschieben flüssig läuft
 async function bildFuerAnzeige(blob) { if (self.createImageBitmap) try { return await createImageBitmap(blob); } catch (e) { log('Anzeige-Bild: ' + e.message); } return bildLaden(blob); }
 // Wie oft wurde jeder Eintrag der Liste gefunden (über alle Seiten)?
-function gefunden(seiten) { return Regeln.eintraege().map((e, n) => ({ feld: e.feld, text: e.text, problem: e.problem, n: seiten.reduce((a, s) => a + ((s.treffer && s.treffer[n]) || 0), 0) })); }
+function gefunden(seiten) {
+  const ja = Regeln.fragen(seiten).filter(f => f.antwort === true);
+  return Regeln.eintraege().map((e, n) => ({ feld: e.feld, text: e.text, problem: e.problem, n: seiten.reduce((a, s) => a + ((s.treffer && s.treffer[n]) || 0), 0) + ja.filter(f => f.n.includes(n)).reduce((a, f) => a + f.anzahl, 0) }));
+}
 
 // ---------- Geschwärzte PDF bauen (Schwärzung fest ins Bild eingebrannt) ----------
 async function pdfBauen(seiten, fortschritt) {

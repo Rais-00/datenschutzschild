@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Bedienung (Start, Liste, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '2.1';
+const VERSION = '2.2';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 50;
 
@@ -53,7 +53,7 @@ const eingabe = () => { const L = LEER(); for (const k of Regeln.FELDER) L[k] = 
 function problemeZeigen(E) { for (const k of Regeln.FELDER) $('#lp-' + k).textContent = E.filter(e => e.feld === k && e.problem).map(e => '„' + e.text + '“: ' + e.problem).join(' '); }
 function listeAuf() {
   for (const k of Regeln.FELDER) feld(k).value = LISTE[k] || '';
-  problemeZeigen([]); listeGemerkt = ''; $('#gefBlatt').hidden = true; $('#liBlatt').hidden = false; $('#liBlatt .karte').scrollTop = 0;
+  problemeZeigen([]); listeGemerkt = ''; $('#gefBlatt').hidden = $('#fastBlatt').hidden = true; $('#liBlatt').hidden = false; $('#liBlatt .karte').scrollTop = 0;
 }
 $('#btnListe').onclick = listeAuf;
 $('#liAbbrechen').onclick = () => {
@@ -62,7 +62,8 @@ $('#liAbbrechen').onclick = () => {
   $('#liBlatt').hidden = true; updateVersuchen();
 };
 $('#liSichern').onclick = () => {
-  LISTE = eingabe(); const ok = speichere('dss3-liste', LISTE); listeZeigen();
+  const vorher = JSON.stringify(LISTE); LISTE = eingabe(); if (JSON.stringify(LISTE) !== vorher) Regeln.vergiss(true);      // neue Liste: „Nicht schwärzen“ nochmal fragen
+  const ok = speichere('dss3-liste', LISTE); listeZeigen();
   if (seiten.length) { Kern.alleNeuPruefen(seiten, LISTE); if (!$('#pruefen').hidden) geaendert(); }
   const E = Regeln.uebersetzen(LISTE), fehler = E.filter(e => e.problem), jetzt = JSON.stringify(LISTE);
   if (fehler.length && listeGemerkt !== jetzt) {        // einmal hinweisen, beim zweiten „Sichern“ schließen
@@ -194,6 +195,8 @@ function malen() {
   bx.setTransform(k, 0, 0, k, -V.ox * k, -V.oy * k);
   bx.fillStyle = vorschau ? '#000' : 'rgba(0,0,0,.72)';
   for (const r of Regeln.rectsOf(s)) bx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+  // Gelb = noch offen. Nur hier auf dem Bildschirm, die fertige Datei kennt kein Gelb
+  if (!vorschau) { bx.fillStyle = 'rgba(255,196,0,.45)'; for (const r of Regeln.gelbeOf(s)) bx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }
   if (zug && zug.x1 !== undefined) {
     const x = Math.min(zug.x, zug.x1), y = Math.min(zug.y, zug.y1), b = Math.abs(zug.x1 - zug.x), t = Math.abs(zug.y1 - zug.y);
     bx.fillStyle = 'rgba(0,122,255,.25)'; bx.fillRect(x, y, b, t); bx.strokeStyle = '#007aff'; bx.lineWidth = 2 / V.s; bx.strokeRect(x, y, b, t);
@@ -222,6 +225,9 @@ function geaendert() {
   $('#btnGefunden').className = 'gefunden' + (ja ? ' gut' : '');
   $('#gefText').textContent = !G.length ? 'Deine Liste ist leer' : ja ? ja + ' von ' + G.length + (G.length === 1 ? ' Eintrag' : ' Einträgen') + ' gefunden' : 'Nichts aus deiner Liste gefunden';
   const n = Regeln.rectsOf(s).length; $('#zaehler').textContent = n + (n === 1 ? ' Stelle' : ' Stellen') + ' auf dieser Seite schwarz';
+  // Die Leiste bleibt nach dem Entscheiden stehen: So springt der Brief nicht, und man kann es sich anders überlegen
+  const F = Regeln.fragen(seiten), offen = F.filter(f => f.offen).length, b = $('#btnFast'); b.hidden = !F.length; b.className = 'gefunden ' + (offen ? 'frage' : 'gut');
+  $('#fastText').textContent = offen === 1 ? '1 Wort ist fast gleich – schwärzen?' : offen ? offen + ' Wörter sind fast gleich – schwärzen?' : 'Fast gleiche Wörter sind entschieden';
   zeichne();
 }
 $('#btnGefunden').onclick = () => {
@@ -233,6 +239,34 @@ $('#btnGefunden').onclick = () => {
   if (!L.children.length) L.append(el('p', 'klein grau leer', 'In deiner Liste steht noch nichts.'));
   $('#gefBlatt').hidden = false;
 };
+
+// ---------- Fast gleiche Wörter: du entscheidest, einmal für alle Stellen ----------
+function fastAuf(vorFertig) {
+  fastZeigen(); if (!$('#fastListe').children.length) return;
+  $('#fastInfo').textContent = vorFertig ? 'Bitte entscheide noch bei diesen Wörtern. Danach tippst du wieder auf „Fertig“.' : 'Diese Wörter sind fast wie deine Einträge. Deine Antwort gilt für alle Stellen im Dokument. Einzelne Stellen kannst du danach im Brief antippen.';
+  $('#toast').hidden = true; $('#gefBlatt').hidden = true; $('#fastBlatt').hidden = false; $('#fastBlatt .karte').scrollTop = 0;
+}
+function fastZeigen() {
+  const L = $('#fastListe'), F = Regeln.fragen(seiten), E = Regeln.eintraege(); L.innerHTML = '';
+  for (const f of F) {
+    const k = el('div', 'frageKarte' + (f.offen ? '' : ' fertig')), w = el('p', 'wort', f.text + ' '), saetze = el('div', 'saetze'), wahl = el('div', 'wahl');
+    w.append(el('small', '', f.anzahl + '× gefunden'));
+    for (const st of f.stellen.slice(0, 4)) {                       // zeigt die Stellen, damit man verschiedene Personen erkennt
+      const z = el('p', 'satz'); z.append(seiten.length > 1 ? 'S. ' + (st.seite + 1) + ': ' : '', st.vor ? '… ' + st.vor + ' ' : '', el('mark', '', st.mitte), st.nach ? ' ' + st.nach + ' …' : ''); saetze.append(z);
+    }
+    if (f.stellen.length > 4) saetze.append(el('p', 'satz grau', 'und weitere Stellen'));
+    for (const [wert, text] of [[true, 'Schwärzen'], [false, 'Nicht schwärzen']]) {
+      const b = el('button', f.antwort === wert ? 'an' : '', text); b.type = 'button'; b.setAttribute('aria-pressed', f.antwort === wert); b.setAttribute('aria-label', f.text + ': ' + text);
+      b.dataset.k = f.key + '|' + wert;
+      b.onclick = () => { Regeln.antworte(f.key, wert); geaendert(); fastZeigen(); const n = [...L.querySelectorAll('button')].find(x => x.dataset.k === b.dataset.k); if (n) n.focus({ preventScroll: true }); }; wahl.append(b);
+    }
+    k.append(w, el('p', 'liste', 'In deiner Liste: ' + f.n.map(n => E[n] && E[n].text).filter(Boolean).join(', ')), saetze, wahl); L.append(k);
+  }
+  const offen = F.filter(f => f.offen); $('#fastAlle').hidden = offen.length < 2; $('#fastZu').textContent = offen.length ? 'Schließen' : 'Weiter';
+}
+$('#btnFast').onclick = () => fastAuf();
+$('#fastZu').onclick = () => { $('#fastBlatt').hidden = true; };
+$('#fastAlle').onclick = () => { Regeln.fragen(seiten).filter(f => f.offen).forEach(f => Regeln.antworte(f.key, true)); geaendert(); fastZeigen(); };
 $('#gefZu').onclick = () => { $('#gefBlatt').hidden = true; };
 $('#gefListeAuf').onclick = listeAuf;
 function streifenZeigen() {
@@ -327,13 +361,20 @@ function antippen(s, x, y) {
     const d = Math.max(0, w.x0 - x, x - w.x1) + Math.abs((w.y0 + w.y1) / 2 - y); if (d < bd) { bd = d; best = w; }
   }
   if (!best) { toast('Hier ist kein erkanntes Wort. Nimm „Kasten“ und zieh darüber.'); return null; }
-  const alt = best.user; best.user = !Regeln.isOn(best); geaendert(); return () => { best.user = alt; };
+  const offen = Regeln.offeneFragen(best);
+  if (offen.length) {                                          // gelbes Wort: gleich alle Stellen schwärzen
+    const n = Regeln.fragen(seiten).filter(f => offen.includes(f.key)).reduce((a, f) => a + f.anzahl, 0);
+    offen.forEach(k => Regeln.antworte(k, true)); geaendert(); if (n > 1) toast('Alle ' + n + ' Stellen mit diesem Wort sind jetzt schwarz.');
+    return () => offen.forEach(k => Regeln.antworte(k));
+  }
+  const alt = best.user; Regeln.umschalten(best); geaendert(); return () => { best.user = alt; };
 }
 
 // ---------- Fertig: PDF bauen und teilen ----------
 let ergebnis = null;
 $('#btnFertig').onclick = async () => {
   if (!seiten.length || arbeitet) return;
+  if (Regeln.fragen(seiten).some(f => f.offen)) { fastAuf(true); return; }      // erst entscheiden, dann fertig
   if (!seiten.some(s => Regeln.rectsOf(s).length) && !confirm('Es ist noch nichts geschwärzt. Trotzdem weiter?')) return;
   arbeitet = true; wachAn(); bildWeg();
   try {
@@ -354,7 +395,7 @@ $('#btnTeilen').onclick = async () => {
 $('#btnNochmal').onclick = () => { ergebnis = null; pruefenAuf(); };
 $('#btnNeu').onclick = () => neuesDokument();
 function neuesDokument() {
-  seiten.forEach(Kern.seiteFrei); seiten = []; akt = 0; ergebnis = null; tipp = null; bildWeg();
+  seiten.forEach(Kern.seiteFrei); seiten = []; akt = 0; ergebnis = null; tipp = null; bildWeg(); Regeln.vergiss();
   vorschau = false; $('#btnVorschau').classList.remove('an'); wartetZeigen(); zeige('start'); updateVersuchen();
 }
 
