@@ -18,8 +18,10 @@ const pw = require('playwright'), path = require('path');
 
   await p.setInputFiles('#inFoto', foto('foto-mahnung.jpg')); await gelesen(1); await ruhe(800);
   let s = await stand(), f = await farbe('Mustermann'); pruefe('Fast gleicher Name ist gelb, nicht schwarz', s.alle === 2 && s.gelb === 2 && s.schwarz === 0 && f[0] > 200 && f[1] > 140 && f[2] < 60, JSON.stringify(s) + ' Farbe ' + f);
-  pruefe('Hinweis-Leiste da', /^1 Wort ist fast gleich/.test(await p.textContent('#fastText')), await p.textContent('#fastText')); await bild('f1-gelb');
+  pruefe('Hinweis-Leiste da', /^1 Wort fast gleich/.test(await p.textContent('#fastText')), await p.textContent('#fastText')); await bild('f1-gelb');
   await p.click('#btnVorschau'); pruefe('Vorschau ohne Gelb', (await farbe('Mustermann'))[3] === 0); await p.click('#btnVorschau');
+  // Leiste bleibt einzeilig, auch auf kleinem Handy und mit langem Text
+  await p.setViewportSize({ width: 320, height: 568 }); await ruhe(200); const hoch = await p.evaluate(() => { const t = document.querySelector('#fastText'), a = t.textContent; const H = []; for (const x of [a, 'Fast gleich: alles entschieden', '12 Wörter fast gleich – schwärzen?']) { t.textContent = x; H.push(document.querySelector('#btnFast').offsetHeight + (t.scrollWidth > t.clientWidth ? ' gekürzt' : '')); } t.textContent = a; return H; }); pruefe('Leiste bleibt einzeilig (320 px)', hoch.every(x => parseInt(x) === 44), hoch.join(', ')); await p.setViewportSize({ width: 393, height: 780 }); await ruhe(300);
   // „Fertig“ geht erst nach der Entscheidung
   await p.click('#btnFertig'); await ruhe(300); pruefe('Fertig fragt erst nach', await p.isVisible('#fastBlatt') && !await p.isVisible('#ergebnis') && await p.locator('.frageKarte').count() === 1);
   pruefe('Nichts ist vorausgewählt', await p.locator('.wahl .an').count() === 0); pruefe('Text der Frage', /Mustermann 2× gefunden/.test(await p.textContent('.frageKarte')) && /In deiner Liste: Max Mistermann/.test(await p.textContent('.frageKarte')), (await p.textContent('.frageKarte')).replace(/\s+/g, ' ')); await bild('f2-frage');

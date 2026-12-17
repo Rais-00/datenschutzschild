@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Bedienung (Start, Liste, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '2.2';
+const VERSION = '2.3';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 50;
 
@@ -227,7 +227,7 @@ function geaendert() {
   const n = Regeln.rectsOf(s).length; $('#zaehler').textContent = n + (n === 1 ? ' Stelle' : ' Stellen') + ' auf dieser Seite schwarz';
   // Die Leiste bleibt nach dem Entscheiden stehen: So springt der Brief nicht, und man kann es sich anders überlegen
   const F = Regeln.fragen(seiten), offen = F.filter(f => f.offen).length, b = $('#btnFast'); b.hidden = !F.length; b.className = 'gefunden ' + (offen ? 'frage' : 'gut');
-  $('#fastText').textContent = offen === 1 ? '1 Wort ist fast gleich – schwärzen?' : offen ? offen + ' Wörter sind fast gleich – schwärzen?' : 'Fast gleiche Wörter sind entschieden';
+  $('#fastText').textContent = offen === 1 ? '1 Wort fast gleich – schwärzen?' : offen ? offen + ' Wörter fast gleich – schwärzen?' : 'Fast gleich: alles entschieden';
   zeichne();
 }
 $('#btnGefunden').onclick = () => {

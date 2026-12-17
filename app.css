@@ -71,7 +71,7 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .hinweis.rot { background: #ffebee; color: #8a1c1c; }
 @media (prefers-color-scheme: dark) { .hinweis.rot { background: #3a1414; color: #ffb4b4; } }
 .gefunden { flex: none; display: flex; align-items: center; gap: 8px; margin: 8px 10px; min-height: 44px; padding: 8px 14px; border-radius: 12px; background: var(--karte); font-size: 15px; font-weight: 600; text-align: left; }
-.gefunden #gefText, .gefunden #fastText { flex: 1; }
+.gefunden #gefText, .gefunden #fastText { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* immer eine Zeile, sonst springt der Brief */
 .gefunden .punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); flex: none; }
 .gefunden.gut .punkt { background: var(--gruen); }
 .gefunden .pfeil { width: 9px; height: 9px; border-top: 2px solid #c4c4c7; border-right: 2px solid #c4c4c7; transform: rotate(45deg); }
