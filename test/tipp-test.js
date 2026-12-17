@@ -4,7 +4,7 @@ const pw = require('playwright'), path = require('path');
 (async () => {
   const b = await pw[process.argv[2] || 'chromium'].launch();
   const p = await (await b.newContext({ viewport: { width: 393, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })).newPage();
-  let fehler = 0; const pruefe = (n, ok, x) => { if (!ok) fehler++; console.log((ok ? 'OK     ' : 'FEHLER ') + n + (x === undefined ? '' : ' (' + x + ')')); };
+  let fehler = 0; const pruefe = (n, ok, x) => { if (!ok) { fehler++; if (process.env.GITHUB_ACTIONS) console.log('::error::' + n + ' ' + (x === undefined ? '' : x)); } console.log((ok ? 'OK     ' : 'FEHLER ') + n + (x === undefined ? '' : ' (' + x + ')')); };
   p.on('pageerror', e => pruefe('Fehler im Hintergrund', false, e.message));
   await p.addInitScript(() => localStorage.setItem('dss3-liste', JSON.stringify({ namen: 'Max Mustermann', geburt: '', adressen: '', nummern: '', sonstiges: '' })));
   await p.goto(process.argv[3] || 'http://localhost:8091/');
@@ -39,4 +39,4 @@ const pw = require('playwright'), path = require('path');
   await p.evaluate(() => { const c = document.querySelector('#cv'); for (const i of [21, 22]) c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: i, isPrimary: i === 21, pointerType: 'touch', clientX: 100 + i, clientY: 400, bubbles: true })); });
   await runde('Nach verlorenem Finger-Signal');
   await b.close(); console.log(fehler ? fehler + ' FEHLER' : 'ANTIPPEN UND KASTEN BESTANDEN'); process.exit(fehler ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e); if (process.env.GITHUB_ACTIONS) console.log('::error::Abbruch ' + String(e.message).split('\n').slice(0, 3).join(' ')); process.exit(1); });

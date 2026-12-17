@@ -4,7 +4,7 @@ const pw = require('playwright'), path = require('path');
 (async () => {
   const b = await pw[process.argv[2] || 'chromium'].launch();
   const p = await (await b.newContext({ viewport: { width: 393, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
-  let fehler = 0; const pruefe = (n, ok, x) => { if (!ok) fehler++; console.log((ok ? 'OK     ' : 'FEHLER ') + n + (x === undefined ? '' : ' (' + x + ')')); };
+  let fehler = 0; const pruefe = (n, ok, x) => { if (!ok) { fehler++; if (process.env.GITHUB_ACTIONS) console.log('::error::' + n + ' ' + (x === undefined ? '' : x)); } console.log((ok ? 'OK     ' : 'FEHLER ') + n + (x === undefined ? '' : ' (' + x + ')')); };
   const ruhe = ms => p.waitForTimeout(ms), bild = n => process.argv[4] ? p.screenshot({ path: path.join(process.argv[4], n + '.png') }) : null, foto = n => path.join(__dirname, n);
   p.on('pageerror', e => pruefe('Fehler im Hintergrund', false, e.message)); p.on('dialog', d => { pruefe('Unerwartetes Fenster', false, d.message()); d.accept(); });
   await p.addInitScript(() => { if (!localStorage.getItem('dss3-liste')) localStorage.setItem('dss3-liste', JSON.stringify({ namen: 'Max Mistermann', geburt: '', adressen: 'Musterstraße 12, 45130 Essen', nummern: '', sonstiges: '' })); });
@@ -25,7 +25,7 @@ const pw = require('playwright'), path = require('path');
   pruefe('Nichts ist vorausgewählt', await p.locator('.wahl .an').count() === 0); pruefe('Text der Frage', /Mustermann 2× gefunden/.test(await p.textContent('.frageKarte')) && /In deiner Liste: Max Mistermann/.test(await p.textContent('.frageKarte')), (await p.textContent('.frageKarte')).replace(/\s+/g, ' ')); await bild('f2-frage');
   await p.click('#fastZu'); await p.click('#btnFertig'); await ruhe(200); pruefe('Ohne Antwort kein Fertig', await p.isVisible('#fastBlatt') && !await p.isVisible('#ergebnis'));
   // Nein, dann Ja
-  await p.click('.wahl button:nth-child(2)'); s = await stand(); pruefe('Nicht schwärzen: bleibt lesbar', s.schwarz === 0 && s.gelb === 0); pruefe('Knopf behält den Fokus', await p.evaluate(() => document.activeElement && document.activeElement.textContent) === 'Nicht schwärzen'); pruefe('Auswahl ist sichtbar', await p.locator('.wahl .an').count() === 1);
+  await p.click('.wahl button:nth-child(2)'); s = await stand(); pruefe('Nicht schwärzen: bleibt lesbar', s.schwarz === 0 && s.gelb === 0); pruefe('Knopf behält den Fokus', await p.evaluate(() => document.activeElement.textContent) === 'Nicht schwärzen', (await p.evaluate(() => document.activeElement.tagName + ' ' + document.activeElement.id))); pruefe('Auswahl ist sichtbar', await p.locator('.wahl .an').count() === 1);
   await p.click('.wahl button:nth-child(1)'); s = await stand(); pruefe('Schwärzen: alle Stellen, auch der Vorname', s.schwarz === 2 && s.maxSchwarz === s.max && s.gelb === 0, JSON.stringify(s)); await bild('f3-beantwortet');
   await p.click('#fastZu'); pruefe('Leiste sagt: entschieden', /entschieden/.test(await p.textContent('#fastText'))); pruefe('Zählt als gefunden', /2 von 2/.test(await p.textContent('#gefText')), await p.textContent('#gefText')); await bild('f4-schwarz');
   // Antwort später ändern
@@ -47,4 +47,4 @@ const pw = require('playwright'), path = require('path');
   // „Alle offenen schwärzen“ bei mehreren Fragen
   await p.click('#btnGefunden'); await p.click('#gefListeAuf'); await p.fill('#li-namen', 'Max Mistermann\nJonas Schultz\nPaul Beckert'); await p.click('#liSichern'); await ruhe(300); pruefe('Früheres „Schwärzen“ gilt nach Listen-Änderung weiter', (await stand()).schwarz === 2); await p.click('#btnFast'); const n = await p.locator('.frageKarte').count(); await bild('f6-mehrere'); await p.click('#fastAlle'); pruefe('Alle offenen schwärzen', n >= 2 && await p.evaluate(() => !Regeln.fragen(__dss.seiten()).some(f => f.offen)), n + ' Fragen'); await p.click('#fastZu');
   await b.close(); console.log(fehler ? fehler + ' FEHLER' : 'RÜCKFRAGE BESTANDEN'); process.exit(fehler ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => { console.error(e); if (process.env.GITHUB_ACTIONS) console.log('::error::Abbruch ' + String(e.message).split('\n').slice(0, 3).join(' ')); process.exit(1); });
