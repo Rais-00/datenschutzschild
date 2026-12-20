@@ -2,8 +2,9 @@
    Alles passiert auf dem Gerät. Es wird nichts gesendet (die Sicherheitsregel der Seite verbietet es zusätzlich). */
 (function (G) {
 'use strict';
-const SEITE = 2200;          // längste Seite eines Seitenbilds in Pixeln
-const QUELLE = 3000;         // Fotos werden höchstens so groß geladen
+const SEITE = 2200;          // längste Seite des Lese-Bilds in Pixeln (Wörter und Schwärzung in diesen Maßen)
+const BILD = 3000;           // längste Seite des gespeicherten Seitenbilds (schärfer für Anzeige und PDF)
+const QUELLE = 3400;         // Fotos werden höchstens so groß geladen
 const NEUSTART = 6;          // Leseprogramm nach so vielen Seiten neu starten (gibt Speicher frei)
 const HASH = {
   'modelle/lesen/det.onnx': '193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8',
@@ -69,7 +70,7 @@ async function quelleZuLeinwand(q) {
   if (q.art === 'pdf') {
     const pg = await q.pdf.getPage(q.nr);
     const v1 = pg.getViewport({ scale: 1 });
-    const vp = pg.getViewport({ scale: Math.min(SEITE / Math.max(v1.width, v1.height), 4) });
+    const vp = pg.getViewport({ scale: Math.min(BILD / Math.max(v1.width, v1.height), 4) });
     const c = leinwand(vp.width, vp.height); const x = ctx2d(c);
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     await pg.render({ canvas: c, canvasContext: x, viewport: vp }).promise;
@@ -93,7 +94,7 @@ async function lesenLassen(c, foto, stand, abbruch) {
     try {
       await LESER.start(); seitenSeitStart++;
       const d = ctx2d(c).getImageData(0, 0, c.width, c.height).data;
-      return await LESER.frage({ typ: 'seite', rgba: d.buffer, w: c.width, h: c.height, foto, lang: SEITE }, [d.buffer], 180000, stand);
+      return await LESER.frage({ typ: 'seite', rgba: d.buffer, w: c.width, h: c.height, foto, lang: SEITE, bild: BILD }, [d.buffer], 180000, stand);
     } catch (e) {
       if (abbruch && abbruch()) throw e;
       log('Lesen (Versuch ' + versuch + '): ' + e.message);
@@ -112,13 +113,14 @@ async function seiteVerarbeiten(q, liste, stand, abbruch) {
   if (abbruch && abbruch()) { frei(c); throw new Error('abgebrochen'); }
   try {
     const r = await lesenLassen(c, foto, stand, abbruch); woerter = r.woerter; s.guete = r.guete; s.info = (foto ? 'Foto' : 'PDF') + (r.info ? ', ' + r.info : '');
-    c.width = r.w; c.height = r.h; ctx2d(c).putImageData(new ImageData(new Uint8ClampedArray(r.rgba), r.w, r.h), 0, 0);
+    const bw = r.bw || r.w, bh = r.bh || r.h; c.width = bw; c.height = bh; ctx2d(c).putImageData(new ImageData(new Uint8ClampedArray(r.rgba), bw, bh), 0, 0);
+    s.w = r.w; s.h = r.h;
   } catch (e) {
     if (abbruch && abbruch()) { frei(c); throw e; }
     s.warn = 'Diese Seite konnte nicht gelesen werden. Fotografiere sie neu oder schwärze mit „Kasten“ von Hand.';
-    const f = Math.min(1, SEITE / Math.max(c.width, c.height)); if (f < 1) { const o = leinwand(c.width * f, c.height * f); ctx2d(o).drawImage(c, 0, 0, o.width, o.height); frei(c); c = o; }
+    const g = Math.min(1, SEITE / Math.max(c.width, c.height)); s.w = Math.round(c.width * g); s.h = Math.round(c.height * g);
+    const f = Math.min(1, BILD / Math.max(c.width, c.height)); if (f < 1) { const o = leinwand(c.width * f, c.height * f); ctx2d(o).drawImage(c, 0, 0, o.width, o.height); frei(c); c = o; }
   }
-  s.w = c.width; s.h = c.height;
   s.blob = await alsJpeg(c, 0.88);
   { const f = 160 / Math.max(c.width, c.height), m = leinwand(c.width * f, c.height * f), x = ctx2d(m); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, m.width, m.height); s.mini = m.toDataURL('image/jpeg', 0.7); frei(m); }
   frei(c);
@@ -150,9 +152,9 @@ async function pdfBauen(seiten, fortschritt) {
   for (let i = 0; i < seiten.length; i++) {
     const s = seiten[i]; fortschritt && fortschritt(i, seiten.length);
     const img = await bildLaden(s.blob);
-    const c = leinwand(s.w, s.h); const x = ctx2d(c);
-    x.drawImage(img, 0, 0, s.w, s.h); x.fillStyle = '#000';
-    for (const r of Regeln.rectsOf(s)) x.fillRect(Math.floor(r[0]), Math.floor(r[1]), Math.ceil(r[2] - r[0]) + 1, Math.ceil(r[3] - r[1]) + 1);
+    const k = (img.naturalWidth || s.w) / s.w, c = leinwand(s.w * k, s.h * k); const x = ctx2d(c);   // Bild in voller Schärfe, Schwärzung mitskaliert
+    x.drawImage(img, 0, 0, c.width, c.height); img.src = ''; x.fillStyle = '#000';
+    for (const r of Regeln.rectsOf(s)) { const x0 = Math.floor(r[0] * k), y0 = Math.floor(r[1] * k); x.fillRect(x0, y0, Math.ceil(r[2] * k) - x0 + Math.ceil(k), Math.ceil(r[3] * k) - y0 + Math.ceil(k)); }
     const b = await alsJpeg(c, 0.82); frei(c);
     const jpg = await doc.embedJpg(new Uint8Array(await b.arrayBuffer()));
     const W = 595.28, H = W * s.h / s.w;

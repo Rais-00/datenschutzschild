@@ -200,23 +200,27 @@ async function seite(m) {
   const stand = (text, anteil) => self.postMessage({ typ: 'stand', id: m.id, text, anteil });
   let B = { d: new Uint8ClampedArray(m.rgba), w: m.w, h: m.h }; m.rgba = null; const info = [];
   stand('Blatt wird gerade gezogen …', 0.05);
+  // Zwei Größen: ein Lese-Bild (m.lang, bewährt) und ein schärferes Seitenbild zum Anzeigen und für die PDF (m.bild)
+  const BL = Math.max(m.lang, m.bild || 0); let G = null;
   let qd = null;
   if (m.foto) {
     const k = Math.max(1, Math.max(B.w, B.h) / 900), kw = Math.round(B.w / k), kh = Math.round(B.h / k);
     const kl = Bild.kleiner(B.d, B.w, B.h, kw, kh); qd = Bild.findQuad(Bild.toGray(kl, kw * kh), kw, kh);
     if (qd) {
-      const pts = qd.pts.map(([a, b]) => [a * B.w / kw, b * B.h / kh]); const L = Math.max(qd.qw, qd.qh) * k, f = Math.min(1, m.lang / L);
-      const W = Math.round(qd.qw * k * f), H = Math.round(qd.qh * k * f);
-      B = { d: Bild.warp(B.d, B.w, B.h, pts, W, H), w: W, h: H }; info.push('Blatt gefunden');
+      const pts = qd.pts.map(([a, b]) => [a * B.w / kw, b * B.h / kh]); const L = Math.max(qd.qw, qd.qh) * k, f = Math.min(1, m.lang / L), fg = Math.min(1, BL / L);
+      const gerade = f => { const W = Math.round(qd.qw * k * f), H = Math.round(qd.qh * k * f); return { d: Bild.warp(B.d, B.w, B.h, pts, W, H), w: W, h: H }; };
+      if (fg > f) G = gerade(fg);
+      B = gerade(f); info.push('Blatt gefunden');
     }
   }
+  if (!G) { const f = BL / Math.max(B.w, B.h); G = f < 1 ? { d: Bild.kleiner(B.d, B.w, B.h, Math.round(B.w * f), Math.round(B.h * f)), w: Math.round(B.w * f), h: Math.round(B.h * f) } : B; }
   { const f = m.lang / Math.max(B.w, B.h); if (f < 1) { const W = Math.round(B.w * f), H = Math.round(B.h * f); B = { d: Bild.kleiner(B.d, B.w, B.h, W, H), w: W, h: H }; } }
   const versuch = async (n, a, z) => {
     let S = n ? Bild.viertel(B.d, B.w, B.h, n) : B;
     let g = Bild.flatten(Bild.toGray(S.d, S.w * S.h), S.w, S.h); const winkel = Bild.schraeglage(g, S.w, S.h);
     if (Math.abs(winkel) >= 0.3) { S = Bild.drehen(S.d, S.w, S.h, winkel); g = Bild.flatten(Bild.toGray(S.d, S.w * S.h), S.w, S.h); }
     let mn = 255, mx = 0; for (let i = 0; i < g.length; i += 97) { if (g[i] < mn) mn = g[i]; if (g[i] > mx) mx = g[i]; }
-    if (mx - mn < 8) return { S, words: [], quer: false, n, leer: true };
+    if (mx - mn < 8) return { S, words: [], quer: false, n, winkel, leer: true };
     const r = await lesen(g, S.w, S.h, m.limit, v => stand('Text wird gelesen …', a + v * (z - a)));
     return { S, words: r.words, quer: r.quer, n, winkel };
   };
@@ -230,8 +234,11 @@ async function seite(m) {
     if (!best.quer && guete(best.words) > 0.85) break;
   }
   if (best.n) info.push('richtig herum gedreht'); if (Math.abs(best.winkel || 0) >= 0.3) info.push(best.winkel.toFixed(1).replace('.', ',') + '° ausgeglichen');
-  const rgba = best.S.d.buffer;
-  self.postMessage({ typ: 'seite', id: m.id, rgba, w: best.S.w, h: best.S.h, woerter: best.words, guete: guete(best.words), info: info.join(', ') }, [rgba]);
+  // Das schärfere Bild genauso drehen wie das Lese-Bild (Wörter bleiben in Lese-Maßen, die Anzeige skaliert)
+  if (G === B) { G = best.S; B = null; }
+  else { B = null; if (best.n) G = Bild.viertel(G.d, G.w, G.h, best.n); if (Math.abs(best.winkel || 0) >= 0.3) G = Bild.drehen(G.d, G.w, G.h, best.winkel); }
+  const rgba = G.d.buffer;
+  self.postMessage({ typ: 'seite', id: m.id, rgba, bw: G.w, bh: G.h, w: best.S.w, h: best.S.h, woerter: best.words, guete: guete(best.words), info: info.join(', ') }, [rgba]);
 }
 
 self.onmessage = async e => {
