@@ -24,9 +24,9 @@ const pw = require('playwright'), path = require('path');
     await p.waitForTimeout(400); await p.touchscreen.tap(150, 505); pruefe(name + ': Kasten löschen', await k() === a); await p.waitForTimeout(400);
   };
   await runde('Normal');
-  await p.click('#btnZurueck'); await p.waitForTimeout(200); await p.click('#wartet button, button:has-text("Weiter")'); await p.waitForTimeout(400); await runde('Nach Weiterprüfen');
+  await p.click('#btnZurueck'); await p.waitForTimeout(200); await p.click('#btnZurPruefung'); await p.waitForTimeout(400); await runde('Nach Weiterprüfen');
   await p.click('#btnVorschau'); await runde('In der Vorschau');
-  await p.click('#btnZurueck'); await p.waitForTimeout(200); await p.click('#wartet button, button:has-text("Weiter")'); await p.waitForTimeout(400); await runde('Vorschau + Weiterprüfen');
+  await p.click('#btnZurueck'); await p.waitForTimeout(200); await p.click('#btnZurPruefung'); await p.waitForTimeout(400); await runde('Vorschau + Weiterprüfen');
   // Liste öffnen, tippen, schließen, Startseite verschieben, zurück
   await p.click('#btnZurueck'); await p.evaluate(() => window.scrollTo(0, 400)); await p.click('#btnZurPruefung'); await p.waitForTimeout(400); await runde('Nach Scrollen');
   // Andere App und zurück

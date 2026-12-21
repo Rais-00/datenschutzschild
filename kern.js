@@ -144,7 +144,8 @@ function gefunden(seiten) {
 }
 
 // ---------- Geschwärzte PDF bauen (Schwärzung fest ins Bild eingebrannt) ----------
-async function pdfBauen(seiten, fortschritt) {
+// bilder: wird mit kleinen Ansichten der fertigen Seiten gefüllt (schon geschwärzt)
+async function pdfBauen(seiten, fortschritt, bilder) {
   const doc = await PDFLib.PDFDocument.create();
   doc.setTitle('Geschwärztes Dokument'); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
   doc.setCreator('DatenSchutzSchild'); doc.setProducer('DatenSchutzSchild');
@@ -155,7 +156,9 @@ async function pdfBauen(seiten, fortschritt) {
     const k = (img.naturalWidth || s.w) / s.w, c = leinwand(s.w * k, s.h * k); const x = ctx2d(c);   // Bild in voller Schärfe, Schwärzung mitskaliert
     x.drawImage(img, 0, 0, c.width, c.height); img.src = ''; x.fillStyle = '#000';
     for (const r of Regeln.rectsOf(s)) { const x0 = Math.floor(r[0] * k), y0 = Math.floor(r[1] * k); x.fillRect(x0, y0, Math.ceil(r[2] * k) - x0 + Math.ceil(k), Math.ceil(r[3] * k) - y0 + Math.ceil(k)); }
-    const b = await alsJpeg(c, 0.82); frei(c);
+    const b = await alsJpeg(c, 0.82);
+    if (bilder) { const f = Math.min(1, (seiten.length > 6 ? 420 : 720) / c.width), m = leinwand(c.width * f, c.height * f), y = ctx2d(m); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, m.width, m.height); bilder.push(m.toDataURL('image/jpeg', 0.75)); frei(m); }
+    frei(c);
     const jpg = await doc.embedJpg(new Uint8Array(await b.arrayBuffer()));
     const W = 595.28, H = W * s.h / s.w;
     doc.addPage([W, H]).drawImage(jpg, { x: 0, y: 0, width: W, height: H });

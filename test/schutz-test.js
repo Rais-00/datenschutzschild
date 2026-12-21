@@ -34,7 +34,7 @@ let fehler = 0; const pruefe = (n, ok, x) => { if (!ok) { fehler++; if (process.
   pruefe('Abbruch: fehlende Seiten werden gemeldet', D.length === 1 && /von 3 Seiten/.test(D[0]), D.join());
 
   await p.click('#btnZurueck'); for (const id of ['inFoto', 'inPdf']) {      // echt antippen, die Auswahl bleibt dann offen
-    const [w] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10000 }), p.click('label[for=' + id + ']')]); await p.waitForTimeout(200);
+    const [w] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10000 }), p.click(id === 'inFoto' ? '#btnFoto' : '#btnPdf')]); await p.waitForTimeout(200);
     pruefe('Auswahl offen (' + id + '): Update wartet', !!w && await p.evaluate(() => __dss.auswahlOffen()));
     await p.evaluate(id => document.getElementById(id).dispatchEvent(new Event('cancel')), id);
   }

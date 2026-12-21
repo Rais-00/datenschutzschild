@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Bedienung (Start, Liste, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '2.5';
+const VERSION = '2.6';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 50;
 
@@ -45,21 +45,30 @@ const NAMEN = { namen: 'Namen', geburt: 'Geburtsdaten', adressen: 'Adressen', nu
 function listeZeigen() {
   const n = anzahlEintraege();
   $('#liTitel').textContent = n ? n + (n === 1 ? ' Eintrag' : ' Einträge') : 'Noch leer';
-  $('#liInfo').textContent = n ? 'Antippen zum Ändern' : 'Antippen und eintragen, was geschwärzt werden soll';
+  $('#liInfo').textContent = n ? 'Das wird geschwärzt' : 'Trag zuerst deine Daten ein';
+  startTexte();
 }
+// Sind noch Seiten offen, kommt Neues dazu. Das steht dann auch auf den Knöpfen
+function startTexte() {
+  const da = seiten.length > 0; $('#scanText').textContent = da ? 'Seite dazu fotografieren' : anzahlEintraege() ? 'Brief fotografieren' : 'Meine Daten eintragen';
+  $('#btnPdf').textContent = da ? 'PDF dazu' : 'PDF öffnen'; $('#btnFoto').textContent = da ? 'Fotos dazu' : 'Fotos auswählen';
+}
+// Vorlesehilfe und Tastatur landen im geöffneten Blatt und danach wieder beim Knopf
+let vorher = null;
+const fokus = id => { vorher = document.activeElement; $(id).focus({ preventScroll: true }); }, fokusZurueck = () => { if (vorher && vorher.isConnected && vorher.focus) vorher.focus({ preventScroll: true }); vorher = null; };
 let listeGemerkt = '';
 const feld = k => $('#li-' + k);
 const eingabe = () => { const L = LEER(); for (const k of Regeln.FELDER) L[k] = feld(k).value.trim(); return L; };
 function problemeZeigen(E) { for (const k of Regeln.FELDER) $('#lp-' + k).textContent = E.filter(e => e.feld === k && e.problem).map(e => '„' + e.text + '“: ' + e.problem).join(' '); }
 function listeAuf() {
   for (const k of Regeln.FELDER) feld(k).value = LISTE[k] || '';
-  problemeZeigen([]); listeGemerkt = ''; $('#gefBlatt').hidden = $('#fastBlatt').hidden = true; $('#liBlatt').hidden = false; $('#liBlatt .karte').scrollTop = 0;
+  problemeZeigen([]); listeGemerkt = ''; $('#gefBlatt').hidden = $('#fastBlatt').hidden = true; $('#liBlatt').hidden = false; $('#liBlatt .karte').scrollTop = 0; fokus('#liKopf');
 }
 $('#btnListe').onclick = listeAuf;
 $('#liAbbrechen').onclick = () => {
   const alt = LEER(); for (const k in alt) alt[k] = String(LISTE[k] || '').trim();
   if (JSON.stringify(eingabe()) !== JSON.stringify(alt) && !confirm('Änderungen an der Liste verwerfen?')) return;
-  $('#liBlatt').hidden = true; updateVersuchen();
+  $('#liBlatt').hidden = true; fokusZurueck(); updateVersuchen();
 };
 $('#liSichern').onclick = () => {
   const vorher = JSON.stringify(LISTE); LISTE = eingabe(); if (JSON.stringify(LISTE) !== vorher) Regeln.vergiss(true);      // neue Liste: „Nicht schwärzen“ nochmal fragen
@@ -69,7 +78,7 @@ $('#liSichern').onclick = () => {
   if (fehler.length && listeGemerkt !== jetzt) {        // einmal hinweisen, beim zweiten „Sichern“ schließen
     listeGemerkt = jetzt; problemeZeigen(E); $('#lp-' + fehler[0].feld).scrollIntoView({ block: 'center' }); return;
   }
-  $('#liBlatt').hidden = true; updateVersuchen();
+  $('#liBlatt').hidden = true; fokusZurueck(); updateVersuchen();
   toast(ok ? 'Gespeichert, nur auf diesem Gerät.' : 'Speichern ging nicht. Die Liste gilt nur, bis du die App schließt.');
 };
 $('#btnAllesLoeschen').onclick = () => {
@@ -83,24 +92,29 @@ $('#btnLog').onclick = async () => {
 };
 $('#klappLog').addEventListener('toggle', () => { $('#logText').textContent = Kern.LOG.length ? Kern.LOG.join('\n') : 'Keine Fehler.'; });
 
-function wartetZeigen() { const n = seiten.length; $('#wartet').hidden = !n; $('#wartetText').textContent = n === 1 ? '1 Seite ist offen.' : n + ' Seiten sind offen.'; }
-function pruefenAuf() { $('#toast').hidden = true; vorschau = false; $('#btnVorschau').classList.remove('an'); zeige('pruefen'); seiteZeigen(); }
+function wartetZeigen() { const n = seiten.length; $('#wartet').hidden = !n; $('#wartetText').textContent = n === 1 ? '1 Seite ist offen.' : n + ' Seiten sind offen.'; startTexte(); }
+function pruefenAuf() { $('#toast').hidden = true; durchsehen(false); spaeter = false; zeige('pruefen'); seiteZeigen(); }
+$('#btnVerwerfen').onclick = () => { if (confirm(seiten.length === 1 ? 'Die offene Seite verwerfen?' : 'Alle ' + seiten.length + ' offenen Seiten verwerfen?')) neuesDokument(); };
 $('#btnZurPruefung').onclick = () => { if (seiten.length) pruefenAuf(); };
 
 // ---------- Foto aufnehmen und Dateien öffnen ----------
 // Es wird die normale iPhone-Kamera benutzt: volle Schärfe, du drückst selbst auf den Auslöser.
 function fotografieren() {
   if (arbeitet) return;
-  if (!anzahlEintraege() && !seiten.length) { listeAuf(); toast('Trag zuerst ein, was geschwärzt werden soll.'); return; }
+  if (!anzahlEintraege() && !seiten.length) { listeAuf(); return; }
   Kern.LESER.stopp();      // Speicher frei machen, solange die Kamera offen ist
   kameraOffen = true; $('#inKamera').click();
 }
 for (const id of ['inKamera', 'inFoto', 'inPdf']) {      // solange eine Auswahl offen ist, lädt kein Update die App neu
-  $('#' + id).addEventListener('click', () => { kameraOffen = true; });
+  $('#' + id).addEventListener('click', e => {
+    if (id !== 'inKamera' && !anzahlEintraege() && !seiten.length) { e.preventDefault(); listeAuf(); toast('Trag zuerst ein, was geschwärzt werden soll.'); return; }
+    kameraOffen = true;
+  });
   $('#' + id).addEventListener('cancel', () => { kameraOffen = false; updateVersuchen(); });
 }
 $('#btnScan').onclick = fotografieren;
 $('#btnPlus').onclick = fotografieren;
+$('#btnPdf').onclick = () => $('#inPdf').click(); $('#btnFoto').onclick = () => $('#inFoto').click();
 for (const id of ['inKamera', 'inFoto']) $('#' + id).addEventListener('change', e => {
   kameraOffen = false; const alle = e.target.files.length, files = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')); e.target.value = '';
   const fremd = alle - files.length, hinweis = fremd ? [fremd === 1 ? 'Eine Datei ist kein Bild und wurde nicht übernommen.' : fremd + ' Dateien sind keine Bilder und wurden nicht übernommen.'] : [];
@@ -160,7 +174,7 @@ const cv = $('#cv'), cx = cv.getContext('2d');          // unten: der Brief
 const cb = $('#balken'), bx = cb.getContext('2d');       // darüber: Balken und Kasten (schnell neu gemalt, ohne den Brief)
 let gemalt = '';
 const finger = new Map(); let geste = null, zug = null, tipp = null;
-let V = { s: 1, ox: 0, oy: 0 }, BILD = null, bildVon = null, modus = 'wort', vorschau = false, groesse = null, hg = '#f2f2f7';
+let V = { s: 1, ox: 0, oy: 0 }, BILD = null, bildVon = null, modus = 'wort', durch = false, groesse = null, hg = '#eceef0';
 const seite = () => seiten[akt];
 const passend = () => { const s = seite(); return s && cv.clientWidth ? Math.min(cv.clientWidth / s.w, cv.clientHeight / s.h) : 1; };
 const grenze = z => Math.max(passend(), Math.min(passend() * 10, z));
@@ -200,10 +214,10 @@ function malen() {
   if (cb.width !== w || cb.height !== h) { cb.width = w; cb.height = h; }
   bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, w, h); if (!da) return;
   bx.setTransform(k, 0, 0, k, -V.ox * k, -V.oy * k);
-  bx.fillStyle = vorschau ? '#000' : 'rgba(0,0,0,.72)';
+  bx.fillStyle = durch ? 'rgba(0,0,0,.66)' : '#000';
   for (const r of Regeln.rectsOf(s)) bx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
   // Gelb = noch offen. Nur hier auf dem Bildschirm, die fertige Datei kennt kein Gelb
-  if (!vorschau) { bx.fillStyle = 'rgba(255,196,0,.45)'; for (const r of Regeln.gelbeOf(s)) bx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }
+  bx.fillStyle = 'rgba(255,196,0,.45)'; for (const r of Regeln.gelbeOf(s)) bx.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
   if (zug && zug.x1 !== undefined) {
     const x = Math.min(zug.x, zug.x1), y = Math.min(zug.y, zug.y1), b = Math.abs(zug.x1 - zug.x), t = Math.abs(zug.y1 - zug.y);
     bx.fillStyle = 'rgba(0,122,255,.25)'; bx.fillRect(x, y, b, t); bx.strokeStyle = '#007aff'; bx.lineWidth = 2 / V.s; bx.strokeRect(x, y, b, t);
@@ -221,7 +235,7 @@ function wiederDa() { if (document.hidden || $('#pruefen').hidden || !seite() ||
 document.addEventListener('visibilitychange', wiederDa); window.addEventListener('pageshow', e => { if (e.persisted) wiederDa(); });
 function seiteZeigen() {
   const s = seite(); if (!s) return;
-  hg = getComputedStyle(document.body).backgroundColor || hg; zug = null; geste = null; tipp = null; gemalt = ''; finger.clear();
+  hg = getComputedStyle($('#pruefen')).backgroundColor || hg; zug = null; geste = null; tipp = null; gemalt = ''; finger.clear();
   $('#pTitel').textContent = seiten.length === 1 ? 'Prüfen' : 'Seite ' + (akt + 1) + ' von ' + seiten.length;
   $('#btnVor').disabled = akt === 0; $('#btnNach').disabled = akt >= seiten.length - 1; $('#btnVor').hidden = $('#btnNach').hidden = seiten.length < 2;
   streifenZeigen(); geaendert(); einpassen(); bildHolen(); zeichne();
@@ -230,13 +244,31 @@ function geaendert() {
   const s = seite(); const w = $('#warnung'); w.hidden = !s.warn; w.textContent = s.warn || '';
   const G = Kern.gefunden(seiten).filter(g => !g.problem), ja = G.filter(g => g.n).length;
   $('#btnGefunden').className = 'gefunden' + (ja && ja === G.length ? ' gut' : '');      // grün nur, wenn wirklich alles gefunden wurde
-  $('#gefText').textContent = !G.length ? 'Deine Liste ist leer' : ja ? ja + ' von ' + G.length + (G.length === 1 ? ' Eintrag' : ' Einträgen') + ' gefunden' : 'Nichts aus deiner Liste gefunden';
+  $('#gefText').textContent = !G.length ? 'Liste ist leer' : ja ? ja + ' von ' + G.length + ' gefunden' : 'Nichts gefunden';
   const n = Regeln.rectsOf(s).length; $('#zaehler').textContent = n + (n === 1 ? ' Stelle' : ' Stellen') + ' auf dieser Seite schwarz';
   // Die Leiste bleibt nach dem Entscheiden stehen: So springt der Brief nicht, und man kann es sich anders überlegen
   const F = Regeln.fragen(seiten), offen = F.filter(f => f.offen).length, b = $('#btnFast'); b.hidden = !F.length; b.className = 'gefunden ' + (offen ? 'frage' : 'gut');
-  $('#fastText').textContent = offen === 1 ? '1 Wort fast gleich – schwärzen?' : offen ? offen + ' Wörter fast gleich – schwärzen?' : 'Fast gleich: alles entschieden';
+  $('#fastText').textContent = offen === 1 ? '1 Frage offen' : offen ? offen + ' Fragen offen' : 'Fragen geklärt';
+  if (offen > offenVorher) spaeter = false; offenVorher = offen; frageZeigen(F.find(f => f.offen));
   zeichne();
 }
+// Die nächste offene Frage steht unten, wo sonst Werkzeuge und „PDF erstellen“ sind. Beide Teile sind immer gleich hoch, so springt der Brief nicht
+let spaeter = false, offenVorher = 0, frageJetzt = null;
+function frageZeigen(f) {
+  const an = !!f && !spaeter; if (an && modus === 'kasten') setzeModus('wort', true);      // sonst ließe sich Gelb nicht antippen
+  frageJetzt = an ? f : null; $('#frage').classList.toggle('weg', !an); $('#fertigTeil').classList.toggle('weg', an); if (!an) return;
+  const E = Regeln.eintraege(), S = f.seiten.map(s => s + 1);
+  $('#frWort').textContent = '„' + f.text + '“ schwärzen?'; $('#frWort').classList.toggle('lang', f.text.length > 12);
+  $('#frText').textContent = 'In deiner Liste: ' + f.n.map(n => E[n] && E[n].text).filter(Boolean).join(', ') + ' · ' + f.anzahl + '-mal' + (S.includes(akt + 1) ? '' : ' auf Seite ' + S.slice(0, 3).join(', ') + (S.length > 3 ? ' …' : ''));
+}
+function frageAntwort(wert) {
+  if (!frageJetzt) return; Regeln.antworte(frageJetzt.key, wert); geaendert(); kurzSperren();
+}
+function kurzSperren() {
+  const u = $('.unten'); u.classList.add('kurzZu'); setTimeout(() => u.classList.remove('kurzZu'), 400);      // ein zweiter schneller Tipper trifft sonst schon den nächsten Knopf
+}
+$('#frJa').onclick = () => frageAntwort(true); $('#frNein').onclick = () => frageAntwort(false);
+$('#frInfo').onclick = () => fastAuf(); $('#frSpaeter').onclick = () => { spaeter = true; geaendert(); kurzSperren(); };
 $('#btnGefunden').onclick = () => {
   const L = $('#gefListe'); L.innerHTML = '';
   for (const g of Kern.gefunden(seiten)) {
@@ -244,14 +276,14 @@ $('#btnGefunden').onclick = () => {
     z.append(t, el('span', 'zahl' + (g.n ? ' ja' : ''), g.n ? g.n + '×' : 'nicht gefunden')); L.append(z);
   }
   if (!L.children.length) L.append(el('p', 'klein grau leer', 'In deiner Liste steht noch nichts.'));
-  $('#gefBlatt').hidden = false;
+  $('#gefBlatt').hidden = false; fokus('#gefKopf');
 };
 
 // ---------- Fast gleiche Wörter: du entscheidest, einmal für alle Stellen ----------
 function fastAuf(vorFertig) {
   fastZeigen(); if (!$('#fastListe').children.length) return;
-  $('#fastInfo').textContent = vorFertig ? 'Bitte entscheide noch bei diesen Wörtern. Danach tippst du wieder auf „Fertig“.' : 'Diese Wörter sind fast wie deine Einträge. Deine Antwort gilt für alle Stellen im Dokument. Einzelne Stellen kannst du danach im Brief antippen.';
-  $('#toast').hidden = true; $('#gefBlatt').hidden = true; $('#fastBlatt').hidden = false; $('#fastBlatt .karte').scrollTop = 0;
+  $('#fastInfo').textContent = vorFertig ? 'Bitte entscheide noch bei diesen Wörtern. Danach tippst du wieder auf „PDF erstellen“.' : 'Diese Wörter sind fast wie deine Einträge. Deine Antwort gilt für alle Stellen im Dokument. Einzelne Stellen kannst du danach im Brief antippen.';
+  $('#toast').hidden = true; $('#gefBlatt').hidden = true; $('#fastBlatt').hidden = false; $('#fastBlatt .karte').scrollTop = 0; fokus('#fastTitel');
 }
 function fastZeigen() {
   const L = $('#fastListe'), F = Regeln.fragen(seiten), E = Regeln.eintraege(); L.innerHTML = '';
@@ -272,9 +304,9 @@ function fastZeigen() {
   const offen = F.filter(f => f.offen); $('#fastAlle').hidden = offen.length < 2; $('#fastZu').textContent = offen.length ? 'Schließen' : 'Weiter';
 }
 $('#btnFast').onclick = () => fastAuf();
-$('#fastZu').onclick = () => { $('#fastBlatt').hidden = true; };
+$('#fastZu').onclick = () => { $('#fastBlatt').hidden = true; fokusZurueck(); };
 $('#fastAlle').onclick = () => { Regeln.fragen(seiten).filter(f => f.offen).forEach(f => Regeln.antworte(f.key, true)); geaendert(); fastZeigen(); };
-$('#gefZu').onclick = () => { $('#gefBlatt').hidden = true; };
+$('#gefZu').onclick = () => { $('#gefBlatt').hidden = true; fokusZurueck(); };
 $('#gefListeAuf').onclick = listeAuf;
 function streifenZeigen() {
   const st = $('#streifen'); st.hidden = seiten.length < 2; st.innerHTML = ''; if (st.hidden) return;
@@ -287,12 +319,14 @@ function streifenZeigen() {
 $('#streifen').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { akt = +b.dataset.i; seiteZeigen(); } });
 $('#btnVor').onclick = () => { if (akt > 0) { akt--; seiteZeigen(); } };
 $('#btnNach').onclick = () => { if (akt < seiten.length - 1) { akt++; seiteZeigen(); } };
-function setzeModus(m) {
-  modus = m; $('#mWort').classList.toggle('an', m === 'wort'); $('#mKasten').classList.toggle('an', m === 'kasten');
-  toast(m === 'wort' ? 'Wort antippen: schwarz oder wieder frei' : 'Mit einem Finger einen Kasten ziehen. Kasten antippen löscht ihn');
+function setzeModus(m, still) {
+  modus = m; $('#mWort').setAttribute('aria-pressed', m === 'wort'); $('#mKasten').setAttribute('aria-pressed', m === 'kasten'); $('#mWort').classList.toggle('an', m === 'wort'); $('#mKasten').classList.toggle('an', m === 'kasten');
+  if (!still) toast(m === 'wort' ? 'Wort antippen: schwarz oder wieder frei' : 'Mit einem Finger einen Kasten ziehen. Kasten antippen löscht ihn');
 }
 $('#mWort').onclick = () => setzeModus('wort'); $('#mKasten').onclick = () => setzeModus('kasten');
-$('#btnVorschau').onclick = () => { vorschau = !vorschau; $('#btnVorschau').classList.toggle('an', vorschau); zeichne(); };
+// Balken sind ganz schwarz wie in der Datei. „Durchsehen“ zeigt kurz, was darunter steht
+function durchsehen(an) { durch = an; $('#btnVorschau').classList.toggle('an', an); $('#btnVorschau').setAttribute('aria-pressed', an); zeichne(); }
+$('#btnVorschau').onclick = () => durchsehen(!durch);
 $('#btnSeiteWeg').onclick = () => {
   if (!confirm(seiten.length === 1 ? 'Dieses Foto verwerfen?' : 'Nur diese Seite verwerfen?')) return;
   Kern.seiteFrei(seiten.splice(akt, 1)[0]); if (!seiten.length) { neuesDokument(); return; }
@@ -387,17 +421,19 @@ $('#btnFertig').onclick = async () => {
   // Unscharfe Seiten und Seiten ohne Schwärzung nie still in die Datei nehmen: hinblättern, anschauen, bestätigen
   for (;;) {
     const i = seiten.findIndex(s => zweifel(s) && s.ok !== stempel(s)); if (i < 0) break;
-    if (i !== akt) { akt = i; seiteZeigen(); toast('Schau dir Seite ' + (i + 1) + ' an. Dann tippst du wieder auf „Fertig“.'); return; }
+    if (i !== akt) { akt = i; seiteZeigen(); toast('Schau dir Seite ' + (i + 1) + ' an. Dann tippst du wieder auf „PDF erstellen“.'); return; }
     const s = seiten[i], wo = seiten.length > 1 ? 'Seite ' + (i + 1) + ': ' : '';
     if (!confirm(wo + (zweifel(s) === 'unlesbar' ? 'Die App konnte hier nicht alles lesen. Deine Daten können noch sichtbar sein.' : 'Hier ist nichts geschwärzt.') + '\n\nHast du selbst nachgesehen und willst die Seite so übernehmen?')) return;
     s.ok = stempel(s);
   }
-  arbeitet = true; wachAn(); bildWeg();
+  arbeitet = true; wachAn(); bildWeg(); const bilder = [];
   try {
-    const blob = await Kern.pdfBauen(seiten, (i, n) => arbeit(true, 'Datei wird erstellt', 'Seite ' + (i + 1) + ' von ' + n, i / n));
+    const blob = await Kern.pdfBauen(seiten, (i, n) => arbeit(true, 'Datei wird erstellt', 'Seite ' + (i + 1) + ' von ' + n, i / n), bilder);
     const d = new Date(); const name = 'Dokument-geschwaerzt-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.pdf';
-    ergebnis = { name, blob };
-    $('#ergInfo').textContent = seiten.length + (seiten.length === 1 ? ' Seite' : ' Seiten') + ' · ' + (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB';
+    ergebnis = { name, blob, raus: false };
+    const st = seiten.reduce((a, s) => a + Regeln.rectsOf(s).length, 0); $('#ergTitel').textContent = !st ? 'Nichts ist geschwärzt' : st === 1 ? '1 Stelle ist schwarz' : st + ' Stellen sind schwarz';
+    const B = $('#ergBilder'); B.innerHTML = ''; B.classList.toggle('viele', bilder.length > 1); bilder.forEach((u, i) => { const im = new Image(); im.loading = 'lazy'; im.decoding = 'async'; im.src = u; im.alt = 'Fertige Seite ' + (i + 1); B.append(im); });
+    $('#ergInfo').textContent = 'So sieht die Datei aus. ' + seiten.length + (seiten.length === 1 ? ' Seite' : ' Seiten') + ' · ' + (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB';
     zeige('ergebnis');
   } catch (e) { Kern.log('PDF bauen: ' + (e && e.message)); toast('Beim Erstellen ist etwas schiefgegangen. Versuch es mit weniger Seiten.'); bildHolen(); }
   finally { arbeit(false); wachAus(); arbeitet = false; }
@@ -405,14 +441,17 @@ $('#btnFertig').onclick = async () => {
 $('#btnTeilen').onclick = async () => {
   if (!ergebnis) return;
   const f = new File([ergebnis.blob], ergebnis.name, { type: 'application/pdf' });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; Kern.log('Teilen: ' + e.message); } }
-  const u = URL.createObjectURL(ergebnis.blob); const a = document.createElement('a'); a.href = u; a.download = ergebnis.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); ergebnis && (ergebnis.raus = true); return; } catch (e) { if (e && e.name === 'AbortError') return; Kern.log('Teilen: ' + e.message); } }
+  ergebnis.raus = true; const u = URL.createObjectURL(ergebnis.blob); const a = document.createElement('a'); a.href = u; a.download = ergebnis.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 };
-$('#btnNochmal').onclick = () => { ergebnis = null; pruefenAuf(); };
-$('#btnNeu').onclick = () => neuesDokument();
+$('#btnNochmal').onclick = () => { ergebnis = null; $('#ergBilder').innerHTML = ''; pruefenAuf(); };
+$('#btnNeu').onclick = () => { if (ergebnis && !ergebnis.raus && !confirm('Du hast die Datei noch nicht geteilt oder gesichert. Trotzdem weiter zum neuen Brief?')) return; neuesDokument(); };
 function neuesDokument() {
   seiten.forEach(Kern.seiteFrei); seiten = []; akt = 0; ergebnis = null; tipp = null; bildWeg(); Regeln.vergiss();
-  vorschau = false; $('#btnVorschau').classList.remove('an'); wartetZeigen(); zeige('start'); updateVersuchen();
+  durchsehen(false); spaeter = false; setzeModus('wort', true); offenVorher = 0;
+  // Nichts vom alten Brief behalten, auch nicht in versteckten Bildern und Texten
+  for (const c of [cv, cb]) c.width = c.height = 0; gemalt = ''; for (const id of ['ergBilder', 'streifen', 'fastListe', 'gefListe', 'frWort', 'frText', 'ergInfo', 'warnung']) $('#' + id).textContent = ''; frageJetzt = null;
+  wartetZeigen(); zeige('start'); updateVersuchen();
 }
 
 // ---------- Start ----------

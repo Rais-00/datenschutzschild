@@ -527,12 +527,13 @@ function fragen(seiten) {
   const M = new Map();
   seiten.forEach((s, nr) => (s.fast || []).forEach(f => {
     let g = M.get(f.key);
-    if (!g) M.set(f.key, g = { key: f.key, text: f.text, d: f.d, n: [], anzahl: 0, stellen: [], antwort: ANTWORT.get(f.key), offen: false });
+    if (!g) M.set(f.key, g = { key: f.key, text: f.text, d: f.d, n: [], anzahl: 0, stellen: [], seiten: [], antwort: ANTWORT.get(f.key), offen: false });
     if (g.stellen.length < 20) {                                  // Umgebung der Stelle, gleiche Sätze nur einmal
       const z = s.rowsW.find(r => r.includes(f.kern[0])) || f.kern, a = z.indexOf(f.kern[0]), b = Math.max(a, z.indexOf(f.kern[f.kern.length - 1]));
       const T = (x, y) => z.slice(Math.max(0, x), y).map(w => w.t).join(' '), st = { seite: nr, vor: T(a - 4, a), mitte: T(a, b + 1), nach: T(b + 1, b + 5) };
       if (!g.stellen.some(x => x.vor === st.vor && x.nach === st.nach)) g.stellen.push(st);
     }
+    if (!g.seiten.includes(nr)) g.seiten.push(nr);
     g.anzahl++; f.n.forEach(n => { if (!g.n.includes(n)) g.n.push(n); }); if (f.alle.some(w => offeneFragen(w).includes(f.key))) g.offen = true;
   }));
   return [...M.values()];
