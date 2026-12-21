@@ -33,9 +33,11 @@ let fehler = 0; const pruefe = (n, ok, x) => { if (!ok) { fehler++; if (process.
   await p.waitForFunction(() => __dss.seiten().length === 1, null, { timeout: 60000 }); await p.click('#aAbbrechen'); await ruhig();
   pruefe('Abbruch: fehlende Seiten werden gemeldet', D.length === 1 && /von 3 Seiten/.test(D[0]), D.join());
 
-  await p.evaluate(() => { for (const id of ['inFoto', 'inPdf']) document.getElementById(id).dispatchEvent(new Event('click')); });
-  pruefe('Auswahl offen: Update wartet', await p.evaluate(() => __dss.auswahlOffen()));
-  await p.evaluate(() => document.getElementById('inPdf').dispatchEvent(new Event('cancel')));
+  await p.click('#btnZurueck'); for (const id of ['inFoto', 'inPdf']) {      // echt antippen, die Auswahl bleibt dann offen
+    const [w] = await Promise.all([p.waitForEvent('filechooser', { timeout: 10000 }), p.click('label[for=' + id + ']')]); await p.waitForTimeout(200);
+    pruefe('Auswahl offen (' + id + '): Update wartet', !!w && await p.evaluate(() => __dss.auswahlOffen()));
+    await p.evaluate(id => document.getElementById(id).dispatchEvent(new Event('cancel')), id);
+  }
   pruefe('Auswahl abgebrochen: Update darf wieder', !(await p.evaluate(() => __dss.auswahlOffen())));
   await b.close(); console.log(fehler ? fehler + ' FEHLER' : 'SCHUTZ BESTANDEN'); process.exit(fehler ? 1 : 0);
 })().catch(e => { console.error(e); if (process.env.GITHUB_ACTIONS) console.log('::error::Abbruch ' + String(e.message).split('\n').slice(0, 3).join(' ')); process.exit(1); });
