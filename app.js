@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Bedienung (Start, Liste, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '2.6';
+const VERSION = '2.7';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 50;
 
@@ -174,7 +174,7 @@ const cv = $('#cv'), cx = cv.getContext('2d');          // unten: der Brief
 const cb = $('#balken'), bx = cb.getContext('2d');       // darüber: Balken und Kasten (schnell neu gemalt, ohne den Brief)
 let gemalt = '';
 const finger = new Map(); let geste = null, zug = null, tipp = null;
-let V = { s: 1, ox: 0, oy: 0 }, BILD = null, bildVon = null, modus = 'wort', durch = false, groesse = null, hg = '#eceef0';
+let V = { s: 1, ox: 0, oy: 0 }, BILD = null, bildVon = null, modus = 'wort', durch = false, groesse = null, hg = '#d9e5ff';
 const seite = () => seiten[akt];
 const passend = () => { const s = seite(); return s && cv.clientWidth ? Math.min(cv.clientWidth / s.w, cv.clientHeight / s.h) : 1; };
 const grenze = z => Math.max(passend(), Math.min(passend() * 10, z));

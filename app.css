@@ -1,12 +1,12 @@
-/* DatenSchutzSchild – zeitloser Look: Weiß, Schwarz, viel Ruhe. Farbe nur, wenn sie etwas bedeutet: Gelb = du musst entscheiden */
+/* DatenSchutzSchild – Farben wie im App-Symbol: Blau, helles Blau, Weiß, fast schwarzes Dunkelblau. Gelb nur, wo man noch entscheiden muss */
 :root {
-  --hg: #fff; --flaeche: #f0f1f3; --buehne: #e6e8eb; --karte: #fff; --text: #101214; --grau: #5b6168; --linie: #dadde1;
-  --knopf: #101214; --aufknopf: #fff; --gelb: #ffd60a; --gruen: #1f9d57; --orange: #c77700; --rot: #c62828;
+  --hg: #fff; --flaeche: #e9f0ff; --buehne: #d9e5ff; --karte: #fff; --text: #0a1a30; --grau: #4d5d78; --linie: #d3def2;
+  --knopf: #0f5fe6; --aufknopf: #fff; --hellblau: #9dbaff; --gelb: #ffd60a; --gruen: #1f9d57; --orange: #c77700; --rot: #c62828;
   --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --hg: #0b0c0e; --flaeche: #1c1f23; --buehne: #000; --karte: #14161a; --text: #f3f4f5; --grau: #a3aab1; --linie: #30343a; --knopf: #f3f4f5; --aufknopf: #101214; --gruen: #3ecf80; --orange: #ffad33; --rot: #ff8a80; }
+  :root { --hg: #081222; --flaeche: #16253f; --buehne: #040a14; --karte: #0e1a2e; --text: #f2f6ff; --grau: #a4b4d0; --linie: #273852; --knopf: #1f6bef; --aufknopf: #fff; --gruen: #3ecf80; --orange: #ffad33; --rot: #ff8a80; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--hg); color: var(--text); font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -15,7 +15,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; }
 [tabindex="-1"] { outline: none; }
-button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--knopf); outline-offset: 2px; }
+button:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--hellblau); outline-offset: 2px; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .ansicht { max-width: 640px; margin: 0 auto; padding: calc(var(--oben) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--unten) + 32px) max(16px, env(safe-area-inset-left, 0px)); }
@@ -32,21 +32,21 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .status.fehler { color: var(--rot); }
 
 /* Musterbrief im Sucher-Rahmen: zeigt ohne Worte, was die App tut */
-.sucher { position: relative; padding: 26px; margin: 0 0 18px; }
-.sucher > i { position: absolute; width: 36px; height: 36px; border: 4px solid var(--text); }
-.sucher > i:nth-of-type(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 16px; }
-.sucher > i:nth-of-type(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 16px; }
-.sucher > i:nth-of-type(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 16px; }
-.sucher > i:nth-of-type(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 16px; }
+.sucher { position: relative; padding: 34px 30px; margin: 0 0 18px; border-radius: 26px; background: linear-gradient(#2f80ff, #0050d8); }      /* derselbe Verlauf wie im Symbol */
+.sucher > i { position: absolute; width: 36px; height: 36px; border: 4px solid #fff; }
+.sucher > i:nth-of-type(1) { left: 14px; top: 14px; border-right: 0; border-bottom: 0; border-top-left-radius: 16px; }
+.sucher > i:nth-of-type(2) { right: 14px; top: 14px; border-left: 0; border-bottom: 0; border-top-right-radius: 16px; }
+.sucher > i:nth-of-type(3) { left: 14px; bottom: 14px; border-right: 0; border-top: 0; border-bottom-left-radius: 16px; }
+.sucher > i:nth-of-type(4) { right: 14px; bottom: 14px; border-left: 0; border-top: 0; border-bottom-right-radius: 16px; }
 .muster { background: #fff; color: #22262a; max-width: 340px; margin: 0 auto; padding: 20px 20px 24px; font-size: 13px; line-height: 1.7; box-shadow: 0 1px 2px rgba(0, 0, 0, .16), 0 8px 24px rgba(0, 0, 0, .1); user-select: none; -webkit-user-select: none; }
 .muster b { display: block; margin: 9px 0 2px; }
 .muster span { position: relative; white-space: nowrap; }
-.muster span::after { content: ""; position: absolute; inset: 0 -1px; background: #101214; border-radius: 2px; transform-origin: left; animation: schwaerzen .5s cubic-bezier(.3, 0, .2, 1) both; animation-delay: .7s; }
+.muster span::after { content: ""; position: absolute; inset: 0 -1px; background: #0a1a30; border-radius: 2px; transform-origin: left; animation: schwaerzen .5s cubic-bezier(.3, 0, .2, 1) both; animation-delay: .7s; }
 .muster span:nth-of-type(2)::after { animation-delay: .9s; } .muster span:nth-of-type(3)::after { animation-delay: 1.1s; } .muster span:nth-of-type(4)::after { animation-delay: 1.3s; }
 @keyframes schwaerzen { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .muster span::after { animation: none; } }
 
-.wartet { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--gelb); color: #101214; border-radius: 14px; padding: 6px 14px; margin-bottom: 18px; font-size: 16px; font-weight: 600; }
+.wartet { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--gelb); color: #0a1a30; border-radius: 14px; padding: 6px 14px; margin-bottom: 18px; font-size: 16px; font-weight: 600; }
 .wartet > span { flex: 1; }
 .wartet .link { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -97,9 +97,9 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .gefunden .punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--orange); flex: none; }
 .gefunden.gut .punkt { background: var(--gruen); }
 .gefunden .pfeil, .frInfo .pfeil { width: 8px; height: 8px; border-top: 2px solid var(--grau); border-right: 2px solid var(--grau); transform: rotate(45deg); flex: none; }
-.gefunden.frage { background: var(--gelb); color: #101214; }
-.gefunden.frage .punkt { background: #101214; }
-.gefunden.frage .pfeil { border-color: #101214; }
+.gefunden.frage { background: var(--gelb); color: #0a1a30; }
+.gefunden.frage .punkt { background: #0a1a30; }
+.gefunden.frage .pfeil { border-color: #0a1a30; }
 .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; border-radius: 12px; background: var(--karte); box-shadow: 0 1px 6px rgba(0, 0, 0, .25); overflow: hidden; }
 .zoom button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
 .zoom button + button { border-top: .5px solid var(--linie); }
@@ -114,7 +114,7 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .streifen button.akt { border-color: var(--knopf); }
 .streifen button img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .streifen button i { position: absolute; left: 0; right: 0; bottom: 0; font-style: normal; font-size: 11px; background: rgba(0, 0, 0, .6); color: #fff; text-align: center; }
-.streifen button.warn i { background: var(--gelb); color: #101214; font-weight: 700; }
+.streifen button.warn i { background: var(--gelb); color: #0a1a30; font-weight: 700; }
 /* Unten: entweder die nächste Frage oder Werkzeuge mit „PDF erstellen“. Beide liegen übereinander und sind gleich hoch */
 .unten { flex: none; display: grid; padding: 10px 12px calc(var(--unten) + 12px); background: var(--hg); }
 .unten > * { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -132,10 +132,10 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .wz { min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
 .wz:disabled { color: var(--grau); opacity: .4; }
 .wz.text { font-size: 15px; font-weight: 500; padding: 0 12px; }
-.wz.an { background: var(--knopf); color: var(--aufknopf); }
+.wz.an { background: var(--hellblau); color: #0a1a30; }
 .segment { display: flex; background: var(--flaeche); border-radius: 12px; padding: 2px; }
 .segment button { min-height: 44px; padding: 0 18px; font-size: 15px; border-radius: 10px; }
-.segment button.an { background: var(--knopf); color: var(--aufknopf); font-weight: 600; }
+.segment button.an { background: var(--hellblau); color: #0a1a30; font-weight: 600; }
 
 @media (max-width: 350px), (orientation: landscape) and (max-height: 520px) { .chips .gefunden { font-size: 14px; padding: 8px; gap: 6px; letter-spacing: -.02em; } .chips .pfeil { display: none; } .frKopf b { font-size: 17px; letter-spacing: -.02em; } }
 
@@ -190,7 +190,7 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 .frageKarte .liste { font-size: 15px; color: var(--grau); margin: 2px 0 8px; }
 .frageKarte .satz { font-size: 15px; margin-bottom: 4px; }
 .saetze { margin-bottom: 12px; }
-.frageKarte mark { background: var(--gelb); color: #101214; border-radius: 4px; padding: 0 3px; }
+.frageKarte mark { background: var(--gelb); color: #0a1a30; border-radius: 4px; padding: 0 3px; }
 .wahl { display: flex; gap: 8px; }
 .wahl button { flex: 1; min-height: 46px; padding: 8px 6px; border-radius: 10px; background: var(--karte); border: 1.5px solid var(--linie); font-size: 16px; font-weight: 600; }
 .wahl button.an { border-color: var(--knopf); background: var(--knopf); color: var(--aufknopf); }
