@@ -119,4 +119,20 @@ R.vergiss(); R.setze({ namen: 'Max Mistermann\nAnna Mistermann' });
 R.setze({}); pruefe('leere Liste', ['Herrn Max Mustermann 45130 Essen 99887766']);
 // Einträge ohne Nummer werden gemeldet
 const pr = R.uebersetzen({ nummern: 'Aktenzeichen', geburt: 'morgen' }); if (!pr.every(e => e.problem)) { falsch++; console.log('FEHLER Hinweise'); }
+// Lücken aus der Prüfung vom 21.12.2026: [schwarz], {gelb}
+{
+  const fall = (liste, text) => {
+    R.vergiss(); R.setze(liste); let an = '', S = [], Y = []; const klar = text.split(' ').map(w => { if (/^[\[{]/.test(w)) an = w[0]; const r = w.replace(/[\[\]{}]/g, ''); (an === '[' ? S : an === '{' ? Y : []).push(r); if (/[\]}]/.test(w)) an = ''; return r; }).join(' ');
+    const { s } = seite([klar], 1), schwarz = s.words.filter(R.isOn).map(w => w.t).join(' '), gelb = s.words.filter(w => R.offeneFragen(w).length).map(w => w.t).join(' '); zusatz++;
+    if (schwarz !== S.join(' ') || gelb !== Y.join(' ')) { falsch++; console.log('FEHLER Lücke: ' + text + '\n   schwarz: ' + schwarz + '\n   gelb:    ' + gelb); }
+  };
+  const M = { namen: 'Max Meyer-Althaus\nEva Müller-Hering' }, K = { namen: 'Max Mustermann' }, B = { sonstiges: 'Kita Sonnenblume 123\nAlbert-Schweitzer-Schule\nDiabetes\nBG 12345' };
+  fall(M, 'Sehr geehrter Herr [Meyer-Althaus,] guten Tag'); fall(M, 'Frau [Eva Müller-Hering]'); fall(M, 'Max-Planck-Weg 3'); fall(M, 'Eva-Müller-Haus');
+  fall(B, 'in der [Kita Sonnenblume 123] seit'); fall(B, 'Zimmer {123} oben'); fall({ sonstiges: 'Passwort 1234' }, 'Ihr Passwort lautet {1234} neu'); fall({ sonstiges: 'Auto E-AB 1234' }, 'Fahrzeug E-AB {1234} blau'); fall({ sonstiges: 'Mitglied 4711' }, 'Mitglied Nr. {4711} dabei');
+  fall({ adressen: 'Musterstraße 12' }, '[Musterstraße,] Nr. 4711 vom'); fall({ adressen: 'Musterstraße 12' }, '[Musterstraße] Nr. 2024/118'); fall({ namen: 'Peter Schnell' }, 'zahlen Sie schnell'); fall({ namen: 'Peter Grosse' }, 'eine große Freude'); fall({ namen: 'Tim Ehrlich' }, 'von {tim ehrlich} sein'); fall(B, 'an der [Albert-Schweitzer-Schule] in Essen'); fall(B, 'Geschwister-Scholl-Schule'); fall(B, 'wegen {diabetes} behandelt'); fall(B, 'Nummer [BG 12345]');
+  fall(K, 'name {max mustermann} hier'); fall(K, 'siehe {www.mustermann-bau.de}'); fall(K, 'das gilt max 3 Tage'); fall({ namen: 'Eva Klein' }, 'eine klein geschriebene Zeile'); fall({ namen: 'Eva Klein' }, 'von {eva klein} geschrieben');
+  fall({ nummern: '4711234' }, 'Nummer {4711235} dazu'); fall({ nummern: '4711234' }, 'Nummer 4719935 dazu'); fall({ nummern: '47112' }, 'Betrag 47113 EUR'); fall({ nummern: '45130' }, 'in 45131 Essen');
+  const A = { adressen: 'Musterstraße 12' }; fall(A, 'in der [Musterstraße Nr. 12] wohnt'); fall(A, 'in der [Musterstraße Nr.12] wohnt'); fall(A, 'in der {Musterstraße 13} wohnt'); fall(A, 'in der Musterstraße 99 wohnt'); fall({ adressen: 'Gartenstraße 3' }, 'in der Gartenstraße 5 wohnt');
+  R.vergiss();
+}
 console.log(falsch ? falsch + ' FEHLER' : 'ALLE ' + (F.length + 19 + zusatz) + ' REGEL-TESTS BESTANDEN'); process.exit(falsch ? 1 : 0);

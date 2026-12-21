@@ -85,7 +85,7 @@ function datumEintrag(t) {
 
 // Kurze Wörter (unter 4 Buchstaben, z. B. „Li“) müssen genau passen, sonst träfe „Li“ auch „SGB II“
 const kurzRoh = t => { const f = falten(t).replace(/[^\p{L}]/gu, ''); return f.length < 4 ? f : ''; };
-const teil = t => ({ ziel: form(t), roh: kurzRoh(t), txt: t, lang: stuecke(t).map(langForm).join('') });
+const teil = t => ({ ziel: form(t), roh: kurzRoh(t), txt: t, lang: stuecke(t).map(langForm).join(''), eigen: String(t).split(/\s+/).filter(heisstNach).map(form) });   // eigen: Wörter im Eintrag, die wie ein Gebäude klingen („Meyer-Althaus“)
 const NUR_PARTIKEL = /^(von|van|vom|zu|zur|zum|de|del|della|der|den|dem|da|dos|ter|ten|abu|abd|bin|ibn|und|y)$/i;
 
 // Ein Name: „Max Müller“, „Müller, Max“, „Max von der Heide“ oder nur „Max“
@@ -147,8 +147,12 @@ function adressAuftraege(text) {
   return A;
 }
 function sonstAuftraege(text) {
-  if (!/@/.test(text) && ziffern(text) >= 3) return nummerAuftraege(text);
-  return form(text) ? [{ art: 'wort', ...teil(text), gross: !/@/.test(text) && gross(text) }] : [];
+  const ganz = form(text) ? [{ art: 'wort', ...teil(text), gross: !/@/.test(text) && gross(text), klein: true }] : [];
+  if (/@/.test(text) || ziffern(text) < 3) return ganz;
+  // „Kita Sonnenblume 123“: der ganze Text zählt. Die Nummer allein wird ab 5 Ziffern schwarz, kürzere werden nur gefragt
+  const worte = text.split(/\s+/).some(x => { const b = x.replace(/[^\p{L}]/gu, ''); return b.length >= 4 && !/\d/.test(x) && !ETIKETT.test(b); });
+  const nummer = nummerAuftraege(text);
+  return !worte ? nummer : [...ganz, ...nummer.map(a => a.ziffern >= 5 ? a : { ...a, frag: true })];
 }
 
 // Liste -> [{ feld, text, auftraege, problem }]
@@ -234,18 +238,27 @@ const VORNAME_FELD = /^(vor|ruf)name[n]?:?$/i;
 const nachnameMoeglich = w => gross(w.t) && !KEIN_NAME.test(w.t.replace(/[^\p{L}]+$/u, '').replace(/^[^\p{L}]+/u, ''));
 // Straßen und Schulen, die nach jemandem heißen („Max-Planck-Straße“), sind keine Personen
 const heisstNach = t => /-/.test(t) && /(stra(ß|ss)e|str|platz|weg|allee|ring|schule|gymnasium|institut|haus|stiftung)[.,;]*$/i.test(t);
+// … außer der Eintrag selbst heißt so
+const gebaeude = (t, ...teile) => { if (!heisstNach(t)) return false; const f = form(t); return !teile.some(x => x && x.eigen.some(e => abstand(e, f, 2) <= 2)); };
 
 // Ein Wort oder einen Namensteil finden, auch mit Genitiv-s („Mustermanns Antrag“)
 function sucheTeil(A, t) {
   const L = [...suche(A, A.W, t.ziel), ...(t.ziel.length >= 4 ? suche(A, A.W, t.ziel + 's').filter(r => r[2]) : [])];
   return t.roh ? L.filter(([i, j]) => A.ws.slice(i, j + 1).some(w => stuecke(w.t).some(s => falten(s) === t.roh)) || j > i) : L;
 }
+// Hausnummer hinter dem Straßennamen, auch „Musterstraße Nr. 12“. Passt die Zahl hinter „Nr.“ nicht, ist es vielleicht eine Rechnungsnummer: dann zählt sie nicht
+function hausnummer(ws, j, soll) {
+  const klebt = ws[j].t.match(/\p{L}\.?(\d+)\s?[a-zA-Z]?$/u), wort = /^(haus)?(nr|no|nummer)\.?:?$/i, zahl = w => w && (w.t.match(/^(\d{1,4})[a-zA-Z]?[,.;)]?$/) || [])[1];
+  const bei = ws[j + 2] && soll && wort.test(ws[j + 1].t) && zahl(ws[j + 2]) === soll ? j + 2 : j + 1, n = ws[bei];
+  const nr = klebt ? klebt[1] : n && ((soll && n.t.match(/^(?:haus)?nr\.?(\d{1,4})[a-zA-Z]?[,.;)]?$/i) || [])[1] === soll && soll ? soll : (n.t.match(/^(\d{1,4})(?:[a-zA-Z]?|[-\/].*)[,.;)]?$/) || [])[1]);
+  return { klebt, n, nr, bei };
+}
 const lies = {
   wort(A, t, treffer) {
-    for (const [i, j] of sucheTeil(A, t)) if ((!t.gross || gross(A.ws[i].t) || /@/.test(A.ws[i].t)) && !heisstNach(A.ws[j].t)) treffer(i, j);
+    for (const [i, j] of sucheTeil(A, t)) if ((!t.gross || gross(A.ws[i].t) || /@/.test(A.ws[i].t)) && !gebaeude(A.ws[j].t, t)) treffer(i, j);
   },
   name(A, t, treffer) {
-    const { ws, F } = A, ok = i => (gross(ws[i].t) || /@/.test(ws[i].t)) && !heisstNach(ws[i].t);
+    const { ws, F } = A, ok = i => (gross(ws[i].t) || /@/.test(ws[i].t)) && !gebaeude(ws[i].t, t.nach, ...t.vor);
     const vorn = new Set(); for (const v of t.vor) for (const [i, j] of sucheTeil(A, v)) if (ok(i)) for (let k = i; k <= j; k++) vorn.add(k);
     const unsicher = w => (w.c === undefined ? 1 : w.c) < SICHER;
     const istVor = i => ws[i] && (vorn.has(i) || t.vor.some(v => (F[i].length === 1 && F[i] === v.ziel[0] && gross(ws[i].t)) || (gross(ws[i].t) && unsicher(ws[i]) && aehnlich(F[i], v.ziel))));
@@ -271,6 +284,7 @@ const lies = {
     }
   },
   zahl(A, t, treffer) {
+    if (t.frag) return;
     const kurz = t.ziel.length < 7;
     for (const [i, j, genau] of suche(A, A.Z, t.ziel, t.iban)) {
       const text = A.ws.slice(i, j + 1).map(w => w.t).join('');
@@ -294,11 +308,10 @@ const lies = {
     const { ws } = A;
     for (const [i, j] of suche(A, A.W, t.ziel)) {
       if (!ws.slice(i, j + 1).some(w => gross(w.t))) continue;
-      const klebt = ws[j].t.match(/\p{L}\.?(\d+)\s?[a-zA-Z]?$/u); const n = ws[j + 1];
-      const nr = klebt ? klebt[1] : n && (n.t.match(/^(\d{1,4})(?:[a-zA-Z]?|[-\/].*)[,.;)]?$/) || [])[1];
+      const { klebt, n, nr, bei } = hausnummer(ws, j, t.nr);
       if (nr && t.nr && nr !== t.nr && (klebt ? ws[j] : n).c >= SICHER) continue;       // sicher andere Hausnummer = andere Adresse
       if (nr && t.nr && nr !== t.nr && n && n.c === undefined) continue;
-      let b = j; if (nr && !klebt) { b = j + 1; const z = ws[j + 2]; if (z && /^[a-hA-H][,.]?$/.test(z.t)) b = j + 2; }
+      let b = j; if (nr && !klebt) { b = bei; const z = ws[bei + 1]; if (z && /^[a-hA-H][,.]?$/.test(z.t)) b = bei + 1; }
       treffer(i, b);
     }
   },
@@ -336,17 +349,31 @@ function fastTeil(A, t, kurz) {
   }
   // Ein Wort zu viel dabei („Mistermann Az“)? Dann zählt die kürzere Stelle
   const kuerzer = (i, j, d) => i < j && [A.F.slice(i, j), A.F.slice(i + 1, j + 1)].some(x => { const s = x.join(''); return s === t.ziel || unterschied(s, t.ziel, d) <= d; });
-  return L.filter(([i, j, d]) => (i === j || t.ziel.length >= 9 || stuecke(t.txt).length > 1) && ws.slice(i, j + 1).every(w => /\p{L}/u.test(w.t)) && !kuerzer(i, j, d) && !heisstNach(ws[j].t) && !alltag(ws, i, j, t.txt));
+  return L.filter(([i, j, d]) => (i === j || t.ziel.length >= 9 || stuecke(t.txt).length > 1) && ws.slice(i, j + 1).every(w => /\p{L}/u.test(w.t)) && !kuerzer(i, j, d) && !gebaeude(ws[j].t, t) && !alltag(ws, i, j, t.txt));
 }
+// Genau gleich, aber klein geschrieben („max mustermann“, „www.mustermann-bau.de“): nur fragen, denn „klein“ und „lang“ sind auch normale Wörter
+const kleinStellen = (A, t) => sucheTeil(A, t).filter(([i, j, genau]) => genau && !gross(A.ws[i].t) && !/@/.test(A.ws[i].t) && !gebaeude(A.ws[j].t, t) && !alltag(A.ws, i, j, ''));
+// Nachnamen, die klein geschrieben normale Wörter sind. Sie werden nur gefragt, wenn der Vorname daneben steht
+const KLEINWORT = /^(schnell|ehrlich|gro(ß|ss)|klein|lang|kurz|schwarz|wei(ß|ss)|braun|rot|gr(ü|ue)n|grau|gelb|blau|stark|reich|ernst|fr(ö|oe)hlich|lustig|k(ü|ue)hn|lieb|sanft|h(ü|ue)bsch|sch(ö|oe)n|breit|dick|d(ü|ue)nn|hoch|tief|frei|freundlich|still|scharf|spitz|s(ü|ue)(ß|ss)|bitter|kalt|warm|hei(ß|ss)|hart|weich|flei(ß|ss)ig|treu|fromm|gut|besser|b(ö|oe)s|wild|munter|redlich|sicher|krumm|rund|golden|selig|danke|gern|heute|morgen|immer|ganz|halb|sieben|voll|leer|fertig|wunderlich|eilig|richtig|jung|alt|neu|klug|gerecht|heilig|sauer|sauber|billig|wichtig|bekannt|gesund|krank|m(ü|ue)de|lebendig|langsam|bereit|einfach|zufrieden)(e[rnsm]?)?$/i;
+const imNetzwort = w => /[\p{L}\d][._\/-]\p{L}/u.test(w.t);
 const fast = {
-  wort(A, t, frage) { for (const [i, j, d] of fastTeil(A, t)) if (!t.gross || gross(A.ws[i].t) || /@/.test(A.ws[i].t)) frage(i, j, d); },
+  wort(A, t, frage) {
+    if (t.gross) for (const [i, j] of kleinStellen(A, t)) if (t.klein ? t.ziel.length >= 4 : (t.ziel.length >= 6 && !KLEINWORT.test(kahl(A.ws[i].t))) || (t.ziel.length >= 4 && imNetzwort(A.ws[i]))) frage(i, j, 1);
+    for (const [i, j, d] of fastTeil(A, t)) if (!t.gross || gross(A.ws[i].t) || /@/.test(A.ws[i].t)) frage(i, j, d);
+  },
   name(A, t, frage) {
-    const { ws, F } = A, ok = i => !!ws[i] && (gross(ws[i].t) || /@/.test(ws[i].t)) && !heisstNach(ws[i].t);
+    const { ws, F } = A, ok = i => !!ws[i] && (gross(ws[i].t) || /@/.test(ws[i].t)) && !gebaeude(ws[i].t, t.nach, ...t.vor);
     const genau = T => { const S = new Set(); for (const v of T) for (const [i, j] of sucheTeil(A, v)) if (ok(i) || ok(j)) for (let k = i; k <= j; k++) S.add(k); return S; };
     const vorn = genau(t.vor), hinten = genau(t.kern ? [t.nach, t.kern] : [t.nach]);
     // Steht der Vorname daneben (genau, als Buchstabe oder fast gleich), reichen auch kurze Wörter: „Max Beek“ bei „Max Beck“
     const nahVor = i => ok(i) && !alltag(ws, i, i, '') && t.vor.some(v => Math.min(v.ziel.length, F[i].length) >= 3 && unterschied(F[i], v.ziel, 1) <= 1);
     const istVor = i => ok(i) && (vorn.has(i) || nahVor(i) || t.vor.some(v => F[i].length === 1 && F[i] === v.ziel[0]));
+    const kleinVor = new Set(t.vor.flatMap(v => kleinStellen(A, v)).flatMap(([i, j]) => [i, j]));
+    for (const z of t.kern ? [t.nach, t.kern] : [t.nach]) for (const [i, j] of kleinStellen(A, z)) {
+      const da = x => kleinVor.has(x) || vorn.has(x); let a = i, b = j;
+      while (da(a - 1)) a--; if (a === i && (/,$/.test(ws[j].t) || kleinVor.has(b + 1))) while (da(b + 1)) b++;
+      if (a < i || b > j || (z.ziel.length >= 6 && !KLEINWORT.test(kahl(ws[i].t))) || (z.ziel.length >= 4 && imNetzwort(ws[i]))) frage(i, j, 1, a, b);
+    }
     const trennt = i => /[;:.]$/.test(ws[i].t) && F[i].length > 1;
     for (const z of t.kern ? [t.nach, t.kern] : [t.nach]) {
       const k = stufe(z.lang.length);
@@ -371,19 +398,28 @@ const fast = {
     }
   },
   strasse(A, t, frage) {
+    // Straße stimmt, Hausnummer um ein Zeichen anders: Lesefehler oder Nachbarhaus? Fragen
+    if (t.nr) for (const [i, j, genau] of suche(A, A.W, t.ziel)) {
+      const { klebt, nr, bei } = hausnummer(A.ws, j, t.nr); if (genau && nr && nr !== t.nr && Math.max(nr.length, t.nr.length) > 1 && tippfehler(nr, t.nr, 1) === 1 && A.ws.slice(i, j + 1).some(w => gross(w.t))) frage(i, klebt ? j : bei, 1);
+    }
     const { ws } = A, L = t.ziel.replace(/str$/, '').length, k = stufe(L);
     for (const [i, j, d] of sucheFast(A.W, t.ziel, k || (L >= 3 ? 1 : 0))) {
       if (!ws.slice(i, j + 1).some(w => gross(w.t)) || !/\p{L}/u.test(ws[j].t) || alltag(ws, i, j, t.txt)) continue;
-      const klebt = ws[j].t.match(/\p{L}\.?(\d+)\s?[a-zA-Z]?$/u), n = ws[j + 1], nr = klebt ? klebt[1] : n && (n.t.match(/^(\d{1,4})(?:[a-zA-Z]?|[-\/].*)[,.;)]?$/) || [])[1];
+      const { klebt, nr, bei } = hausnummer(ws, j, t.nr);
       if (nr && t.nr ? nr !== t.nr : !k) continue;             // andere Hausnummer = andere Adresse
-      frage(i, j, d, i, nr && !klebt ? j + 1 : j);
+      frage(i, j, d, i, nr && !klebt ? bei : j);
     }
   },
-  // Nummern: erst ab 8 Ziffern und nur ein Fehler, sonst ist es meist einfach eine andere Nummer
+  // Nummern: nur ein Fehler. Bei 5 bis 7 Ziffern muss die Länge stimmen, und Beträge oder Postleitzahlen zählen nicht
   zahl(A, t, frage) {
-    if (t.iban || t.ziffern < 8) return; const nur = w => w && /^\d+$/.test(w.t);
+    if (t.frag) { lies.zahl(A, { ...t, frag: false }, (i, j) => frage(i, j, 1)); return; }
+    if (t.iban || t.ziffern < 5) return; const kurz = t.ziffern < 8; const nur = w => w && /^\d+$/.test(w.t);
     for (const [i, j, d] of sucheFast(A.Z, t.ziel, 1)) {
       const text = A.ws.slice(i, j + 1).map(w => w.t).join(' ');
+      if (kurz) {
+        const n = A.ws[j + 1];
+        if (ziffern(text) !== t.ziffern || (!t.punkt && /\d[.,:]\d/.test(text)) || (n && /^(€|eur|euro)/i.test(n.t)) || (t.ziffern === 5 && n && nachnameMoeglich(n))) continue;
+      }
       if (ziffern(text) < t.ziffern - 1 || datumsangaben(text).length || nur(A.ws[i - 1]) || nur(A.ws[j + 1])) continue;
       frage(i, j, d);
     }
@@ -480,7 +516,7 @@ const offeneFragen = w => w.user === undefined && !isOn(w) ? (w.fast || []).filt
 function verknuepfen(seiten) {
   const M = new Map(); for (const s of seiten) for (const f of s.fast || []) if (f.kern.length === 1 && /\p{L}/u.test(f.text) && !M.has(f.key)) M.set(f.key, f);
   if (M.size) for (const s of seiten) for (const w of s.words) {
-    if (w.hit.length || !gross(w.t) || heisstNach(w.t)) continue; if (w.schl === undefined) w.schl = schluessel(w.t);
+    if (w.hit.length || !gross(w.t)) continue; if (w.schl === undefined) w.schl = schluessel(w.t);
     const f = M.get(w.schl); if (!f || w.fast.includes(f.key)) continue;
     w.fast.push(f.key); s.fast.push({ ...f, kern: [w], alle: [w] });
   }

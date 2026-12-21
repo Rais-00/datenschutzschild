@@ -1,7 +1,7 @@
 /* DatenSchutzSchild – Bedienung (Start, Liste, Prüfen, Ergebnis). Alles auf dem Gerät. */
 (function () {
 'use strict';
-const VERSION = '2.4';
+const VERSION = '2.5';
 const $ = s => document.querySelector(s);
 const MAX_SEITEN = 50;
 
@@ -64,7 +64,7 @@ $('#liAbbrechen').onclick = () => {
 $('#liSichern').onclick = () => {
   const vorher = JSON.stringify(LISTE); LISTE = eingabe(); if (JSON.stringify(LISTE) !== vorher) Regeln.vergiss(true);      // neue Liste: „Nicht schwärzen“ nochmal fragen
   const ok = speichere('dss3-liste', LISTE); listeZeigen();
-  if (seiten.length) { Kern.alleNeuPruefen(seiten, LISTE); if (!$('#pruefen').hidden) geaendert(); }
+  if (seiten.length) { if (JSON.stringify(LISTE) !== vorher) seiten.forEach(s => { s.ok = ''; }); Kern.alleNeuPruefen(seiten, LISTE); if (!$('#pruefen').hidden) geaendert(); }
   const E = Regeln.uebersetzen(LISTE), fehler = E.filter(e => e.problem), jetzt = JSON.stringify(LISTE);
   if (fehler.length && listeGemerkt !== jetzt) {        // einmal hinweisen, beim zweiten „Sichern“ schließen
     listeGemerkt = jetzt; problemeZeigen(E); $('#lp-' + fehler[0].feld).scrollIntoView({ block: 'center' }); return;
@@ -75,7 +75,7 @@ $('#liSichern').onclick = () => {
 $('#btnAllesLoeschen').onclick = () => {
   if (!confirm('Deine ganze Liste von diesem Gerät löschen?')) return;
   try { localStorage.removeItem('dss3-liste'); } catch (e) { }
-  LISTE = LEER(); if (seiten.length) Kern.alleNeuPruefen(seiten, LISTE); listeZeigen(); toast('Gelöscht.');
+  LISTE = LEER(); seiten.forEach(s => { s.ok = ''; }); if (seiten.length) Kern.alleNeuPruefen(seiten, LISTE); listeZeigen(); toast('Gelöscht.');
 };
 $('#btnLog').onclick = async () => {
   const t = 'DatenSchutzSchild ' + VERSION + ' · ' + navigator.userAgent + '\n' + (Kern.LOG.join('\n') || 'Keine Fehler.');
@@ -95,16 +95,20 @@ function fotografieren() {
   Kern.LESER.stopp();      // Speicher frei machen, solange die Kamera offen ist
   kameraOffen = true; $('#inKamera').click();
 }
-$('#inKamera').addEventListener('cancel', () => { kameraOffen = false; updateVersuchen(); });
+for (const id of ['inKamera', 'inFoto', 'inPdf']) {      // solange eine Auswahl offen ist, lädt kein Update die App neu
+  $('#' + id).addEventListener('click', () => { kameraOffen = true; });
+  $('#' + id).addEventListener('cancel', () => { kameraOffen = false; updateVersuchen(); });
+}
 $('#btnScan').onclick = fotografieren;
 $('#btnPlus').onclick = fotografieren;
 for (const id of ['inKamera', 'inFoto']) $('#' + id).addEventListener('change', e => {
-  kameraOffen = false; const files = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')); e.target.value = '';
-  if (files.length) verarbeiten(files.map(f => ({ art: 'foto', blob: f })));
+  kameraOffen = false; const alle = e.target.files.length, files = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')); e.target.value = '';
+  const fremd = alle - files.length, hinweis = fremd ? [fremd === 1 ? 'Eine Datei ist kein Bild und wurde nicht übernommen.' : fremd + ' Dateien sind keine Bilder und wurden nicht übernommen.'] : [];
+  if (files.length) verarbeiten(files.map(f => ({ art: 'foto', blob: f })), hinweis); else { if (fremd) alert(hinweis[0]); updateVersuchen(); }
 });
 $('#inPdf').addEventListener('change', async e => {
-  const files = [...e.target.files]; e.target.value = ''; if (!files.length || arbeitet) return;
-  const q = []; arbeitet = true;
+  kameraOffen = false; const files = [...e.target.files]; e.target.value = ''; if (!files.length || arbeitet) return;
+  const q = [], kaputt = []; arbeitet = true;
   for (const f of files) {
     if (/^image\//.test(f.type)) { q.push({ art: 'foto', blob: f }); continue; }
     try {
@@ -113,21 +117,21 @@ $('#inPdf').addEventListener('change', async e => {
       for (let i = 1; i <= doc.numPages; i++) q.push({ art: 'pdf', pdf: doc, nr: i });
     } catch (err) {
       Kern.log('PDF öffnen: ' + (err && (err.name + ' ' + err.message)));
-      toast(err && err.name === 'PasswordException' ? 'Diese PDF hat ein Passwort und kann nicht geöffnet werden.' : 'Diese PDF lässt sich nicht öffnen.');
+      kaputt.push('„' + (f.name || 'PDF') + '“ ' + (err && err.name === 'PasswordException' ? 'hat ein Passwort und kann nicht geöffnet werden.' : 'lässt sich nicht öffnen.'));
     }
   }
   arbeitet = false; arbeit(false);
-  if (q.length) verarbeiten(q);
+  if (q.length) verarbeiten(q, kaputt); else { if (kaputt.length) alert(kaputt.join('\n')); updateVersuchen(); }
 });
 
 // ---------- Verarbeiten ----------
 let abbruch = false;
 $('#aAbbrechen').onclick = () => { abbruch = true; Kern.LESER.stopp(); $('#aText').textContent = 'Wird abgebrochen …'; };
-async function verarbeiten(quellen) {
+async function verarbeiten(quellen, hinweise = []) {
   if (arbeitet) { toast('Einen Moment, es wird noch gelesen.'); return; }
-  const docs = new Set(quellen.map(q => q.pdf).filter(Boolean)), platz = MAX_SEITEN - seiten.length;
-  if (quellen.length > platz) { toast('Höchstens ' + MAX_SEITEN + ' Seiten auf einmal. Der Rest wurde weggelassen.'); quellen = quellen.slice(0, Math.max(0, platz)); }
-  if (!quellen.length) return;
+  const docs = new Set(quellen.map(q => q.pdf).filter(Boolean)), platz = Math.max(0, MAX_SEITEN - seiten.length), gewollt = quellen.length, vorher = seiten.length;
+  if (gewollt > platz) { hinweise.push('Mehr als ' + MAX_SEITEN + ' Seiten auf einmal gehen nicht.'); quellen = quellen.slice(0, platz); }
+  if (!quellen.length) { alert(hinweise.join('\n')); return; }
   arbeitet = true; abbruch = false; wachAn(); $('#aAbbrechen').hidden = false;
   const erste = seiten.length, n = quellen.length; let fehler = 0;
   try {
@@ -142,10 +146,13 @@ async function verarbeiten(quellen) {
     docs.forEach(d => { try { const l = d.loadingTask; l && l.destroy && l.destroy(); } catch (e) { } });
     Kern.LESER.stopp(); arbeit(false); $('#aAbbrechen').hidden = true; wachAus(); arbeitet = false;
   }
-  if (fehler) toast(fehler === 1 ? 'Eine Seite konnte nicht geöffnet werden.' : fehler + ' Seiten konnten nicht geöffnet werden.');
-  if (!seiten.length) { zeige('start'); wartetZeigen(); return; }
+  if (fehler) hinweise.push(fehler === 1 ? 'Eine Seite konnte nicht geöffnet werden.' : fehler + ' Seiten konnten nicht geöffnet werden.');
+  if (abbruch) hinweise.push('Du hast abgebrochen.');
+  // Fehlt etwas, muss man es sehen: Das Fenster bleibt stehen, bis man „OK“ tippt
+  const neu = seiten.length - vorher, melden = () => { if (hinweise.length && !(abbruch && !neu && hinweise.length === 1)) alert((neu < gewollt ? 'Achtung: Nur ' + neu + ' von ' + gewollt + (gewollt === 1 ? ' Seite' : ' Seiten') + ' übernommen.\n\n' : '') + hinweise.join('\n')); };
+  if (!seiten.length) { zeige('start'); wartetZeigen(); melden(); updateVersuchen(); return; }
   akt = Math.min(erste, seiten.length - 1);
-  const meldung = !$('#toast').hidden && $('#toast').textContent; pruefenAuf(); if (meldung && /konnte|Höchstens/.test(meldung)) toast(meldung);
+  pruefenAuf(); if (hinweise.length) setTimeout(melden, 60);
 }
 
 // ---------- Prüfen: Anzeige mit Zoomen ----------
@@ -222,7 +229,7 @@ function seiteZeigen() {
 function geaendert() {
   const s = seite(); const w = $('#warnung'); w.hidden = !s.warn; w.textContent = s.warn || '';
   const G = Kern.gefunden(seiten).filter(g => !g.problem), ja = G.filter(g => g.n).length;
-  $('#btnGefunden').className = 'gefunden' + (ja ? ' gut' : '');
+  $('#btnGefunden').className = 'gefunden' + (ja && ja === G.length ? ' gut' : '');      // grün nur, wenn wirklich alles gefunden wurde
   $('#gefText').textContent = !G.length ? 'Deine Liste ist leer' : ja ? ja + ' von ' + G.length + (G.length === 1 ? ' Eintrag' : ' Einträgen') + ' gefunden' : 'Nichts aus deiner Liste gefunden';
   const n = Regeln.rectsOf(s).length; $('#zaehler').textContent = n + (n === 1 ? ' Stelle' : ' Stellen') + ' auf dieser Seite schwarz';
   // Die Leiste bleibt nach dem Entscheiden stehen: So springt der Brief nicht, und man kann es sich anders überlegen
@@ -372,10 +379,19 @@ function antippen(s, x, y) {
 
 // ---------- Fertig: PDF bauen und teilen ----------
 let ergebnis = null;
+const zweifel = s => s.warn ? 'unlesbar' : Regeln.rectsOf(s).length ? '' : 'leer';
+const stempel = s => zweifel(s) + JSON.stringify(Regeln.rectsOf(s).map(r => r.map(Math.round)));      // die Bestätigung gilt nur, solange sich an der Schwärzung nichts ändert
 $('#btnFertig').onclick = async () => {
   if (!seiten.length || arbeitet) return;
   if (Regeln.fragen(seiten).some(f => f.offen)) { fastAuf(true); return; }      // erst entscheiden, dann fertig
-  if (!seiten.some(s => Regeln.rectsOf(s).length) && !confirm('Es ist noch nichts geschwärzt. Trotzdem weiter?')) return;
+  // Unscharfe Seiten und Seiten ohne Schwärzung nie still in die Datei nehmen: hinblättern, anschauen, bestätigen
+  for (;;) {
+    const i = seiten.findIndex(s => zweifel(s) && s.ok !== stempel(s)); if (i < 0) break;
+    if (i !== akt) { akt = i; seiteZeigen(); toast('Schau dir Seite ' + (i + 1) + ' an. Dann tippst du wieder auf „Fertig“.'); return; }
+    const s = seiten[i], wo = seiten.length > 1 ? 'Seite ' + (i + 1) + ': ' : '';
+    if (!confirm(wo + (zweifel(s) === 'unlesbar' ? 'Die App konnte hier nicht alles lesen. Deine Daten können noch sichtbar sein.' : 'Hier ist nichts geschwärzt.') + '\n\nHast du selbst nachgesehen und willst die Seite so übernehmen?')) return;
+    s.ok = stempel(s);
+  }
   arbeitet = true; wachAn(); bildWeg();
   try {
     const blob = await Kern.pdfBauen(seiten, (i, n) => arbeit(true, 'Datei wird erstellt', 'Seite ' + (i + 1) + ' von ' + n, i / n));
@@ -422,5 +438,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') da(w); }); });
   }).catch(e => Kern.log('Offline-Speicher: ' + e.message));
 }
-window.__dss = { seiten: () => seiten, verarbeiten, ansicht: () => ({ ...V, passend: passend() }) };
+window.__dss = { seiten: () => seiten, auswahlOffen: () => kameraOffen, verarbeiten, ansicht: () => ({ ...V, passend: passend() }) };
 })();

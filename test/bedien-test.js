@@ -80,7 +80,7 @@ let schlecht = 0; const pruefe = (n, ok, info) => { if (!ok) schlecht++; console
   });
   pruefe('Balken bedeckt den ganzen Namen (30 Beispiele)', !rand.length, rand.map(r => r.t + ' links ' + r.l + ' rechts ' + r.r).join(' | ') || 'alle');
   // Kaputte Datei
-  await p.setInputFiles('#inFoto', { name: 'kaputt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('kein Bild') }); await ruhe(800); pruefe('Kaputtes Foto stoppt die App nicht', /konnte nicht geöffnet/.test(await p.textContent('#toast')));
+  await p.setInputFiles('#inFoto', { name: 'kaputt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('kein Bild') }); await ruhe(800); pruefe('Kaputtes Foto stoppt die App nicht', /konnte nicht geöffnet/.test(fragen[fragen.length - 1] || ''), fragen.join(' | '));
   pruefe('Keine Fehler im Hintergrund', !fehler.length, fehler.slice(0, 3).join(' | ') || 'keine');
   // Leere Liste
   await p.evaluate(() => { localStorage.setItem('dss3-liste', '{}'); }); await p.reload(); await ruhe(800); await p.tap('#btnScan'); pruefe('Leere Liste: öffnet zuerst die Liste', await p.isVisible('#liBlatt'));
