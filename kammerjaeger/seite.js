@@ -1,4 +1,4 @@
-/* Kellerlicht – Licht im Haus, schwebende Kontaktkreise, Anfrage vorbereiten. Sendet nichts von selbst. */
+/* Kellerlicht – Licht im Haus, Kontaktleiste, Anfrage vorbereiten. Sendet nichts von selbst. */
 {
   // Hier echte Daten eintragen (Telefonlinks stehen zusätzlich in index.html)
   const EMAIL = 'kontakt@kellerlicht.example';
@@ -7,7 +7,6 @@
 
   const $ = id => document.getElementById(id);
   const alle = auswahl => [...document.querySelectorAll(auswahl)];
-  const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // Haus: Raum wählen, passendes Lichtbild einblenden, Tier einkreisen
   const TIER = { dach: [65.2, 27.4], schlaf: [56.8, 46.2], bad: [76.8, 45.2], kueche: [65.4, 65.6], keller: [62.7, 84.2], garten: [88.1, 65] };
@@ -30,21 +29,10 @@
   alle('[data-raum]').forEach(k => k.addEventListener('click', () => waehle(k.dataset.raum)));
   addEventListener('load', () => setTimeout(() => Object.keys(TIER).forEach(bild), 600));
 
-  // Kopfzeile wird beim Scrollen fest, die Kreise schwingen sanft nach
+  // Kopfzeile bekommt beim Scrollen einen festen Hintergrund
   const kopf = document.querySelector('.kopf'), dock = $('dock');
-  let alt = scrollY, weg = 0, tempo = 0, laeuft = false;
-  const schwing = () => {
-    tempo = (tempo - weg * 0.09) * 0.78; weg += tempo;
-    if (Math.abs(weg) < 0.1 && Math.abs(tempo) < 0.1) { weg = tempo = 0; laeuft = false; }
-    dock.style.setProperty('--schwung', weg.toFixed(1) + 'px');
-    if (laeuft) requestAnimationFrame(schwing);
-  };
-  const beimScrollen = () => {
-    kopf.classList.toggle('fest', scrollY > 30);
-    if (!ruhig) { weg = Math.max(-16, Math.min(16, weg - (scrollY - alt) * 0.12)); if (!laeuft) { laeuft = true; requestAnimationFrame(schwing); } }
-    alt = scrollY;
-  };
-  addEventListener('scroll', beimScrollen, { passive: true }); kopf.classList.toggle('fest', scrollY > 30);
+  const beimScrollen = () => kopf.classList.toggle('fest', scrollY > 30);
+  addEventListener('scroll', beimScrollen, { passive: true }); beimScrollen();
 
   // Erreichbarkeit nach Dortmunder Uhrzeit
   const status = () => {

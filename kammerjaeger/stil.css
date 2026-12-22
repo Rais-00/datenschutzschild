@@ -226,7 +226,7 @@ form .klein{margin-top:14px}
 .fertig pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--grau);padding:18px;border-radius:12px;font:16px/1.5 "Instrument Sans",system-ui,sans-serif;margin:18px 0}
 
 /* Fuß */
-.fuss{background:#060d0e;color:var(--leise-d);padding:48px var(--rand) 130px}
+.fuss{background:#060d0e;color:var(--leise-d);padding:48px var(--rand) 56px}
 .fuss .zeile{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center}
 .fuss .marke{color:#fff}
 .fuss a{text-decoration:none}.fuss a:hover{text-decoration:underline}
@@ -239,26 +239,25 @@ form .klein{margin-top:14px}
 .fuss dd{border-bottom:1px dashed #6d8182;min-height:1.6em}
 .fuss .klein{color:#8fa1a1;border-top:1px solid #1e3233;padding-top:20px}
 
-/* Drei Kreise als Pyramide am rechten Rand: oben Logo, unten Anruf und WhatsApp. Bleiben beim Scrollen da und schwingen leicht nach */
-.dock{--d:66px;--l:9px;position:fixed;right:26px;bottom:26px;z-index:50;width:calc(2*var(--d) + var(--l));height:calc(1.866*var(--d) + .866*var(--l));pointer-events:none;transition:opacity .25s,visibility .25s}
-.kreis{position:absolute;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;pointer-events:auto;box-shadow:0 10px 30px rgb(0 14 16/.34);transform:translateY(calc(var(--schwung,0px)*var(--f,1)))}
-.kreis svg{width:44%;height:44%;transition:transform .25s}
-.kreis:hover svg{transform:scale(1.1)}
-.kreis.logo{--f:1.7;left:calc((var(--d) + var(--l))/2);top:0}
-.kreis.logo svg{width:100%;height:100%}
-.kreis.logo:hover svg{transform:none}
-.kreis i{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#8c9a9a;border:3px solid #fff}
-.offen .kreis i{background:var(--anruf)}
-.kreis.anruf{left:0;bottom:0;box-shadow:0 0 0 1px rgb(43 212 111/.5),0 8px 34px rgb(43 212 111/.6)}
-.kreis.anruf::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 3px var(--anruf);opacity:0;pointer-events:none}
-.kreis.wa{right:0;bottom:0;background:#fff;color:#0f8a3f;box-shadow:0 0 0 1px rgb(13 25 27/.08),0 10px 30px rgb(0 14 16/.34)}
-.kreis.wa:hover{background:#e3f9eb}
-.kreis.wa svg{width:50%;height:50%}
+/* Kontaktleiste: schmal und senkrecht am rechten Rand, etwas über der Mitte. Steht beim Scrollen fest */
+.dock{position:fixed;right:0;top:45%;z-index:35;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:58px;padding:7px 6px 7px 7px;border-radius:30px 0 0 30px;background:rgb(10 20 22/.95);color:#fff;box-shadow:0 0 0 1px rgb(255 255 255/.16),-8px 14px 40px rgb(0 14 16/.3);transition:opacity .25s,visibility .25s}
+.dock a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:45px;text-decoration:none}
+.d-logo .siegel{width:45px;height:45px}
+.d-logo i{position:absolute;right:-1px;top:-1px;width:14px;height:14px;border-radius:50%;background:#8c9a9a;border:2.5px solid var(--nacht)}
+.offen .d-logo i{background:var(--anruf)}
+.d-knopf{gap:9px;padding:14px 0;border-radius:23px;font-weight:600;font-size:15px;line-height:1}
+.d-knopf span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.005em}
+.d-knopf svg{width:21px;height:21px}
+.dock .anruf{box-shadow:0 0 0 1px rgb(43 212 111/.5),0 0 24px rgb(43 212 111/.5)}
+.dock .anruf::before{content:"";position:absolute;inset:0;border-radius:23px;box-shadow:0 0 0 2px var(--anruf),0 0 26px 7px rgb(43 212 111/.75);opacity:0;pointer-events:none}
+.dock .wa{background:#fff;color:#0b6e32}
+.dock .wa:hover{background:#dcf8e6}
 html:has(.menue[open]) .dock{opacity:0;visibility:hidden}
+@media(max-height:560px){.d-knopf span{display:none}}
 @media(prefers-reduced-motion:no-preference){
-  .kreis.anruf::before{animation:puls 2.6s ease-out infinite}
-  @keyframes puls{0%{opacity:.85;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.42)}}
-  .kreis.anruf svg{animation:klingeln 5.2s infinite}
+  .dock .anruf::before{animation:leuchten 2.8s ease-in-out infinite}
+  @keyframes leuchten{0%,100%{opacity:0}50%{opacity:1}}
+  .dock .anruf svg{animation:klingeln 5.2s infinite}
   @keyframes klingeln{0%,86%,100%{transform:rotate(0)}88%,92%,96%{transform:rotate(-14deg)}90%,94%{transform:rotate(14deg)}}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
@@ -281,7 +280,7 @@ html:has(.menue[open]) .dock{opacity:0;visibility:hidden}
   .schritte li::before{left:-7px;top:7px}
   .schritte li:last-child{padding-bottom:0;border-image:none;border-left-color:transparent}
 }
-@media(min-width:621px) and (max-width:1180px){.rahmen{margin-top:28px}.rahmen .szene{width:140%;margin-left:-40%}}
+@media(min-width:621px) and (max-width:1180px){:root{--rand:72px}.rahmen{margin-top:28px}.rahmen .szene{width:140%;margin-left:-40%}}
 @media(max-width:900px){
   .karten h3{font-size:21px}.karten div{padding:20px 18px 24px}
   .schaden{grid-template-columns:1fr 1fr}
@@ -298,7 +297,7 @@ html:has(.menue[open]) .dock{opacity:0;visibility:hidden}
   .kopf .innen{height:66px}.kopf .innen>.knopf{display:none}
   .b-text{padding-top:92px}
   .b-text .knoepfe{gap:8px}
-  .b-text .knoepfe .knopf,.m-kontakt .knopf{flex:1 1 auto;padding-inline:12px;font-size:16px}
+  .b-text .knoepfe .knopf,.m-kontakt .knopf{flex:1 1 auto;padding-inline:10px;font-size:15px}
   .rahmen{margin-top:22px}
   .m-kontakt .knoepfe{width:100%}
   .rahmen .szene{width:212%;margin-left:-95%}
@@ -316,7 +315,15 @@ html:has(.menue[open]) .dock{opacity:0;visibility:hidden}
   .paarfeld,.fuss dl{grid-template-columns:minmax(0,1fr)}
   .kontakt .knoepfe .knopf{flex:1 1 auto}
   .fuss dl{gap:4px}.fuss dd{margin-bottom:10px}
-  .dock{--d:60px;--l:7px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  /* schmaler auf dem Handy, Texte lassen rechts Platz dafür */
+  .dock{width:48px;padding:5px 3px 5px 5px;gap:6px;border-radius:25px 0 0 25px}
+  .dock a{width:40px}.d-logo .siegel{width:40px;height:40px}
+  .d-knopf{min-height:66px;padding:0;border-radius:20px}.dock .anruf::before{border-radius:20px}
+  .d-knopf span{display:none}
+  .b-text .knoepfe,.b-text h1,h2,.orte,.befund h3,.b-text p,.befund p,.vorspann,.spuren p,.schaden p,.schritte p,.weitere p,.zahlen p,.haken li,.gut,.gebiet p,.person,.klein,.fuss details p{padding-right:32px}
+  .karten p,.tarife p,.serioes h3,form h3,.fertig h3,.wahl,.serioes .haken li,form .klein,.fertig p{padding-right:14px}
+  .paar>div:last-child dd{padding-right:30px}
+  .fragen summary{padding-right:34px}
   html:has(#formular :is(input,select,textarea):focus) .dock{opacity:0;visibility:hidden}  /* macht beim Tippen Platz */
 }
 @media(max-width:400px){.schaden{grid-template-columns:minmax(0,1fr)}}
