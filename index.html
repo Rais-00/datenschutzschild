@@ -37,10 +37,11 @@
 
   <button class="haupt" id="btnScan" type="button"><span id="scanText">Brief fotografieren</span></button>
   <div class="zwei">
-    <button class="neben" id="btnPdf" type="button">PDF öffnen</button>
+    <button class="neben" id="btnPdf" type="button">PDFs öffnen</button>
     <button class="neben" id="btnFoto" type="button">Fotos auswählen</button>
   </div>
   <input type="file" id="inPdf" accept="application/pdf,.pdf" multiple hidden>
+  <input type="file" id="inOrdner" webkitdirectory multiple hidden>
   <input type="file" id="inFoto" accept="image/*" multiple hidden>
   <input type="file" id="inKamera" accept="image/*" capture="environment" hidden>
 
@@ -73,7 +74,7 @@
   <header class="leiste">
     <button class="link" id="btnZurueck" type="button">Zurück</button>
     <b id="pTitel">Prüfen</b>
-    <button class="link" id="btnPlus" type="button" aria-label="Nächste Seite fotografieren">+ Seite</button>
+    <button class="link" id="btnPlus" type="button" aria-label="Seiten dazunehmen">+ Seite</button>
   </header>
   <div class="hinweis rot" id="warnung" hidden></div>
   <div class="chips">
@@ -111,6 +112,7 @@
   <h1 id="ergTitel">Fertig geschwärzt</h1>
   <p class="grau" id="ergInfo"></p>
   <div class="ergBilder" id="ergBilder"></div>
+  <button class="haupt" id="btnEinzeln" type="button" hidden></button>
   <button class="haupt" id="btnTeilen" type="button">Teilen oder sichern</button>
   <div class="zwei"><button class="neben" id="btnNochmal" type="button">Nochmal prüfen</button><button class="neben" id="btnNeu" type="button">Neuer Brief</button></div>
   <p class="fuss">Die Schwärzung ist fest ins Bild eingebrannt und lässt sich nicht entfernen.</p>
@@ -147,6 +149,32 @@ Anna Mustermann" aria-describedby="lh-namen lp-namen" autocomplete="off" autocor
   <div class="blattKopf"><button class="link" id="gefListeAuf" type="button">Liste ändern</button><b id="gefKopf" tabindex="-1">Gefunden</b><button class="link fett" id="gefZu" type="button">Schließen</button></div>
   <div class="gruppe" id="gefListe"></div>
   <p class="klein grau">„Nicht gefunden“ heißt: Es steht nicht im Brief, oder es war schlecht lesbar. Schau im Zweifel selbst nach.</p>
+</div></div>
+
+<div class="blatt" id="dazuBlatt" role="dialog" aria-modal="true" aria-labelledby="dazuKopf" hidden><div class="karte formular">
+  <div class="blattKopf"><span class="platzhalter"></span><b id="dazuKopf" tabindex="-1">Dazunehmen</b><button class="link fett" id="dazuZu" type="button">Schließen</button></div>
+  <h3>Gehört zu diesem Brief</h3>
+  <button class="haupt" id="dazuFoto" type="button">Seite fotografieren</button>
+  <button class="neben" id="dazuBilder" type="button">Fotos auswählen</button>
+  <h3>Ist ein neuer Brief</h3>
+  <div class="zwei"><button class="neben" id="neuFoto" type="button">Fotografieren</button><button class="neben" id="neuBilder" type="button">Fotos</button><button class="neben" id="dazuPdf" type="button">PDFs</button></div>
+</div></div>
+
+<div class="blatt" id="sammelBlatt" role="dialog" aria-modal="true" aria-labelledby="sammelKopf" hidden><div class="karte formular passend">
+  <div class="blattKopf"><button class="link" id="sammelZu" type="button">Abbrechen</button><b id="sammelKopf" tabindex="-1">Deine PDFs</b><span class="platzhalter"></span></div>
+  <div class="gruppe" id="sammelListe"></div>
+  <div class="zwei"><button class="neben" id="sammelMehr" type="button">+ Weitere PDFs</button><button class="neben" id="sammelOrdner" type="button">+ Ganzer Ordner</button></div>
+  <p class="fuss">Mehrere auf einmal: Tippe in der Auswahl oben auf die drei Punkte und dann auf „Auswählen“. Oder nimm gleich den ganzen Ordner.</p>
+  <p id="sammelInfo" role="status"></p>
+  <p class="problem" id="sammelProblem" role="alert"></p>
+  <button class="haupt" id="sammelLos" type="button">Lesen</button>
+</div></div>
+
+<div class="blatt" id="leerBlatt" role="dialog" aria-modal="true" aria-labelledby="leerKopf" hidden><div class="karte formular passend">
+  <div class="blattKopf"><span class="platzhalter"></span><b id="leerKopf" tabindex="-1">Kurz nachsehen</b><button class="link fett" id="leerZu" type="button">Schließen</button></div>
+  <p id="leerText"></p>
+  <div class="leerListe" id="leerListe"></div>
+  <button class="haupt" id="leerOk" type="button">Alle angesehen, so übernehmen</button>
 </div></div>
 
 <div class="toast" id="toast" role="status" hidden></div>

@@ -55,13 +55,13 @@ function pdfjs() {
 }
 async function pdfOeffnen(datei) {
   const lib = await pdfjs();
-  const doc = await lib.getDocument({
+  const auftrag = lib.getDocument({
     data: new Uint8Array(await datei.arrayBuffer()), isEvalSupported: false, enableXfa: false,
     wasmUrl: new URL('lib/pdfjs/wasm/', location.href).href,
     standardFontDataUrl: new URL('lib/pdfjs/standard_fonts/', location.href).href,
     cMapUrl: new URL('lib/pdfjs/cmaps/', location.href).href, cMapPacked: true
-  }).promise;
-  return doc;
+  });
+  try { return await auftrag.promise; } catch (e) { try { await auftrag.destroy(); } catch (x) { } throw e; }      // sonst bliebe bei jeder kaputten PDF ein Helfer im Speicher
 }
 // ---------- Eine Quelle in ein Seitenbild verwandeln ----------
 // Ergebnis: { c: Leinwand, foto }. Auch PDF-Seiten werden als Bild gelesen: Was man sieht, wird geprüft.
@@ -144,12 +144,21 @@ function gefunden(seiten) {
 }
 
 // ---------- Geschwärzte PDF bauen (Schwärzung fest ins Bild eingebrannt) ----------
-// bilder: wird mit kleinen Ansichten der fertigen Seiten gefüllt (schon geschwärzt)
-async function pdfBauen(seiten, fortschritt, bilder) {
+// Erst jede Seite einmal einbrennen, danach lassen sich daraus eine oder mehrere Dateien bauen
+async function pdfAus(teile) {
   const doc = await PDFLib.PDFDocument.create();
   doc.setTitle('Geschwärztes Dokument'); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
   doc.setCreator('DatenSchutzSchild'); doc.setProducer('DatenSchutzSchild');
   doc.setCreationDate(new Date(0)); doc.setModificationDate(new Date(0));
+  for (const t of teile) {
+    const jpg = await doc.embedJpg(t.jpg), W = 595.28, H = W * t.h / t.w;
+    doc.addPage([W, H]).drawImage(jpg, { x: 0, y: 0, width: W, height: H });
+  }
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}
+// bilder: wird mit kleinen Ansichten der fertigen Seiten gefüllt (schon geschwärzt)
+async function seitenBrennen(seiten, fortschritt, bilder) {
+  const teile = [];
   for (let i = 0; i < seiten.length; i++) {
     const s = seiten[i]; fortschritt && fortschritt(i, seiten.length);
     const img = await bildLaden(s.blob);
@@ -159,13 +168,12 @@ async function pdfBauen(seiten, fortschritt, bilder) {
     const b = await alsJpeg(c, 0.82);
     if (bilder) { const f = Math.min(1, (seiten.length > 6 ? 420 : 720) / c.width), m = leinwand(c.width * f, c.height * f), y = ctx2d(m); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, m.width, m.height); bilder.push(m.toDataURL('image/jpeg', 0.75)); frei(m); }
     frei(c);
-    const jpg = await doc.embedJpg(new Uint8Array(await b.arrayBuffer()));
-    const W = 595.28, H = W * s.h / s.w;
-    doc.addPage([W, H]).drawImage(jpg, { x: 0, y: 0, width: W, height: H });
+    teile.push({ jpg: new Uint8Array(await b.arrayBuffer()), w: s.w, h: s.h });
     await pause();
   }
-  return new Blob([await doc.save()], { type: 'application/pdf' });
+  return teile;
 }
+const pdfBauen = async (seiten, fortschritt, bilder) => pdfAus(await seitenBrennen(seiten, fortschritt, bilder));
 
-G.Kern = { pdfOeffnen, seiteVerarbeiten, alleNeuPruefen, gefunden, seiteFrei, bildFuerAnzeige, pdfBauen, pdfjs, LESER, LOG, log, leinwand, frei, ctx2d, alsJpeg, bildLaden, HASH, SEITE };
+G.Kern = { pdfOeffnen, seiteVerarbeiten, alleNeuPruefen, gefunden, seiteFrei, bildFuerAnzeige, pdfBauen, seitenBrennen, pdfAus, pdfjs, LESER, LOG, log, leinwand, frei, ctx2d, alsJpeg, bildLaden, HASH, SEITE };
 })(self);

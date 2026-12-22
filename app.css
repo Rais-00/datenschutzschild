@@ -153,9 +153,32 @@ pre#logText { white-space: pre-wrap; word-break: break-word; font-size: 12px; ba
 #ergTitel { margin-top: 22px; }
 #ergInfo { margin: 0 0 18px; }
 .ergBilder { background: var(--buehne); border-radius: 18px; padding: 16px; margin-bottom: 16px; display: flex; justify-content: center; gap: 12px; }
+.ergBilder figure { margin: 0; min-width: 0; }
+.ergBilder figcaption { margin-top: 8px; font-size: 14px; color: var(--grau); text-align: center; }
 .ergBilder img { display: block; max-width: 100%; max-height: 52vh; max-height: 52dvh; box-shadow: 0 1px 2px rgba(0, 0, 0, .16), 0 8px 24px rgba(0, 0, 0, .1); }
 .ergBilder.viele { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x proximity; }
-.ergBilder.viele img { max-width: 78%; flex: none; scroll-snap-align: center; }
+.ergBilder.viele figure { max-width: 78%; flex: none; scroll-snap-align: center; }
+#btnTeilen.neben { margin-top: 10px; }
+
+/* Sammelliste, Dazunehmen, Seiten ohne Schwärzung */
+#sammelLos, #leerOk { margin-top: 14px; }
+/* Liste scrollt, der große Knopf bleibt immer sichtbar */
+.passend { display: flex; flex-direction: column; overflow: hidden; }
+.passend > * { flex: none; }
+#sammelListe, .passend .leerListe { flex: 0 1 auto; min-height: 64px; overflow-y: auto; }
+#dazuBlatt h3 { font-size: 16px; margin: 18px 0 8px; } #dazuBlatt .haupt { margin: 0; } #dazuBlatt #dazuBilder { margin-top: 10px; }
+@media (max-height: 600px) { .passend .fuss { display: none; } }
+#sammelListe .zeile { cursor: default; }
+#sammelListe b { font-weight: 500; overflow-wrap: anywhere; }
+#sammelListe .schlecht { color: var(--rot); }
+#sammelListe .leer { margin: 14px 2px; }
+#sammelProblem, #sammelInfo { margin: 12px 0 0; }
+#sammelInfo { font-size: 15px; font-weight: 600; } #sammelInfo:empty { display: none; }
+#sammelLos:disabled { opacity: .5; }
+.leerListe { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; padding: 4px; }
+.leerListe button { position: relative; aspect-ratio: 5 / 7; border-radius: 8px; overflow: hidden; border: 1px solid var(--linie); background: #fff; }
+.leerListe img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.leerListe i { position: absolute; left: 0; right: 0; bottom: 0; font-style: normal; font-size: 13px; font-weight: 600; background: rgba(10, 26, 48, .78); color: #fff; text-align: center; }
 
 /* ---------- Blätter ---------- */
 .blatt { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .4); display: flex; align-items: flex-end; justify-content: center; }
