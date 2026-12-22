@@ -1,0 +1,273 @@
+/* Kellerlicht – Landingpage. Farben und Schriften stehen oben, danach folgt die Seite von oben nach unten. */
+@font-face{font-family:"Fira Sans";src:url(schrift/fira-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Fira Sans";src:url(schrift/fira-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Fira Sans Condensed";src:url(schrift/fira-sans-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Fira Sans Condensed";src:url(schrift/fira-sans-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+
+:root{
+  color-scheme:light;
+  --nacht:#35101d; --erde:#220811; --wein:#571a2c; --ziegel:#a83f2c; --putz:#f7d5cb; --putz2:#edb9aa;
+  --licht:#ffe45c; --kachel:#cfe3df; --tinte:#26090f; --leise:#64414a; --weiss:#fff;
+  --rand:max(5vw,16px); --titel:"Fira Sans Condensed","Arial Narrow",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--weiss);color:var(--tinte);font:17px/1.55 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{font-family:var(--titel);font-weight:700;line-height:1.07;text-wrap:balance;letter-spacing:-.005em}
+h1{font-size:clamp(35px,4.3vw,53px)}
+h2{font-size:clamp(31px,3.7vw,46px)}
+h3{font-size:24px}
+p{text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em}
+svg{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--licht);outline-offset:3px;box-shadow:0 0 0 3px var(--tinte)}
+.sprung{position:absolute;left:-999px}
+.sprung:focus{left:12px;top:12px;z-index:30;background:var(--licht);color:var(--tinte);padding:10px 16px}
+.band{padding:clamp(56px,7.5vw,108px) var(--rand)}
+.innen{max-width:1240px;margin-inline:auto}
+.vorspann{max-width:62ch;margin-top:16px;color:var(--leise)}
+.klein{font-size:14px;line-height:1.5;color:var(--leise)}
+
+.knopf{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 24px;border:0;border-radius:4px;background:var(--licht);color:var(--tinte);font:600 17px/1.2 "Fira Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.knopf:hover{background:#fff0a0}
+.knopf.zweit{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.knopf.zweit:hover{background:rgb(255 255 255/.12)}
+.knopf svg{width:20px;height:20px;flex:none}
+
+/* Kopf */
+.kopf{position:sticky;top:0;z-index:20;background:var(--nacht);color:#fff;padding:0 var(--rand)}
+.kopf .innen{display:flex;align-items:center;gap:28px;height:72px}
+.marke{display:flex;align-items:center;gap:11px;font:700 25px/1 var(--titel);text-decoration:none;margin-right:auto}
+.marke svg{width:30px;height:34px;flex:none}
+.kopf nav{display:flex;gap:26px}
+.kopf nav a{text-decoration:none;padding:12px 0}
+.kopf nav a:hover{text-decoration:underline;text-decoration-color:var(--licht);text-decoration-thickness:2px}
+.kopf .knopf{min-height:44px;padding:8px 18px;white-space:nowrap}
+.menue{display:none;position:relative}
+.menue summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 4px;font-weight:600}
+.menue summary::-webkit-details-marker{display:none}
+.menue div{position:absolute;right:0;top:52px;width:230px;background:#fff;color:var(--tinte);padding:8px 0;border-radius:4px;box-shadow:0 14px 34px rgb(20 0 8/.4)}
+.menue div a{display:block;padding:12px 20px;text-decoration:none}
+.menue div a:hover{background:var(--putz)}
+
+/* Bühne: Haus im Schnitt */
+.buehne{position:relative;background:linear-gradient(#35101d,#571a2c 62%);color:#fff;overflow:clip;padding:0 var(--rand)}
+.buehne .innen{display:grid;grid-template:"text haus" 1fr "check haus" auto/minmax(0,1fr) minmax(0,1.5fr);column-gap:clamp(28px,3.4vw,52px)}
+.b-text{grid-area:text;position:relative;z-index:1;padding-top:clamp(26px,2.9vw,42px)}
+.b-text p{margin:18px 0 24px;font-size:19px;line-height:1.5;max-width:34em;color:#fbe6df}
+.knoepfe{display:flex;flex-wrap:wrap;gap:12px}
+.haus{grid-area:haus;width:100%;height:auto;overflow:visible;align-self:end}
+.haus [data-ort]{cursor:pointer}
+.check{grid-area:check;position:relative;z-index:1;padding:28px 0 100px}
+.check h2{font-size:26px}
+.orte{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.orte button{min-height:44px;padding:8px 16px;border:0;border-radius:4px;background:#6f2a3d;color:#fff;font:600 16px/1.2 "Fira Sans",system-ui,sans-serif;cursor:pointer}
+.orte button:hover{background:#8a3a4f}
+.orte button[aria-pressed=true]{background:var(--licht);color:var(--tinte)}
+.befund h3{font-size:22px;margin-bottom:6px}
+.befund p{max-width:58ch;font-size:16px;color:#fbe6df}
+.befunde{min-height:106px}
+
+.dunkel{fill:#2a0a16;opacity:.8;transition:opacity .35s}
+.an>.dunkel{opacity:0}
+.schein,.spur{opacity:0;transition:opacity .35s}
+.an>.schein{opacity:.6}
+.spur{fill:none;stroke:var(--licht);stroke-width:4;stroke-dasharray:3 9;stroke-linecap:round;pointer-events:none}
+.spur.an{opacity:1}
+.augen{fill:var(--licht)}
+.an>.augen{opacity:0}
+.garten{--a:#8a3f50;--b:#74303f;--c:#3b1320;--d:#4f2734}
+.garten .gratte{opacity:0;transition:opacity .35s}.garten.an .gratte{opacity:1}
+.garten.an{--a:#8a5a3c;--b:#a9744f;--c:#4b2a2f;--d:#5e3a40}
+.garten path,.garten rect{transition:fill .35s}
+@media(prefers-reduced-motion:no-preference){
+  .augen{animation:blinzeln 5s infinite}
+  .raum:nth-of-type(even)>.augen{animation-delay:-2.2s}
+  .raum:nth-of-type(3n)>.augen{animation-delay:-3.7s}
+  @keyframes blinzeln{0%,94%,100%{visibility:visible}95%,98%{visibility:hidden}}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Maus oder Ratte */
+.vergleich{background:var(--putz);overflow:clip;padding-bottom:0}
+.vergleich .oben{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:clamp(28px,4vw,64px);align-items:end}
+.vergleich .vorspann{color:var(--tinte);padding-bottom:64px}
+.mass{width:100%;height:auto;overflow:visible}
+.tafel{background:var(--weiss);margin-inline:calc(50% - 50vw);padding:clamp(28px,4vw,52px) calc(50vw - 50%) clamp(48px,6vw,88px)}
+table{width:100%;border-collapse:collapse;text-align:left}
+thead th{font:700 26px/1.1 var(--titel);padding-bottom:14px}
+tbody th{width:19%;font-weight:600}
+td,thead th:not(:first-child){width:40.5%}
+tbody th,td{padding:17px 24px 17px 0;border-top:1px solid #e4c4ba;vertical-align:top}
+.loch{display:flex;align-items:center;gap:14px}.loch svg{flex:none}
+
+/* Vermehrung und Schäden */
+.folgen{background:var(--nacht);color:#fff}
+.folgen .vorspann{color:#f3d3ca}
+.wurf{display:flex;align-items:flex-end;gap:clamp(8px,2vw,28px);margin:clamp(32px,4vw,56px) 0 0;border-bottom:3px solid var(--licht)}
+.wurf div{display:grid;align-items:end;gap:6px 10px}
+.wurf svg{width:100%;height:auto}
+.wurf .paar{flex:2}.wurf .junge{flex:4.4}
+.wurf .paar{grid-template-columns:1fr 1fr}.wurf .junge{grid-template-columns:repeat(6,minmax(0,1fr))}
+.wurftext{display:flex;gap:clamp(8px,2vw,28px);padding-top:12px;font-weight:600}
+.wurftext p:first-child{flex:2}.wurftext p:last-child{flex:4.4}
+.zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:clamp(36px,5vw,64px)}
+.zahlen b{display:block;font:700 clamp(38px,5vw,68px)/1 var(--titel);color:var(--licht);margin-bottom:8px}
+.schaden{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin-top:clamp(40px,5vw,64px)}
+.schaden h3{margin-bottom:8px}
+.schaden p{color:#f3d3ca}
+.folgen .klein{color:#d9aca4;margin-top:36px}
+
+/* Ablauf */
+.ablauf{background:var(--ziegel);color:#fff}
+.ablauf .vorspann{color:#ffe9e2}
+.schritte{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:clamp(28px,4vw,48px)}
+.schritte li{padding-right:26px}
+.schritte li::before{content:"";display:block;height:76px;margin:0 -26px 20px 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='76' viewBox='0 0 92 76'%3E%3Cg fill='%23f7d5cb'%3E%3Cg id='p'%3E%3Cellipse cx='22' cy='50' rx='8' ry='6'/%3E%3Cellipse cx='34' cy='42' rx='4.5' ry='2.6' transform='rotate(-24 34 42)'/%3E%3Cellipse cx='37' cy='49' rx='5' ry='2.6'/%3E%3Cellipse cx='35' cy='56' rx='4.5' ry='2.6' transform='rotate(22 35 56)'/%3E%3Cellipse cx='25' cy='39' rx='4' ry='2.4' transform='rotate(-62 25 39)'/%3E%3C/g%3E%3Cg transform='translate(44 -26)'%3E%3Cellipse cx='22' cy='50' rx='8' ry='6'/%3E%3Cellipse cx='34' cy='42' rx='4.5' ry='2.6' transform='rotate(-24 34 42)'/%3E%3Cellipse cx='37' cy='49' rx='5' ry='2.6'/%3E%3Cellipse cx='35' cy='56' rx='4.5' ry='2.6' transform='rotate(22 35 56)'/%3E%3Cellipse cx='25' cy='61' rx='4' ry='2.4' transform='rotate(62 25 61)'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0/92px 76px round no-repeat}
+.schritte li:last-child::before{margin-right:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 76'%3E%3Cpath d='M8 76V44a34 34 0 0 1 68 0v32z' fill='%2335101d'/%3E%3Cpath d='M15 76V45a27 27 0 0 1 54 0v31z' fill='%23f7d5cb'/%3E%3Cpath d='M15 45h54M15 60h54M42 18v27M29 45v15M55 45v15M42 60v16' stroke='%23b98576' stroke-width='3'/%3E%3C/svg%3E") 0 100% no-repeat}
+.schritte h3{margin-bottom:8px}
+.schritte p{color:#ffe9e2;font-size:16px}
+
+/* Leistungen */
+.leist{padding-bottom:0}
+.felder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:clamp(32px,4vw,56px) calc(50% - 50vw) 0}
+.felder li{display:flex;flex-direction:column;justify-content:space-between;gap:26px;overflow:hidden}
+.felder div{padding:34px clamp(20px,2.4vw,38px) 0}
+.felder h3{font-size:28px;margin-bottom:10px}
+.felder svg{width:100%;height:auto}
+.f1{background:var(--putz)}.f2{background:var(--ziegel);color:#fff}.f3{background:var(--wein);color:#fff}
+.f4{background:var(--kachel)}.f5{background:var(--licht)}.f6{background:var(--putz2)}
+
+/* Sicherheit */
+.sicher .innen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center}
+.haken{margin-top:26px;display:grid;gap:16px}
+.haken li{padding-left:34px;position:relative}
+.haken li::before{content:"";position:absolute;left:2px;top:.32em;width:16px;height:9px;border:solid var(--ziegel);border-width:0 0 4px 4px;transform:rotate(-45deg)}
+.gut{margin-top:28px}
+.haken.kreuz li::before{width:18px;height:18px;top:.24em;border:0;transform:none;background:linear-gradient(45deg,#0000 43%,var(--ziegel) 43% 57%,#0000 57%),linear-gradient(-45deg,#0000 43%,var(--ziegel) 43% 57%,#0000 57%)}
+.station{background:var(--putz);border-radius:4px;overflow:hidden}
+.station svg{width:100%;height:auto}
+.station text{font:600 19px "Fira Sans",sans-serif;fill:var(--tinte)}
+
+/* Preise */
+.preise{background:var(--putz)}
+.preisfeld{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);margin-top:clamp(28px,4vw,48px);background:#fff}
+.tarife li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;padding:26px clamp(20px,2.6vw,38px)}
+.tarife li+li{border-top:1px solid #e4c4ba}
+.tarife p{color:var(--leise);font-size:16px;grid-column:1;max-width:52ch}
+.tarife strong{grid-column:2;grid-row:1/3;align-self:center;font:700 clamp(34px,4vw,52px)/1 var(--titel);white-space:nowrap;text-align:right}
+.tarife strong small{display:block;font:400 15px/1.4 "Fira Sans",sans-serif;color:var(--leise)}
+.serioes{background:var(--wein);color:#fff;padding:30px clamp(20px,2.6vw,38px)}
+.serioes .haken li::before{border-color:var(--licht)}
+.preise .klein{margin-top:16px;color:var(--tinte)}
+
+/* Bis wir da sind */
+.tipps .spalten{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px);margin-top:clamp(28px,4vw,44px)}
+.tipps h3{padding-top:18px;border-top:4px solid var(--tinte)}
+
+/* Fragen */
+.fragen{background:var(--kachel)}
+.fragen .innen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(24px,5vw,80px);align-items:start}
+.fragen details{border-top:1px solid #8fb1ab}
+.fragen details:last-child{border-bottom:1px solid #8fb1ab}
+.fragen summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:18px 0;font-weight:600;font-size:19px;line-height:1.35}
+.fragen summary::-webkit-details-marker{display:none}
+.fragen summary::after{content:"";flex:none;width:11px;height:11px;margin:4px 6px 0;border:solid var(--ziegel);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.fragen details[open] summary::after{transform:rotate(225deg);margin-top:10px}
+.fragen details p{padding:0 40px 22px 0;max-width:68ch}
+
+/* Kontakt */
+.kontakt{background:var(--nacht);color:#fff}
+.kontakt .innen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,5vw,80px);align-items:start}
+.kontakt .vorspann{color:#f3d3ca}
+.nummer{display:inline-block;margin:26px 0 4px;font:700 clamp(36px,4.6vw,58px)/1.1 var(--titel);color:var(--licht);text-decoration:none;white-space:nowrap}
+.nummer:hover{text-decoration:underline;text-decoration-thickness:3px}
+.gebiet{margin-top:34px}
+.gebiet h3{margin-bottom:8px}
+.gebiet p{color:#f3d3ca}
+.gebiet p+p{margin-top:10px}
+form,.fertig{background:#fff;color:var(--tinte);padding:clamp(20px,3vw,38px);border-radius:4px}
+form h3,.fertig h3{font-size:28px;margin-bottom:18px}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend,label.feld{display:block;font-weight:600;margin-bottom:7px;padding:0}
+.wahl{display:flex;flex-wrap:wrap;gap:8px}
+.wahl label{position:relative;cursor:pointer}
+.wahl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.wahl span{display:flex;align-items:center;min-height:46px;padding:8px 18px;border-radius:4px;background:var(--putz);font-weight:600}
+.wahl input:checked+span{background:var(--tinte);color:#fff}
+.wahl input:focus-visible+span{outline:3px solid var(--ziegel);outline-offset:2px}
+.paarfeld{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+input[type=text],input[type=tel],select,textarea{width:100%;min-height:48px;margin-bottom:18px;padding:10px 12px;border:1.5px solid #a3808a;border-radius:4px;background:#fff;color:var(--tinte);font:16px/1.4 "Fira Sans",system-ui,sans-serif}
+textarea{min-height:96px;resize:vertical}
+form :is(input,select,textarea):focus-visible{outline:3px solid var(--ziegel);outline-offset:1px;box-shadow:none}
+form .knopf{width:100%}
+form .klein{margin-top:14px}
+.fertig pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--putz);padding:16px;border-radius:4px;font:16px/1.5 "Fira Sans",system-ui,sans-serif;margin:16px 0}
+.fertig .knopf.zweit:hover{background:var(--putz)}
+[hidden]{display:none!important}
+
+/* Fuß */
+.fuss{background:var(--erde);color:#f3d3ca;padding:44px var(--rand) 48px}
+.fuss .zeile{display:flex;flex-wrap:wrap;gap:16px 36px;align-items:center}
+.fuss .marke{color:#fff}
+.fuss a{text-decoration:none}.fuss a:hover{text-decoration:underline}
+.fuss details{border-top:1px solid #5a2a37;margin-top:22px}
+.fuss details+details{margin-top:0}
+.fuss summary{cursor:pointer;padding:14px 0;font-weight:600;color:#fff}
+.fuss details p,.fuss dl{max-width:72ch;padding-bottom:16px}
+.fuss dl{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:8px 20px}
+.fuss dd{border-bottom:1px dashed #a3808a;min-height:1.6em}
+.fuss .klein{color:#d9aca4;border-top:1px solid #5a2a37;padding-top:20px}
+.leiste{display:none}
+
+@media(max-width:1080px){
+  .kopf nav{display:none}.menue{display:block}
+  .schaden{grid-template-columns:1fr 1fr}
+  .buehne .innen{grid-template:"text" "haus" "check"/minmax(0,1fr)}
+  .haus{max-width:640px;margin:26px auto 0}
+  .check{padding:26px 0 44px}
+  .check{background:var(--erde);margin-inline:calc(var(--rand)*-1);padding-inline:var(--rand)}
+  .befunde{min-height:0}
+}
+@media(max-width:900px){
+  .vergleich .oben{grid-template-columns:minmax(0,1fr)}
+  .vergleich .vorspann{padding-bottom:0}
+  .felder{grid-template-columns:1fr 1fr}
+  .schritte{grid-template-columns:minmax(0,1fr)}
+  .schritte li{position:relative;padding:0 0 34px 78px}
+  .schritte li::before{position:absolute;left:-14px;top:0;bottom:0;height:auto;width:76px;margin:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='92' viewBox='0 0 76 92'%3E%3Cg fill='%23f7d5cb' transform='matrix(0 1 -1 0 76 0)'%3E%3Cellipse cx='22' cy='50' rx='8' ry='6'/%3E%3Cellipse cx='34' cy='42' rx='4.5' ry='2.6' transform='rotate(-24 34 42)'/%3E%3Cellipse cx='37' cy='49' rx='5' ry='2.6'/%3E%3Cellipse cx='35' cy='56' rx='4.5' ry='2.6' transform='rotate(22 35 56)'/%3E%3Cellipse cx='25' cy='39' rx='4' ry='2.4' transform='rotate(-62 25 39)'/%3E%3Cg transform='translate(44 -26)'%3E%3Cellipse cx='22' cy='50' rx='8' ry='6'/%3E%3Cellipse cx='34' cy='42' rx='4.5' ry='2.6' transform='rotate(-24 34 42)'/%3E%3Cellipse cx='37' cy='49' rx='5' ry='2.6'/%3E%3Cellipse cx='35' cy='56' rx='4.5' ry='2.6' transform='rotate(22 35 56)'/%3E%3Cellipse cx='25' cy='61' rx='4' ry='2.4' transform='rotate(62 25 61)'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0/76px 92px no-repeat round}
+  .schritte li:last-child{padding-bottom:0;min-height:76px}
+  .schritte li:last-child::before{left:-2px;width:64px;background-position:0 0;background-size:88px auto}
+  .sicher .innen,.preisfeld,.fragen .innen,.kontakt .innen{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:620px){
+  body{font-size:16px}
+  .fuss{padding-bottom:112px}
+  .loch{display:block}.loch svg{margin-bottom:8px}
+  .wurf .paar,.wurftext p:first-child{flex:2}.wurf .junge,.wurftext p:last-child{flex:4}
+  .wurf .paar{grid-template-columns:minmax(0,1fr)}.wurf .junge{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kopf .innen{height:62px;gap:16px}.kopf .knopf{display:none}
+  .b-text p{font-size:17px;margin:16px 0 20px}
+  .b-text .knoepfe{display:none}  /* die feste Leiste unten hat dieselben Knöpfe */
+  .felder,.tipps .spalten,.zahlen{grid-template-columns:minmax(0,1fr)}
+  .zahlen{gap:22px}
+  .schaden{gap:24px 20px}
+  .schaden h3{font-size:21px}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;border-top:1px solid #e4c4ba;padding:14px 0}
+  thead tr{border:0;padding:0}
+  thead th:first-child{display:none}
+  tbody th,td,thead th:not(:first-child){width:auto;border:0;padding:0}
+  tbody th{grid-column:1/-1;color:var(--ziegel);margin-bottom:4px}
+  .tarife li{grid-template-columns:minmax(0,1fr)}
+  .tarife strong{grid-column:1;grid-row:auto;text-align:left;margin-top:8px}
+  .tarife strong small{display:inline;margin-left:8px}
+  .paarfeld{grid-template-columns:minmax(0,1fr)}
+  .fuss dl{grid-template-columns:minmax(0,1fr);gap:4px}
+  .fuss dd{margin-bottom:10px}
+  .leiste{display:flex;gap:10px;position:fixed;inset:auto 0 0;z-index:19;background:var(--nacht);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+  .leiste .knopf{flex:1;color:var(--tinte)}
+  .leiste .zweit{color:#fff}
+}
+@media(max-width:400px){.schaden{grid-template-columns:minmax(0,1fr)}}
