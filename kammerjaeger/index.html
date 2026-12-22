@@ -33,9 +33,23 @@
     <nav aria-label="Hauptmenü">
       <a href="#erkennen">Maus oder Ratte</a><a href="#leistungen">Leistungen</a><a href="#ablauf">Ablauf</a><a href="#preise">Preise</a><a href="#fragen">Fragen</a>
     </nav>
-    <details class="menue"><summary>Menü</summary><div>
-      <a href="#erkennen">Maus oder Ratte</a><a href="#leistungen">Leistungen</a><a href="#ablauf">Ablauf</a><a href="#preise">Preise</a><a href="#tipps">Soforthilfe</a><a href="#fragen">Fragen</a><a href="#kontakt">Kontakt</a>
-    </div></details>
+    <details class="menue"><summary aria-label="Menü"><span></span></summary>
+      <div class="flaeche">
+        <ul>
+          <li><a href="#erkennen">Maus oder Ratte<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+          <li><a href="#leistungen">Leistungen<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+          <li><a href="#ablauf">Ablauf<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+          <li><a href="#preise">Preise<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+          <li><a href="#tipps">Soforthilfe<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+          <li><a href="#fragen">Fragen<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+          <li><a href="#kontakt">Kontakt<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+        </ul>
+        <div class="m-kontakt">
+          <p><span class="status">Mo bis Sa, 7 bis 20 Uhr</span><a class="m-nummer" href="tel:+49231000000">0231 000 000</a></p>
+          <div class="knoepfe"><a class="knopf anruf" href="tel:+49231000000"><svg aria-hidden="true"><use href="#hoerer"/></svg>Anrufen</a><a class="knopf zweit" href="https://wa.me/49231000000?text=Hallo%2C%20ich%20brauche%20Hilfe%20wegen%20M%C3%A4usen%20oder%20Ratten."><svg aria-hidden="true"><use href="#whatsapp"/></svg>WhatsApp</a></div>
+        </div>
+      </div>
+    </details>
     <a class="knopf zweit" href="tel:+49231000000">0231 000 000</a>
   </div>
 </header>
@@ -261,8 +275,8 @@
   <div class="k-innen"><div class="innen">
     <div>
       <h2>Rufen Sie an, bevor es mehr werden</h2>
-      <!-- Inhaberfoto: das nächste svg durch <img class="siegel" src="bilder/inhaber.webp" alt="Name"> ersetzen, ebenso unten in der Leiste -->
-      <div class="person"><svg class="siegel" role="img" aria-label="Logo Kellerlicht"><use href="#logo"/></svg><div><b>Kellerlicht Dortmund</b><span>Sie sprechen direkt mit jemandem, der selbst rausfährt.</span></div></div>
+      <!-- Inhaberfoto: das nächste svg durch <img class="siegel" src="bilder/inhaber.webp" alt="Name"> ersetzen, ebenso unten im oberen Kreis -->
+      <div class="person"><svg class="siegel" role="img" aria-label="Logo Kellerlicht"><use href="#logo"/></svg><div><b>Kellerlicht Dortmund</b><span class="status">Mo bis Sa, 7 bis 20 Uhr</span><br><span>Sie sprechen direkt mit jemandem, der selbst rausfährt.</span></div></div>
       <a class="nummer" href="tel:+49231000000">0231 000 000</a>
       <div class="knoepfe">
         <a class="knopf anruf" href="tel:+49231000000"><svg aria-hidden="true"><use href="#hoerer"/></svg>Jetzt anrufen</a>
@@ -325,9 +339,9 @@
 </footer>
 
 <div class="dock" id="dock">
-  <a class="wer" href="#kontakt" aria-label="Kellerlicht, zum Kontakt"><span class="kreis"><svg class="siegel" aria-hidden="true"><use href="#logo"/></svg><i></i></span><span><b>Kellerlicht</b><small id="status">Mo bis Sa, 7 bis 20 Uhr</small></span></a>
-  <a class="knopf anruf" href="tel:+49231000000"><svg aria-hidden="true"><use href="#hoerer"/></svg>Anrufen</a>
-  <a class="wa" href="https://wa.me/49231000000?text=Hallo%2C%20ich%20brauche%20Hilfe%20wegen%20M%C3%A4usen%20oder%20Ratten." aria-label="Per WhatsApp schreiben"><svg aria-hidden="true"><use href="#whatsapp"/></svg></a>
+  <a class="kreis logo" href="#kontakt" aria-label="Kellerlicht, zum Kontakt"><svg class="siegel" aria-hidden="true"><use href="#logo"/></svg><i></i></a>
+  <a class="kreis anruf" href="tel:+49231000000" aria-label="Jetzt anrufen"><svg aria-hidden="true"><use href="#hoerer"/></svg></a>
+  <a class="kreis wa" href="https://wa.me/49231000000?text=Hallo%2C%20ich%20brauche%20Hilfe%20wegen%20M%C3%A4usen%20oder%20Ratten." aria-label="Per WhatsApp schreiben"><svg aria-hidden="true"><use href="#whatsapp"/></svg></a>
 </div>
 <script src="seite.js"></script>
 </body>

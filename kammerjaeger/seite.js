@@ -1,4 +1,4 @@
-/* Kellerlicht – Licht im Haus, schwebende Kontaktleiste, Anfrage vorbereiten. Sendet nichts von selbst. */
+/* Kellerlicht – Licht im Haus, schwebende Kontaktkreise, Anfrage vorbereiten. Sendet nichts von selbst. */
 {
   // Hier echte Daten eintragen (Telefonlinks stehen zusätzlich in index.html)
   const EMAIL = 'kontakt@kellerlicht.example';
@@ -30,7 +30,7 @@
   alle('[data-raum]').forEach(k => k.addEventListener('click', () => waehle(k.dataset.raum)));
   addEventListener('load', () => setTimeout(() => Object.keys(TIER).forEach(bild), 600));
 
-  // Kopfzeile wird beim Scrollen fest, Leiste schwingt sanft nach
+  // Kopfzeile wird beim Scrollen fest, die Kreise schwingen sanft nach
   const kopf = document.querySelector('.kopf'), dock = $('dock');
   let alt = scrollY, weg = 0, tempo = 0, laeuft = false;
   const schwing = () => {
@@ -52,14 +52,21 @@
     const offen = OFFEN.tage.includes(tag) && std >= OFFEN.von && std < OFFEN.bis;
     let n = 0; if (!offen && !(OFFEN.tage.includes(tag) && std < OFFEN.von)) do n++; while (!OFFEN.tage.includes((tag + n) % 7));
     dock.classList.toggle('offen', offen);
-    $('status').textContent = offen ? 'Jetzt erreichbar' : `${['Heute', 'Morgen'][n] || ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][(tag + n) % 7]} ab ${OFFEN.von} Uhr`;
+    const text = offen ? 'Jetzt erreichbar' : `${['Heute', 'Morgen'][n] || ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][(tag + n) % 7]} ab ${OFFEN.von} Uhr`;
+    alle('.status').forEach(z => { z.textContent = text; z.classList.toggle('offen', offen); });
   };
   status(); setInterval(status, 60000);
 
   // Menü schließt sich nach dem Antippen
   const menue = document.querySelector('.menue');
   document.addEventListener('click', e => { if (!menue.contains(e.target) || e.target.closest('.menue a')) menue.open = false; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') menue.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menue.open) { menue.open = false; menue.querySelector('summary').focus(); } });
+  menue.addEventListener('focusout', e => { if (e.relatedTarget && !menue.contains(e.relatedTarget)) menue.open = false; });
+  matchMedia('(min-width:1181px)').addEventListener('change', () => { menue.open = false; });
+
+  // Im Menü oben den Abschnitt markieren, der gerade zu sehen ist
+  const punkte = alle('.kopf nav a'), blick = new IntersectionObserver(l => l.forEach(x => { const a = punkte.find(p => p.hash === '#' + x.target.id); if (x.isIntersecting) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }), { rootMargin: '-45% 0px -50%' });
+  punkte.forEach(a => blick.observe($(a.hash.slice(1))));
 
   // Impressum und Datenschutz aufklappen, wenn man sie anspringt
   const klappeAuf = () => { const d = location.hash.length > 1 && $(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); } };

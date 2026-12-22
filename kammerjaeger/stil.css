@@ -48,13 +48,36 @@ img{height:auto}
 .kopf nav{display:flex;gap:30px;font-size:16px}
 .kopf nav a{text-decoration:none;padding:12px 0;opacity:.88}
 .kopf nav a:hover{opacity:1;text-decoration:underline;text-decoration-color:var(--messing);text-decoration-thickness:2px}
-.kopf .knopf{min-height:46px;padding:8px 20px;font-size:16px}
-.menue{display:none;position:relative}
-.menue summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 4px;font-weight:600}
+.kopf .innen>.knopf{min-height:46px;padding:8px 20px;font-size:16px}
+.kopf nav a[aria-current]{opacity:1;text-decoration:underline;text-decoration-color:var(--messing);text-decoration-thickness:2px}
+
+/* Menü auf Handy und Tablet: füllt den ganzen Bildschirm */
+.menue{display:none}
+.menue summary{list-style:none;cursor:pointer;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgb(255 255 255/.4);transition:background .25s,box-shadow .25s}
 .menue summary::-webkit-details-marker{display:none}
-.menue div{position:absolute;right:0;top:54px;width:240px;background:#fff;color:var(--tinte);padding:10px 0;border-radius:16px;box-shadow:0 20px 50px rgb(0 10 12/.45)}
-.menue div a{display:block;padding:12px 22px;text-decoration:none}
-.menue div a:hover{background:var(--grau)}
+.menue summary span{position:relative;width:20px;height:9px}
+.menue summary span::before,.menue summary span::after{content:"";position:absolute;left:0;width:100%;height:1.8px;border-radius:2px;background:currentColor;transition:transform .3s cubic-bezier(.3,.9,.3,1)}
+.menue summary span::before{top:0}.menue summary span::after{bottom:0}
+.menue[open] summary{background:var(--messing);color:#241503;box-shadow:none}
+.menue[open] summary span::before{transform:translateY(3.600px) rotate(45deg)}
+.menue[open] summary span::after{transform:translateY(-3.600px) rotate(-45deg)}
+.flaeche{position:fixed;inset:0;z-index:-1;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:96px var(--rand) calc(30px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(120% 60% at 85% 100%,#1c3d3d,transparent 70%),var(--nacht)}
+.flaeche li a{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:58px;padding:clamp(8px,1.5vh,17px) 0;border-bottom:1px solid var(--linie-d);font-weight:600;font-size:clamp(25px,3.7vh,38px);line-height:1.15;letter-spacing:-.028em;text-decoration:none}
+.flaeche li svg{width:26px;height:26px;color:var(--messing);transition:transform .25s}
+.flaeche li a:hover,.flaeche li a:active{color:var(--messing)}
+.flaeche li a:hover svg{transform:translateX(5px)}
+.m-kontakt{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:18px 40px}
+.m-nummer{display:block;font-weight:600;font-size:34px;line-height:1.15;letter-spacing:-.035em;text-decoration:none;white-space:nowrap}
+.status{color:var(--leise-d)}
+.status.offen::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:var(--anruf);box-shadow:0 0 12px var(--anruf)}
+html:has(.menue[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .menue[open] .flaeche{animation:auf .3s ease-out}
+  .menue[open] .flaeche li,.menue[open] .m-kontakt{animation:rein .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,8)*45ms)}
+  .flaeche li:nth-child(2){--i:1}.flaeche li:nth-child(3){--i:2}.flaeche li:nth-child(4){--i:3}.flaeche li:nth-child(5){--i:4}.flaeche li:nth-child(6){--i:5}.flaeche li:nth-child(7){--i:6}.flaeche li:first-child{--i:0}
+  @keyframes auf{from{opacity:0}}
+  @keyframes rein{from{opacity:0;transform:translateY(18px)}}
+}
 
 /* Bühne */
 .buehne{position:relative;background:#07181c;color:#fff;overflow:clip}
@@ -216,24 +239,26 @@ form .klein{margin-top:14px}
 .fuss dd{border-bottom:1px dashed #6d8182;min-height:1.6em}
 .fuss .klein{color:#8fa1a1;border-top:1px solid #1e3233;padding-top:20px}
 
-/* Schwebende Kontaktleiste: bleibt beim Scrollen da und schwingt leicht mit */
-.dock{position:fixed;right:26px;bottom:26px;z-index:50;display:flex;align-items:center;gap:10px;padding:9px;border-radius:99px;background:rgb(8 18 20/.94);color:#fff;box-shadow:0 0 0 1px rgb(255 255 255/.14),0 22px 60px rgb(0 10 12/.5);transform:translateY(var(--schwung,0px))}
-.dock .wer{display:flex;align-items:center;gap:12px;padding-right:10px;text-decoration:none;line-height:1.25}
-.dock .siegel{width:54px;height:54px}
-.kreis{position:relative;flex:none}
-.kreis i{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#8c9a9a;border:2.5px solid #081214}
+/* Drei Kreise als Pyramide am rechten Rand: oben Logo, unten Anruf und WhatsApp. Bleiben beim Scrollen da und schwingen leicht nach */
+.dock{--d:66px;--l:9px;position:fixed;right:26px;bottom:26px;z-index:50;width:calc(2*var(--d) + var(--l));height:calc(1.866*var(--d) + .866*var(--l));pointer-events:none;transition:opacity .25s,visibility .25s}
+.kreis{position:absolute;display:grid;place-items:center;width:var(--d);height:var(--d);border-radius:50%;pointer-events:auto;box-shadow:0 10px 30px rgb(0 14 16/.34);transform:translateY(calc(var(--schwung,0px)*var(--f,1)))}
+.kreis svg{width:44%;height:44%;transition:transform .25s}
+.kreis:hover svg{transform:scale(1.1)}
+.kreis.logo{--f:1.7;left:calc((var(--d) + var(--l))/2);top:0}
+.kreis.logo svg{width:100%;height:100%}
+.kreis.logo:hover svg{transform:none}
+.kreis i{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#8c9a9a;border:3px solid #fff}
 .offen .kreis i{background:var(--anruf)}
-.dock b{display:block;font-weight:600;font-size:15px}
-.dock small{font-size:13px;color:var(--leise-d)}
-.dock .anruf{position:relative;min-height:54px}
-.dock .anruf::before{content:"";position:absolute;inset:0;border-radius:99px;box-shadow:0 0 0 3px var(--anruf);opacity:0;pointer-events:none}
-.wa{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#fff;color:#0f8a3f;flex:none}
-.wa:hover{background:#dcf8e6}
-.wa svg{width:28px;height:28px}
+.kreis.anruf{left:0;bottom:0;box-shadow:0 0 0 1px rgb(43 212 111/.5),0 8px 34px rgb(43 212 111/.6)}
+.kreis.anruf::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 3px var(--anruf);opacity:0;pointer-events:none}
+.kreis.wa{right:0;bottom:0;background:#fff;color:#0f8a3f;box-shadow:0 0 0 1px rgb(13 25 27/.08),0 10px 30px rgb(0 14 16/.34)}
+.kreis.wa:hover{background:#e3f9eb}
+.kreis.wa svg{width:50%;height:50%}
+html:has(.menue[open]) .dock{opacity:0;visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
-  .dock .anruf::before{animation:puls 2.6s ease-out infinite}
-  @keyframes puls{0%{opacity:.85;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.13,1.42)}}
-  .dock .anruf svg{animation:klingeln 5.2s infinite;transform-origin:50% 50%}
+  .kreis.anruf::before{animation:puls 2.6s ease-out infinite}
+  @keyframes puls{0%{opacity:.85;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.42)}}
+  .kreis.anruf svg{animation:klingeln 5.2s infinite}
   @keyframes klingeln{0%,86%,100%{transform:rotate(0)}88%,92%,96%{transform:rotate(-14deg)}90%,94%{transform:rotate(14deg)}}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
@@ -267,11 +292,15 @@ form .klein{margin-top:14px}
   .zahlen{margin-top:48px}
 }
 @media(max-width:620px){
+  html{scroll-padding-top:66px}
   body{font-size:16px}
   .vorspann,.b-text p{font-size:17px}
-  .kopf .innen{height:66px}.kopf .knopf{display:none}
+  .kopf .innen{height:66px}.kopf .innen>.knopf{display:none}
   .b-text{padding-top:92px}
-  .b-text .knoepfe{display:none}  /* die schwebende Leiste hat dieselben Knöpfe */
+  .b-text .knoepfe{gap:8px}
+  .b-text .knoepfe .knopf,.m-kontakt .knopf{flex:1 1 auto;padding-inline:12px;font-size:16px}
+  .rahmen{margin-top:22px}
+  .m-kontakt .knoepfe{width:100%}
   .rahmen .szene{width:212%;margin-left:-95%}
   .paar{gap:12px}
   .paar img{aspect-ratio:3/4;border-radius:14px}
@@ -287,8 +316,7 @@ form .klein{margin-top:14px}
   .paarfeld,.fuss dl{grid-template-columns:minmax(0,1fr)}
   .kontakt .knoepfe .knopf{flex:1 1 auto}
   .fuss dl{gap:4px}.fuss dd{margin-bottom:10px}
-  .dock{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:8px;padding:7px}
-  .dock .wer{padding:0}.dock .wer span:last-child{display:none}
-  .dock .anruf{flex:1;padding-inline:12px}
+  .dock{--d:60px;--l:7px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  html:has(#formular :is(input,select,textarea):focus) .dock{opacity:0;visibility:hidden}  /* macht beim Tippen Platz */
 }
 @media(max-width:400px){.schaden{grid-template-columns:minmax(0,1fr)}}
