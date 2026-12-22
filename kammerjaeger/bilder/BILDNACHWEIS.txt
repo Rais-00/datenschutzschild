@@ -1,0 +1,13 @@
+Tierfotos: iNaturalist Open Data, alle CC0 1.0 (gemeinfrei, Nutzung auch gewerblich ohne Namensnennung).
+Lizenzangabe laut Metadaten vom 27.11.2026. Die Nummer führt zum Original: https://www.inaturalist.org/photos/NUMMER
+
+maus.webp         177785046   Hausmaus (Mus musculus)
+maus-seite.webp   159779569   Hausmaus
+maus-boden.webp   240372978   Hausmaus
+ratte.webp         60601079   Wanderratte (Rattus norvegicus)
+ratte-seite.webp   50326684   Wanderratte
+kot.webp           67898481   Kot der Wanderratte
+loch.webp         115312528   Bau der Wanderratte
+
+Haus, Köderstation, Falle und Rohrdurchführung (haus-*.webp, station.webp, falle.webp, zugang.webp):
+eigene 3D-Bilder, für diese Seite erstellt.

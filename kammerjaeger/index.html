@@ -7,12 +7,13 @@
 <meta name="description" content="Kammerjäger für Mäuse und Ratten in Dortmund: Besichtigung, Bekämpfung, Abdichten der Zugänge und Nachkontrolle. Fester Preis vor Beginn. Telefon 0231 000 000.">
 <!-- Solange Name, Nummer und Preise Beispiele sind, bleibt die Seite aus Google heraus. Vor dem Start diese eine Zeile löschen. -->
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#35101d">
+<meta name="theme-color" content="#0a1416">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_DE">
 <meta property="og:title" content="Kammerjäger für Mäuse und Ratten in Dortmund">
 <meta property="og:description" content="Zugang finden, Befall beseitigen, abdichten, nachkontrollieren.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="schrift/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"HomeAndConstructionBusiness","name":"Kellerlicht Schädlingsbekämpfung","description":"Kammerjäger für Mäuse und Ratten","telephone":"+49 231 000000","areaServed":"Dortmund","openingHours":"Mo-Sa 07:00-20:00"}
@@ -20,301 +21,142 @@
 </head>
 <body>
 <a class="sprung" href="#inhalt">Zum Inhalt</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#102326"/><circle cx="32" cy="32" r="30.500" fill="none" stroke="#e2b272" stroke-width="1.500"/><path d="M19 47V31a13 13 0 0 1 26 0v16z" fill="#e2b272"/><path d="M32 18v29M19 34h26" stroke="#102326" stroke-width="3"/></symbol>
+  <symbol id="hoerer" viewBox="0 0 24 24"><path fill="currentColor" d="M6.600 10.800a15.200 15.200 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.58 3.570a1 1 0 0 1-.25 1z"/></symbol>
+  <symbol id="whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol>
+</svg>
 
 <header class="kopf">
   <div class="innen">
-    <a class="marke" href="#start"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M0 34V15a15 15 0 0 1 30 0v19z" fill="#ffe45c"/><path d="M15 0v34M0 18h30" stroke="#35101d" stroke-width="3.4"/></svg>Kellerlicht</a>
+    <a class="marke" href="#start"><svg class="siegel" aria-hidden="true"><use href="#logo"/></svg>Kellerlicht</a>
     <nav aria-label="Hauptmenü">
-      <a href="#erkennen">Maus oder Ratte</a><a href="#ablauf">Ablauf</a><a href="#leistungen">Leistungen</a><a href="#preise">Preise</a><a href="#fragen">Fragen</a>
+      <a href="#erkennen">Maus oder Ratte</a><a href="#leistungen">Leistungen</a><a href="#ablauf">Ablauf</a><a href="#preise">Preise</a><a href="#fragen">Fragen</a>
     </nav>
     <details class="menue"><summary>Menü</summary><div>
-      <a href="#erkennen">Maus oder Ratte</a><a href="#ablauf">Ablauf</a><a href="#leistungen">Leistungen</a><a href="#preise">Preise</a><a href="#tipps">Soforthilfe</a><a href="#fragen">Fragen</a><a href="#kontakt">Kontakt</a>
+      <a href="#erkennen">Maus oder Ratte</a><a href="#leistungen">Leistungen</a><a href="#ablauf">Ablauf</a><a href="#preise">Preise</a><a href="#tipps">Soforthilfe</a><a href="#fragen">Fragen</a><a href="#kontakt">Kontakt</a>
     </div></details>
-    <a class="knopf" href="tel:+49231000000"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5.2 1.5 8 6.4 6.2 8.3c.9 2.300 3 4.500 5.500 5.500L13.600 12l4.900 2.800-.9 3.200c-.2.600-.7 1-1.400 1C8.500 18.600 1.400 11.500 1 3.800c0-.7.4-1.200 1-1.400z"/></svg>0231 000 000</a>
+    <a class="knopf zweit" href="tel:+49231000000">0231 000 000</a>
   </div>
 </header>
 
 <main id="inhalt">
 
 <section class="buehne" id="start">
-  <div class="innen">
+  <div class="rahmen"><div class="szene">
+    <img class="an" data-licht="kueche" src="bilder/haus-kueche.webp" width="1920" height="1080" fetchpriority="high" alt="Aufgeschnittenes Wohnhaus bei Nacht. In der beleuchteten Küche sitzt eine Maus, in den anderen Räumen sind weitere Mäuse und Ratten zu erkennen.">
+    <span class="fund" style="left:65.500%;top:65.700%"></span>
+    <button class="raum" type="button" tabindex="-1" aria-hidden="true" data-raum="dach" style="left:52%;top:11%;width:32%;height:17.500%"></button>
+    <button class="raum" type="button" tabindex="-1" aria-hidden="true" data-raum="schlaf" style="left:52%;top:30%;width:16%;height:16.500%"></button>
+    <button class="raum" type="button" tabindex="-1" aria-hidden="true" data-raum="bad" style="left:69.500%;top:30%;width:11.500%;height:16.500%"></button>
+    <button class="raum" type="button" tabindex="-1" aria-hidden="true" data-raum="kueche" style="left:52%;top:49%;width:30%;height:17.500%"></button>
+    <button class="raum" type="button" tabindex="-1" aria-hidden="true" data-raum="keller" style="left:52%;top:69%;width:29%;height:17%"></button>
+    <button class="raum" type="button" tabindex="-1" aria-hidden="true" data-raum="garten" style="left:83.500%;top:53%;width:12%;height:15%"></button>
+  </div></div>
+  <div class="b-inhalt"><div class="innen">
     <div class="b-text">
       <h1>Kammerjäger für Mäuse und Ratten in Dortmund</h1>
       <p>Wir finden den Zugang, beseitigen den Befall und dichten ab, damit nichts nachkommt.</p>
       <div class="knoepfe">
-        <a class="knopf" href="tel:+49231000000">Jetzt anrufen</a>
+        <a class="knopf anruf" href="tel:+49231000000"><svg aria-hidden="true"><use href="#hoerer"/></svg>Jetzt anrufen</a>
         <a class="knopf zweit" href="#anfrage">Anfrage schreiben</a>
       </div>
     </div>
-
-    <svg class="haus" viewBox="0 0 860 870" role="img" aria-label="Wohnhaus bei Nacht im Schnitt, vom Dachboden bis zum Abwasserkanal. In dunklen Räumen leuchten Augenpaare, im gewählten Raum geht das Licht an und zeigt Maus oder Ratte.">
-      <defs>
-        <symbol id="maus" viewBox="0 0 186 52">
-          <path d="M91 39C74 49 52 47 32 45 18 43 8 42 1 45c8-.5 17 1 30 3.500 21 2.500 45 3.500 62-1z" fill="#d9968a"/>
-          <ellipse cx="159" cy="16" rx="7" ry="8" fill="#6f574f"/>
-          <path d="M182.500 36c-3-5-10-10-18.500-12.500-6-2-11-3.500-16-4.500C138 11 118 8 104 14 90 20 84 33 87 44c1 4 5 5.500 10 5.500h63c8-.5 17-4.500 21-9.500 2-1.500 2-3 1.500-4z" fill="#927a6e"/>
-          <path d="M87 44c1 4 5 5.500 10 5.500h63c8-.5 17-4.500 21-9.500-14 2-30 1-42 0-20-1.500-38 2-52 0-.5 1.500-.5 2.500 0 4z" fill="#c4aa9c"/>
-          <path d="M101 48c-9-7-8-20 5-21 13 0 17 12 9 21z" fill="#7d665b"/>
-          <path d="M95 19c14-9 36-7 52 1" fill="none" stroke="#b89f92" stroke-width="1.600" stroke-linecap="round"/>
-          <circle cx="150" cy="14" r="10" fill="#7d665b"/><circle cx="150.500" cy="14.500" r="7" fill="#e8a99c"/>
-          <circle cx="168" cy="29.500" r="2.600" fill="#1d0a10"/><circle cx="168.900" cy="28.600" r=".8" fill="#fff"/>
-          <circle cx="183" cy="37.500" r="1.900" fill="#c96f68"/>
-          <path d="M176 38l8 6M175 37l11 2M176 35l9-4" stroke="#5a463f" stroke-width=".6"/>
-          <path d="M97 51c-2-3 3-4.500 9-4.500h13c3 0 3 4.500 0 4.500zM152 51c-1-2 1-3 4-3h7c3 0 3 3 0 3z" fill="#e3a093"/>
-        </symbol>
-        <symbol id="ratte" viewBox="0 0 436 110">
-          <path d="M202 76C164 103 118 101 78 97 46 93 20 89 2 96c18-1 44 3 76 8 42 6 92 4 124-6z" fill="#b9776d"/>
-          <path d="M150 96l2 9M130 97l1 10M110 96l0 10M90 95l-1 9M70 93l-2 8M52 92l-2 6M172 91l4 11" stroke="#96584f" stroke-width="1.600"/>
-          <ellipse cx="376" cy="44" rx="9" ry="10" fill="#4f3833"/>
-          <path d="M430 76c-6-8-20-16-34-21-12-5-24-7-34-8-22-11-62-21-100-15-42 7-72 30-74 56-1 12 8 16 20 16h172c20-1 40-10 49-20 3-3 3-6 1-8z" fill="#70554b"/>
-          <path d="M188 88c-1 12 8 16 20 16h172c20-1 40-10 49-20-24 6-44 5-66 4-60-3-120 8-175 0z" fill="#a48679"/>
-          <path d="M224 103c-24-10-22-44 10-48 30-2 42 26 24 48z" fill="#5a423a"/>
-          <path d="M214 48c32-20 92-22 146 3" fill="none" stroke="#957669" stroke-width="3" stroke-linecap="round"/>
-          <path d="M240 60l8-5M262 50l9-4M284 58l9-3M306 52l9-2M300 72l9-3M330 62l9-2M322 80l9-2M350 72l8-1" stroke="#5a423a" stroke-width="2" stroke-linecap="round"/>
-          <ellipse cx="363" cy="43" rx="11" ry="12" fill="#5a423a"/><ellipse cx="364" cy="44" rx="7.500" ry="8.500" fill="#d9968a"/>
-          <circle cx="398" cy="64" r="4" fill="#1d0a10"/><circle cx="399.400" cy="62.600" r="1.300" fill="#fff"/>
-          <ellipse cx="431" cy="78.500" rx="3.600" ry="3.200" fill="#b9615b"/>
-          <path d="M418 82l14 13M416 81l20 6M418 78l16-6" stroke="#3b2620" stroke-width="1"/>
-          <path d="M210 108c-4-6 8-10 20-10h30c7 0 7 10 0 10zM362 108c-3-5 3-8 10-8h16c6 0 6 8 0 8z" fill="#cf8e82"/>
-        </symbol>
-        <pattern id="mauer" width="22" height="14" patternUnits="userSpaceOnUse"><rect width="22" height="14" fill="#a83f2c"/><path d="M0 .7h22M0 7.700h22M5 0v7M16 7v7" stroke="#d98a74" stroke-width="1.200"/></pattern>
-        <pattern id="wand" width="36" height="20" patternUnits="userSpaceOnUse"><rect width="36" height="20" fill="#cf917d"/><path d="M0 1h36M0 11h36M9 0v11M27 10v10" stroke="#bd7c68" stroke-width="1.500"/></pattern>
-        <pattern id="fliesen" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#cfe3df"/><path d="M0 0h18M0 0v18" stroke="#b3cfca" stroke-width="1.500"/></pattern>
-        <pattern id="daecher" width="430" height="150" patternUnits="userSpaceOnUse" y="410"><path d="M0 150V84l46-34 46 34V60h12v24h30V38l58-28 58 28v46h22V70h70l34-26 34 26v26h20V84z" fill="#6b2438" opacity=".55"/><path d="M62 96h12v14H62zM150 60h13v16h-13zM205 92h13v16h-13zM312 92h12v14h-12z" fill="#ffe45c" opacity=".35"/></pattern>
-        <clipPath id="unterdach"><path d="M355 50 628 233v5H82v-5z"/></clipPath>
-      </defs>
-
-      <!-- Himmel und Nachbardächer -->
-      <circle cx="758" cy="104" r="50" fill="#f7d5cb"/><circle cx="743" cy="92" r="8" fill="#e6b9ab"/><circle cx="772" cy="118" r="12" fill="#e6b9ab"/><circle cx="768" cy="82" r="5" fill="#e6b9ab"/>
-      <g fill="#f7d5cb"><circle cx="560" cy="44" r="2"/><circle cx="660" cy="30" r="1.600"/><circle cx="812" cy="216" r="2"/><circle cx="150" cy="40" r="2"/><circle cx="62" cy="120" r="1.600"/><circle cx="700" cy="200" r="1.500"/><circle cx="240" cy="22" r="1.500"/></g>
-      <rect x="-3000" y="410" width="7000" height="150" fill="url(#daecher)"/>
-
-      <!-- Dortmund: Förderturm und Florianturm -->
-      <g fill="none" stroke="#7d2f46" stroke-width="5"><path d="M712 560V384M732 560V384M712 420l20 34-20 34 20 34M734 392l48 168M700 384h50" /><circle cx="712" cy="368" r="13"/><circle cx="738" cy="368" r="13"/><path d="M712 355v26M699 368h26M738 355v26M725 368h26" stroke-width="2.500"/></g>
-      <g fill="#7d2f46" transform="translate(34 0)"><path d="M814 560l4-226h8l4 226z"/><path d="M806 312h32l-5 24h-22z"/><path d="M801 304h42v9h-42z"/><path d="M812 292h20v12h-20z"/><path d="M820.500 232h3v62h-3z"/></g>
-
-      <!-- Erde und Kanal -->
-      <rect x="-3000" y="558" width="7000" height="900" fill="#220811"/>
-      <rect x="-3000" y="556" width="7000" height="9" fill="#6b3a35"/>
-      <g fill="#3b1420"><ellipse cx="730" cy="668" rx="34" ry="11"/><ellipse cx="810" cy="730" rx="22" ry="9"/><ellipse cx="690" cy="738" rx="15" ry="7"/><ellipse cx="16" cy="700" rx="22" ry="9"/></g>
-      <rect x="-3000" y="768" width="7000" height="84" fill="url(#mauer)"/>
-      <rect x="-3000" y="768" width="7000" height="84" fill="#220811" opacity=".35"/>
-      <rect x="-3000" y="781" width="7000" height="58" fill="#12040a"/>
-      <svg x="396" y="796" width="130" height="33"><use href="#ratte" width="130" height="33" opacity=".75"/></svg>
-      <rect x="-3000" y="820" width="7000" height="19" fill="#3c6668"/>
-      <path d="M90 826h40M200 832h60M330 826h34M560 827h52M700 832h44M790 826h30" stroke="#7fa9a8" stroke-width="2" stroke-linecap="round"/>
-
-      <!-- Dachboden -->
-      <g class="raum" data-ort="dach">
-        <g clip-path="url(#unterdach)">
-          <rect x="82" y="40" width="546" height="200" fill="#dba878"/>
-          <path d="M130 40v200M178 40v200M226 40v200M274 40v200M322 40v200M370 40v200M418 40v200M514 40v200M562 40v200" stroke="#c48e60" stroke-width="2.500"/>
-          <rect x="438" y="40" width="44" height="200" fill="url(#mauer)"/>
-          <path d="M355 50 82 233v18L355 68l273 183v-18z" fill="#8a5636"/>
-          <path d="M222 138h266v13H222z" fill="#9c6440"/><path d="M349 62h12v178h-12z" fill="#8a5636"/><path d="M355 62h6v178h-6z" fill="#6e4128"/>
-          <path d="M500 204h62v36h-62z" fill="#a83f2c"/><path d="M500 204h62v9h-62z" fill="#c9553d"/><path d="M526 210h10v9h-10z" fill="#f7d5cb"/>
-          <path d="M386 196h50v44h-50z" fill="#c99a6b"/><path d="M386 196h50v10h-50z" fill="#e0b588"/><path d="M406 196h9v44h-9z" fill="#b38252"/>
-          <circle cx="146" cy="222" r="18" fill="#edb9aa"/><path d="M146 222m-11 0a11 11 0 1 1 11 11M146 222m-4 0a5 5 0 1 1 5 5" fill="none" stroke="#c98672" stroke-width="3"/>
-        </g>
-        <svg x="282" y="218" width="78" height="21.800"><use href="#maus"/></svg>
-        <path class="dunkel" d="M355 50 628 233v5H82v-5z"/>
-        <g class="augen"><circle cx="342" cy="228" r="3"/><circle cx="352" cy="228" r="3"/></g>
-      </g>
-
-      <!-- Schlafzimmer mit Zwischendecke -->
-      <g class="raum" data-ort="schlaf">
-        <rect x="82" y="238" width="310" height="28" fill="#b38252"/>
-        <rect x="82" y="243" width="310" height="19" fill="#f0d29b"/>
-        <path d="M82 252q8-8 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 6 0" fill="none" stroke="#d9b36f" stroke-width="2"/>
-        <rect x="82" y="266" width="310" height="134" fill="#eeb3a0"/>
-        <rect x="318" y="288" width="54" height="66" fill="#35101d"/><path d="M318 288h54v66h-54zM345 288v66M318 320h54" fill="none" stroke="#fff" stroke-width="4"/>
-        <path d="M308 280h20c0 32-6 60-18 86h-6zM382 280h-20c0 32 6 60 18 86h6z" fill="#a83f2c"/>
-        <path d="M146 286h50v38h-50z" fill="#fff"/><path d="M151 291h40v28h-40z" fill="#cfe3df"/><path d="M151 319l14-15 10 9 7-6 9 12z" fill="#7fa9a8"/>
-        <path d="M94 330h10v70H94zM258 362h8v38h-8z" fill="#6e4128"/>
-        <path d="M100 368h164v16H100z" fill="#fff"/><path d="M106 354c0-6 6-9 12-9h22c8 0 10 6 10 10l-2 13h-42z" fill="#fff"/><path d="M106 354c0-6 6-9 12-9h22l-26 23h-8z" fill="#e6d3cd"/>
-        <circle cx="134" cy="346" r="12" fill="#e7a58c"/><path d="M121 345c-2-14 22-18 25-5-8 1-14-2-18 1-3 2-3 6-7 4z" fill="#4a1a28"/><circle cx="140" cy="346" r="1.700" fill="#26090f"/>
-        <path d="M146 358c26-14 70-10 118-2v24H140z" fill="#571a2c"/><path d="M146 358c26-14 70-10 118-2v5c-46-7-92-9-119 4z" fill="#8a3a4f"/>
-        <path d="M274 366h34v34h-34z" fill="#8a5636"/><path d="M274 366h34v6h-34z" fill="#a9744f"/><path d="M289 352h4v14h-4zM280 352l5-16h12l5 16z" fill="#fff0a0"/>
-        <svg x="156" y="242" width="72" height="20.200"><use href="#maus"/></svg>
-        <path class="schein" d="M206 274q14 9 28 0M198 281q22 14 44 0M190 288q30 19 60 0" fill="none" stroke="#a83f2c" stroke-width="3" stroke-linecap="round"/>
-        <rect class="dunkel" x="82" y="238" width="310" height="162"/>
-        <g class="augen"><circle cx="212" cy="252" r="3"/><circle cx="222" cy="252" r="3"/></g>
-      </g>
-
-      <!-- Bad -->
-      <g class="raum" data-ort="bad">
-        <rect x="392" y="238" width="236" height="28" fill="#b38252"/>
-        <rect x="402" y="266" width="226" height="134" fill="url(#fliesen)"/>
-        <path d="M412 350h92v12c0 20-8 28-20 28h-52c-12 0-20-8-20-28z" fill="#fff"/><path d="M408 346h100v8H408z" fill="#fff"/><path d="M412 356h92c0 26-8 34-20 34h-52c-12 0-20-8-20-34z" fill="#e3ebe9"/><path d="M428 390h8v10h-8zM480 390h8v10h-8z" fill="#8f7a7c"/>
-        <path d="M498 346v-26h-12v6" fill="none" stroke="#8f7a7c" stroke-width="4"/>
-        <path d="M520 282h36v44h-36z" fill="#fff"/><path d="M524 286h28v36h-28z" fill="#a9c9c6"/><path d="M526 320l22-32h4v8l-18 26z" fill="#d6e8e5"/>
-        <path d="M514 340h46c0 12-8 18-18 18h-10c-10 0-18-6-18-18z" fill="#fff"/><path d="M533 358h8v42h-8z" fill="#e3ebe9"/>
-        <path d="M604 330h-16v36h16z" fill="#fff"/><path d="M596 330h8v36h-8z" fill="#dde6e4"/>
-        <path d="M588 366l-3-34h5l4 34z" fill="#a83f2c"/>
-        <g><circle cx="560" cy="344" r="5" fill="#5a423a"/><circle cx="577" cy="344" r="5" fill="#5a423a"/><circle cx="560" cy="344" r="3" fill="#d9968a"/><circle cx="577" cy="344" r="3" fill="#d9968a"/><path d="M556 370c-2-16 4-26 12.500-26S583 354 581 370z" fill="#70554b"/><circle cx="563.500" cy="353" r="2" fill="#1d0a10"/><circle cx="573.500" cy="353" r="2" fill="#1d0a10"/><ellipse cx="568.500" cy="361" rx="2.600" ry="2" fill="#b9615b"/></g>
-        <path d="M546 366h48c0 15-8 21-15 24l2 10h-24l2-10c-7-3-13-9-13-24z" fill="#fff"/><path d="M572 366h22c0 15-8 21-15 24l2 10h-9z" fill="#dde6e4"/><path d="M544 364h52v6h-52z" fill="#f4f8f7"/>
-        <ellipse cx="557" cy="366" rx="4" ry="3" fill="#cf8e82"/><ellipse cx="580" cy="366" rx="4" ry="3" fill="#cf8e82"/>
-        <rect class="dunkel" x="392" y="238" width="236" height="162"/>
-        <g class="augen"><circle cx="563" cy="353" r="3"/><circle cx="574" cy="353" r="3"/></g>
-      </g>
-      <path d="M392 266h10v134h-10z" fill="#d9a08e"/>
-
-      <!-- Flur (immer dunkel) -->
-      <rect x="82" y="412" width="150" height="148" fill="#e0a693"/>
-      <path d="M96 440h48v120H96z" fill="#8a5636"/><path d="M102 448h36v44h-36zM102 500h36v50h-36z" fill="#a9744f"/><circle cx="137" cy="504" r="3" fill="#ffe45c"/>
-      <path d="M232 412h-20v22h-14v22h-14v24h-14v26h-14v26h-10v28h86z" fill="#6e4128"/>
-      <rect x="82" y="412" width="150" height="148" fill="#2a0a16" opacity=".78"/>
-
-      <!-- Küche -->
-      <g class="raum an" data-ort="kueche">
-        <rect x="240" y="412" width="388" height="148" fill="#f9cd86"/>
-        <rect x="394" y="462" width="234" height="32" fill="#fff"/><path d="M394 478h234M414 462v32M434 462v32M454 462v32M474 462v32M494 462v32M514 462v32M534 462v32M554 462v32M574 462v32M594 462v32" stroke="#ecd3c2" stroke-width="1.500"/>
-        <path class="schein" d="M338 452h30l44 108H294z" fill="#fff6c9"/>
-        <path d="M353 412v26" stroke="#35101d" stroke-width="3"/><path d="M332 454c0-12 8-18 21-18s21 6 21 18z" fill="#a83f2c"/><path d="M353 436c13 0 21 6 21 18h-14c0-9-2-14-7-18z" fill="#7d2d22"/><path d="M345 454h16a8 7 0 0 1-16 0z" fill="#fff"/>
-        <path d="M250 444h50v112h-50z" fill="#fff"/><path d="M286 444h14v112h-14z" fill="#ead9d2"/><path d="M250 482h50" stroke="#c9b0a7" stroke-width="3"/><path d="M257 458v16M257 492v28" stroke="#8f7a7c" stroke-width="4" stroke-linecap="round"/><path d="M256 556h38v4h-38z" fill="#35101d"/>
-        <path d="M402 420h192v42H402z" fill="#c9553d"/><path d="M402 456h192v6H402z" fill="#8f3325"/><path d="M450 420v42M498 420v42M546 420v42" stroke="#8f3325" stroke-width="2.500"/><path d="M438 448v6M462 448v6M534 448v6M558 448v6" stroke="#f7d5cb" stroke-width="3" stroke-linecap="round"/>
-        <path d="M400 502h194v48H400z" fill="#c9553d"/><path d="M400 502h194v7H400z" fill="#8f3325"/><path d="M450 502v48M498 502v48M546 502v48" stroke="#8f3325" stroke-width="2.500"/><path d="M462 516h22M510 516h22M558 516h22" stroke="#f7d5cb" stroke-width="3" stroke-linecap="round"/>
-        <path d="M404 512h42v34h-42z" fill="#35101d"/><path d="M409 518h32v18h-32z" fill="#6f2a3d"/>
-        <path d="M394 494h208v9H394z" fill="#571a2c"/><path d="M394 494h208v3H394z" fill="#8a3a4f"/>
-        <path d="M410 480h30v14h-30z" fill="#7fa9a8"/><path d="M406 478h38v4h-38z" fill="#4d7a7b"/><path d="M530 494v-16c0-8 14-8 14 0v3" fill="none" stroke="#8f7a7c" stroke-width="4"/>
-        <path d="M404 550h188v10H404z" fill="#35101d"/>
-        <path d="M400 560c0-8 18-9 19-2l1 2z" fill="#d99a5a"/><g fill="#b3743c"><circle cx="392" cy="558" r="1.800"/><circle cx="426" cy="558" r="1.600"/><circle cx="386" cy="559" r="1.300"/></g>
-        <g fill="#35101d"><ellipse cx="312" cy="558.500" rx="3" ry="1.300"/><ellipse cx="302" cy="559" rx="3" ry="1.300"/><ellipse cx="321" cy="559" rx="3" ry="1.300"/></g>
-        <svg x="304" y="537" width="84" height="23.500"><use href="#maus"/></svg>
-        <rect class="dunkel" x="240" y="412" width="388" height="148"/>
-        <g class="augen"><circle cx="372" cy="549" r="3"/><circle cx="382" cy="549" r="3"/></g>
-      </g>
-      <path d="M232 412h8v148h-8z" fill="#d9a08e"/>
-
-      <!-- Keller -->
-      <g class="raum" data-ort="keller">
-        <rect x="82" y="574" width="546" height="142" fill="url(#wand)"/>
-        <path class="schein" d="M340 604h24l70 112H270z" fill="#fff0b0"/>
-        <path d="M352 574v18" stroke="#35101d" stroke-width="3"/><circle cx="352" cy="599" r="8" fill="#fff6c9"/><path d="M346 590h12v5h-12z" fill="#35101d"/>
-        <path d="M106 604h7v112h-7zM214 604h7v112h-7z" fill="#6e4128"/><path d="M102 636h124v6H102zM102 674h124v6H102z" fill="#8a5636"/>
-        <g fill="#a83f2c"><path d="M120 614h16v22h-16zM164 614h16v22h-16zM142 652h16v22h-16zM190 652h16v22h-16z"/></g><g fill="#7fa9a8"><path d="M142 614h16v22h-16zM188 614h16v22h-16zM120 652h16v22h-16zM166 652h16v22h-16z"/></g>
-        <path d="M119 611h18v5h-18zM141 611h18v5h-18zM163 611h18v5h-18zM187 611h18v5h-18zM119 649h18v5h-18zM141 649h18v5h-18zM165 649h18v5h-18zM189 649h18v5h-18z" fill="#fff"/>
-        <path d="M430 606c0-8 58-8 58 0v106h-58z" fill="#fff"/><path d="M466 601c12 0 22 2 22 5v106h-22z" fill="#dfcfc9"/><path d="M438 712h8v4h-8zM472 712h8v4h-8z" fill="#35101d"/><circle cx="450" cy="640" r="8" fill="#35101d"/><path d="M450 640l4-5" stroke="#ffe45c" stroke-width="2"/><path d="M446 602v-28M470 602v-28" stroke="#b9776d" stroke-width="5"/>
-        <path d="M512 656h58v60h-58z" fill="#fff"/><path d="M512 656h58v11h-58z" fill="#cfe3df"/><circle cx="541" cy="692" r="17" fill="#8f7a7c"/><circle cx="541" cy="692" r="12" fill="#35101d"/><path d="M533 688a10 10 0 0 1 9-6" stroke="#cfe3df" stroke-width="2.500" fill="none"/>
-        <svg x="238" y="681" width="140" height="35.300"><use href="#ratte"/></svg>
-        <rect class="dunkel" x="82" y="574" width="546" height="142"/>
-        <g class="augen"><circle cx="352" cy="700" r="4"/><circle cx="366" cy="700" r="4"/></g>
-      </g>
-
-      <!-- Mauern, Decken, Dach -->
-      <path d="M60 240h22v320H60zM628 240h22v320h-22z" fill="url(#mauer)"/>
-      <path d="M60 560h22v32H60zM60 628h22v90H60zM628 560h22v158h-22z" fill="#8f7a7c"/>
-      <path d="M82 400h546v12H82zM60 560h590v14H60zM54 716h602v16H54z" fill="#c9ada3"/>
-      <path d="M82 409h546v3H82zM60 570h590v4H60z" fill="#8f7a7c"/>
-      <path d="M22 562v74h38v-9H31v-65z" fill="#8f7a7c"/><path d="M22 560h38" stroke="#c9ada3" stroke-width="5" stroke-dasharray="5 3"/>
-      <path d="M438 74V20h44v84z" fill="url(#mauer)"/><path d="M432 14h56v10h-56z" fill="#c9ada3"/><path d="M462 24h20v80l-20-14z" fill="#220811" opacity=".25"/>
-      <path d="M355 18 14 247l19 17L355 50z" fill="#8f3325"/><path d="M355 18l341 229-19 17L355 50z" fill="#c9553d"/>
-      <path d="M355 21 696 250" fill="none" stroke="#f0a48e" stroke-width="5" stroke-dasharray="19 3"/><path d="M355 21 14 250" fill="none" stroke="#c9553d" stroke-width="5" stroke-dasharray="19 3"/>
-      <path d="M660 254h26v9h-26zM24 254h26v9H24z" fill="#8f7a7c"/>
-
-      <!-- Fallrohr vom Bad in den Kanal -->
-      <path d="M602 384h17v398h-17z" fill="#9c8588"/><path d="M613 384h6v398h-6z" fill="#c9b6b6"/><path d="M590 384h12v10h-12z" fill="#9c8588"/><path d="M599 470h23v7h-23zM599 640h23v7h-23z" fill="#7d676a"/>
-
-      <!-- Garten -->
-      <g class="garten" data-ort="garten">
-        <path d="M652 440h210v284H652z" fill="#000" opacity="0"/>
-        <path class="schein" d="M656 452l28-2 176 108H656z" fill="#fff0b0"/>
-        <path d="M650 440h22l8 12h-30z" fill="#8f7a7c"/>
-        <path d="M668 492h46l-4 62h-38z" style="fill:var(--b)"/><path d="M664 483h54v10h-54z" style="fill:var(--a)"/><circle cx="678" cy="554" r="6" fill="#1a060d"/>
-        <path d="M722 484h48l-4 70h-40z" style="fill:var(--c)"/><path d="M718 474h56v11h-56z" style="fill:var(--d)"/><circle cx="732" cy="554" r="6" fill="#1a060d"/>
-        <path d="M812 556c4 26-22 34-26 54 4 24 58 26 62 2 2-22-20-24-20-56z" fill="#0d0307"/>
-        <path d="M796 616c10-8 32-8 42 0-8 10-34 10-42 0z" style="fill:var(--a)"/>
-        <svg x="716" y="528" width="112" height="28.300" class="gratte"><use href="#ratte"/></svg>
-        <g class="augen"><circle cx="811" cy="606" r="3.500"/><circle cx="823" cy="606" r="3.500"/></g>
-      </g>
-
-      <!-- Laufwege -->
-      <path class="spur" data-ort="dach" d="M30 254C50 236 74 236 96 235h180"/>
-      <path class="spur" data-ort="schlaf" d="M44 254h108"/>
-      <path class="spur" data-ort="bad" d="M530 812h80V392h-30"/>
-      <path class="spur an" data-ort="kueche" d="M700 600C660 590 630 566 610 555H430"/>
-      <path class="spur" data-ort="keller" d="M41 548v60h42c50 4 40 100 146 103"/>
-      <path class="spur" data-ort="garten" d="M819 604c-6-18 6-30 2-46"/>
-    </svg>
-
     <div class="check">
       <h2 id="wo">Wo raschelt es bei Ihnen?</h2>
       <div class="orte" role="group" aria-labelledby="wo">
-        <button type="button" data-wahl="dach" aria-pressed="false">Dachboden</button>
-        <button type="button" data-wahl="schlaf" aria-pressed="false">Schlafzimmer</button>
-        <button type="button" data-wahl="bad" aria-pressed="false">Bad</button>
-        <button type="button" data-wahl="kueche" aria-pressed="true">Küche</button>
-        <button type="button" data-wahl="keller" aria-pressed="false">Keller</button>
-        <button type="button" data-wahl="garten" aria-pressed="false">Garten</button>
+        <button type="button" data-raum="dach" aria-pressed="false">Dachboden</button>
+        <button type="button" data-raum="schlaf" aria-pressed="false">Schlafzimmer</button>
+        <button type="button" data-raum="bad" aria-pressed="false">Bad</button>
+        <button type="button" data-raum="kueche" aria-pressed="true">Küche</button>
+        <button type="button" data-raum="keller" aria-pressed="false">Keller</button>
+        <button type="button" data-raum="garten" aria-pressed="false">Garten</button>
       </div>
       <div class="befunde" aria-live="polite">
         <div class="befund" id="b-dach" hidden><h3>Meist Mäuse, manchmal ein Marder</h3><p>Nachts trippelt es über der Decke, hinein geht es über Lücken an der Traufe. Wir klären zuerst das Tier, denn Marder unterliegen dem Jagdrecht.</p></div>
-        <div class="befund" id="b-schlaf" hidden><h3>Mäuse in der Zwischendecke</h3><p>Feines Kratzen, oft in der ersten Nachthälfte. Mäuse laufen in Hohlräumen an Leitungen entlang. Wir setzen Fallen an die Laufwege und öffnen nur, wo es nötig ist.</p></div>
+        <div class="befund" id="b-schlaf" hidden><h3>Mäuse in Wand und Zwischendecke</h3><p>Feines Kratzen, oft in der ersten Nachthälfte. Mäuse laufen in Hohlräumen an Leitungen entlang. Wir setzen Fallen an die Laufwege und öffnen nur, wo es nötig ist.</p></div>
         <div class="befund" id="b-bad" hidden><h3>Wanderratte aus dem Kanal</h3><p>Ratten schwimmen gut und steigen im Fallrohr auf. Deckel zu und beschweren, Tür schließen, anrufen. Auf Dauer hilft eine Klappe im Abwasserrohr.</p></div>
         <div class="befund" id="b-kueche"><h3>Sehr wahrscheinlich Hausmäuse</h3><p>Kot wie dunkle Reiskörner hinter der Sockelleiste, angenagte Packungen im Schrank. Der Weg führt oft an den Rohren unter der Spüle entlang.</p></div>
         <div class="befund" id="b-keller" hidden><h3>Oft Wanderratten</h3><p>Kot von ein bis drei Zentimetern, dunkle Schmierspuren an der Wand. Häufige Zugänge: Lichtschacht, gekipptes Fenster, undichte Rohrdurchführung.</p></div>
         <div class="befund" id="b-garten" hidden><h3>Rattenbau am Haus</h3><p>Etwa faustgroße Erdlöcher neben Kompost, Schuppen oder Mülltonnen. Handeln Sie früh, denn vom Garten ist es nicht weit in den Keller.</p></div>
       </div>
     </div>
-  </div>
+  </div></div>
 </section>
 
-<section class="band vergleich" id="erkennen">
+<section class="band" id="erkennen">
   <div class="innen">
-    <div class="oben">
+    <h2>Maus oder Ratte?</h2>
+    <p class="vorspann">Davon hängt ab, welche Falle passt und wo man suchen muss. Am sichersten verrät es der Kot.</p>
+    <div class="paar">
       <div>
-        <h2>Maus oder Ratte? Der Kot verrät es zuerst</h2>
-        <p class="vorspann">Davon hängt ab, welche Falle passt und wo man suchen muss. Beide Tiere und ihr Kot sind hier im gleichen Maßstab gezeichnet, der Zollstock zählt Zentimeter.</p>
+        <img src="bilder/maus.webp" width="1400" height="1050" loading="lazy" alt="Hausmaus von vorn auf einer weißen Fensterbank">
+        <h3>Hausmaus</h3>
+        <dl>
+          <div><dt>Kot</dt><dd>3 bis 8 mm, wie dunkle Reiskörner, verstreut</dd></div>
+          <div><dt>Passt durch</dt><dd>etwa 6 mm, so dick wie ein Bleistift</dd></div>
+          <div><dt>Geräusche</dt><dd>leises Trippeln, feines Kratzen</dd></div>
+          <div><dt>Bewegung</dt><dd>klettert an Rohren und rauen Wänden</dd></div>
+          <div><dt>Verhalten</dt><dd>neugierig, untersucht Neues sofort</dd></div>
+        </dl>
       </div>
-      <svg class="mass" viewBox="0 0 470 214" role="img" aria-label="Hausmaus und Wanderratte im gleichen Maßstab über einem Zollstock. Die Maus misst mit Schwanz rund 18 Zentimeter, die Ratte rund 43 Zentimeter.">
-        <defs><pattern id="zoll" width="100" height="60" patternUnits="userSpaceOnUse" y="188"><rect width="100" height="60" fill="#ffe45c"/><path d="M.5 0v15M10.500 0v8M20.500 0v8M30.500 0v8M40.500 0v8M50.500 0v12M60.500 0v8M70.500 0v8M80.500 0v8M90.500 0v8" stroke="#26090f" stroke-width="1"/></pattern></defs>
-        <path d="M8 86h212v7H8z" fill="#8a5636"/><path d="M8 91h212v2H8z" fill="#6e4128"/><path d="M30 93h8v14zM190 93h8v14z" fill="#6e4128"/>
-        <ellipse cx="98" cy="84" rx="92" ry="2" fill="#e0ae9f"/>
-        <svg x="8" y="34.500" width="186" height="52"><use href="#maus"/></svg>
-        <g fill="#35101d"><ellipse cx="200" cy="84.500" rx="3" ry="1.400"/><ellipse cx="207" cy="84.500" rx="3" ry="1.400"/><ellipse cx="213.500" cy="84.300" rx="3" ry="1.400" transform="rotate(-14 213 84)"/></g>
-        <ellipse cx="240" cy="187" rx="210" ry="3.500" fill="#dba494"/>
-        <svg x="4" y="79" width="436" height="110"><use href="#ratte"/></svg>
-        <g fill="#35101d"><ellipse cx="446" cy="185" rx="9.500" ry="3.200" transform="rotate(-6 446 185)"/><ellipse cx="462" cy="184.500" rx="9" ry="3.200" transform="rotate(8 462 184)"/></g>
-        <rect x="-3000" y="188" width="6000" height="26" fill="url(#zoll)"/>
-        <g font-family="Fira Sans Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="11" fill="#26090f"><text x="4" y="210">0</text><text x="104" y="210">10</text><text x="204" y="210">20</text><text x="304" y="210">30</text><text x="404" y="210">40</text></g>
-      </svg>
+      <div>
+        <img src="bilder/ratte.webp" width="1400" height="1068" loading="lazy" alt="Wanderratte läuft über nasse Steine auf die Kamera zu">
+        <h3>Wanderratte</h3>
+        <dl>
+          <div><dt>Kot</dt><dd>1 bis 3 cm, bohnenförmig, oft auf einem Haufen</dd></div>
+          <div><dt>Passt durch</dt><dd>etwa 2 cm, so groß wie eine 10-Cent-Münze</dd></div>
+          <div><dt>Geräusche</dt><dd>Poltern, kräftiges Nagen, manchmal Quieken</dd></div>
+          <div><dt>Bewegung</dt><dd>gräbt, schwimmt, kommt durch den Kanal</dd></div>
+          <div><dt>Verhalten</dt><dd>misstrauisch, meidet neue Dinge oft tagelang</dd></div>
+        </dl>
+      </div>
     </div>
-    <div class="tafel">
-      <table>
-        <thead><tr><th><span class="sprung">Merkmal</span></th><th scope="col">Hausmaus</th><th scope="col">Wanderratte</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Kot</th><td>3 bis 8 mm, wie dunkle Reiskörner, überall verstreut</td><td>1 bis 3 cm, bohnenförmig, oft mehrere an einer Stelle</td></tr>
-          <tr><th scope="row">Passt durch</th><td><div class="loch"><svg width="23" height="23" viewBox="0 0 23 23" aria-hidden="true"><circle cx="11.500" cy="11.500" r="11.500" fill="#26090f"/></svg>etwa 6 mm, so dick wie ein Bleistift</div></td><td><div class="loch"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="38" fill="#26090f"/></svg>etwa 2 cm, so groß wie eine 10-Cent-Münze</div></td></tr>
-          <tr><th scope="row">Geräusche</th><td>leises Trippeln, feines Kratzen</td><td>Poltern, kräftiges Nagen, manchmal Quieken</td></tr>
-          <tr><th scope="row">Bewegung</th><td>klettert an Rohren und rauen Wänden</td><td>gräbt, schwimmt, kommt durch den Kanal</td></tr>
-          <tr><th scope="row">Verhalten</th><td>neugierig, untersucht Neues sofort</td><td>misstrauisch, meidet neue Dinge oft tagelang</td></tr>
-        </tbody>
-      </table>
+    <div class="spuren">
+      <div><img src="bilder/kot.webp" width="1000" height="744" loading="lazy" alt="Drei dunkle Kotstücke einer Wanderratte auf sandigem Boden"><h3>Rattenkot</h3><p>Glänzt er und ist weich, ist er frisch. Dann sind die Tiere noch da.</p></div>
+      <div><img src="bilder/loch.webp" width="1000" height="750" loading="lazy" alt="Eingang zu einem Rattenbau im Erdboden unter einem Strauch"><h3>Rattenloch im Beet</h3><p>Ein offener, glatter Eingang ohne Spinnweben wird benutzt.</p></div>
+      <div><img src="bilder/maus-boden.webp" width="1000" height="663" loading="lazy" alt="Hausmaus auf einem Holzboden in der Wohnung"><h3>Maus in der Wohnung</h3><p>Wer nachts eine sieht, hat meist mehrere. Mäuse leben in Gruppen.</p></div>
     </div>
   </div>
 </section>
 
 <section class="band folgen" id="folgen">
+  <img src="bilder/maus-seite.webp" width="1800" height="1230" loading="lazy" alt="Hausmaus von der Seite vor dunklem Hintergrund">
   <div class="innen">
     <h2>Aus zwei Mäusen werden in drei Wochen acht</h2>
-    <p class="vorspann">Ein Wurf bringt im Schnitt etwa sechs Junge, die Tragzeit beträgt rund 20 Tage. Wer abwartet, bekämpft später deutlich mehr Tiere.</p>
-    <div class="wurf" role="img" aria-label="Ein Paar Mäuse und sechs Jungtiere">
-      <div class="paar"><svg viewBox="0 0 186 52"><use href="#maus"/></svg><svg viewBox="0 0 186 52"><use href="#maus"/></svg></div>
-      <div class="junge"><svg viewBox="0 0 186 52"><use href="#maus"/></svg><svg viewBox="0 0 186 52"><use href="#maus"/></svg><svg viewBox="0 0 186 52"><use href="#maus"/></svg><svg viewBox="0 0 186 52"><use href="#maus"/></svg><svg viewBox="0 0 186 52"><use href="#maus"/></svg><svg viewBox="0 0 186 52"><use href="#maus"/></svg></div>
-    </div>
-    <div class="wurftext"><p>Heute: ein Paar</p><p>Nach etwa 20 Tagen: der erste Wurf</p></div>
+    <p class="vorspann">Ein Wurf bringt etwa sechs Junge, die Tragzeit beträgt rund 20 Tage. Wer abwartet, bekämpft später deutlich mehr Tiere.</p>
     <div class="zahlen">
       <p><b>bis zu 10</b>Würfe im Jahr, wenn Wärme und Futter stimmen</p>
       <p><b>6 bis 8</b>Wochen, dann bekommen die Jungen selbst Nachwuchs</p>
       <p><b>60 bis 100</b>Kotballen hinterlässt eine einzige Maus am Tag</p>
     </div>
-    <div class="schaden">
-      <div><h3>Gesundheit</h3><p>Kot und Urin können Salmonellen und Leptospiren übertragen, auch über Arbeitsflächen und Vorräte.</p></div>
-      <div><h3>Strom</h3><p>Nager benagen Kabel. Blanke Leitungen bedeuten Kurzschluss und im schlimmsten Fall Brand.</p></div>
-      <div><h3>Dämmung</h3><p>Gänge und Nester zerstören die Dämmschicht, Urin zieht ein und riecht noch lange nach.</p></div>
-      <div><h3>Vorräte</h3><p>Angenagte und verschmutzte Lebensmittel gehören in den Müll. Im Betrieb droht Ärger mit der Kontrolle.</p></div>
-    </div>
     <p class="klein">Zahlen zur Hausmaus: Julius Kühn-Institut für das Umweltbundesamt (2013) und Bundesamt für Umwelt der Schweiz.</p>
+  </div>
+</section>
+
+<section class="band" id="schaeden">
+  <div class="innen schaden">
+    <div><h3>Gesundheit</h3><p>Kot und Urin können Salmonellen und Leptospiren übertragen, auch über Arbeitsflächen und Vorräte.</p></div>
+    <div><h3>Strom</h3><p>Nager benagen Kabel. Blanke Leitungen bedeuten Kurzschluss und im schlimmsten Fall Brand.</p></div>
+    <div><h3>Dämmung</h3><p>Gänge und Nester zerstören die Dämmschicht, Urin zieht ein und riecht noch lange nach.</p></div>
+    <div><h3>Vorräte</h3><p>Angenagte Lebensmittel gehören in den Müll. Im Betrieb droht Ärger mit der Kontrolle.</p></div>
+  </div>
+</section>
+
+<section class="band leist" id="leistungen">
+  <div class="innen">
+    <h2>Was wir übernehmen</h2>
+    <p class="vorspann">Für Wohnungen und Häuser, für Vermieter und Hausverwaltungen, für Küchen, Läden und Lager.</p>
+    <ul class="karten">
+      <li><img src="bilder/falle.webp" width="1400" height="1050" loading="lazy" alt="Schlagfalle auf Holzboden an einer weißen Sockelleiste"><div><h3>Mäuse bekämpfen</h3><p>In Küche, Wand, Dachboden und Gartenhaus. Mit Schlagfallen an den Laufwegen, ohne Gift in Wohnräumen, wo immer es geht.</p></div></li>
+      <li><img src="bilder/ratte-seite.webp" width="1400" height="933" loading="lazy" alt="Wanderratte im Profil auf einem Stein"><div><h3>Ratten bekämpfen</h3><p>In Keller, Garten, Hof und Schuppen. Ratten sind vorsichtig, deshalb planen wir mehr Zeit und mehrere Kontrollen ein.</p></div></li>
+      <li><img src="bilder/zugang.webp" width="1400" height="1050" loading="lazy" alt="Rohrdurchführung in einer Ziegelwand, mit Edelstahlgewebe und Schraubring verschlossen"><div><h3>Zugänge verschließen</h3><p>Rohrdurchführungen, Lichtschächte, Türspalten, Lüftungen. Mit Edelstahl und Mörtel, die Nagezähnen standhalten.</p></div></li>
+    </ul>
+    <ul class="weitere">
+      <li><h3>Kanal absichern</h3><p>Eine Klappe im Abwasserrohr lässt Wasser hinaus, aber keine Ratte hinein. Den Einbau stimmen wir mit einem Sanitärbetrieb ab.</p></li>
+      <li><h3>Reinigen und desinfizieren</h3><p>Kot, Urin und Nester entfernen wir feucht und mit Schutzausrüstung, damit kein Staub in die Raumluft kommt.</p></li>
+      <li><h3>Betriebe überwachen</h3><p>Giftfreie Kontrollpunkte, feste Termine und Berichte für Ihr HACCP-Konzept in Gastronomie, Handel und Lager.</p></li>
+    </ul>
   </div>
 </section>
 
@@ -323,64 +165,28 @@
     <h2>So läuft es ab, bis das letzte Loch zu ist</h2>
     <p class="vorspann">Die meisten Einsätze brauchen zwei bis drei Termine. Sie wissen vorher, wann wir kommen und was es kostet.</p>
     <ol class="schritte">
-      <li><h3>Anruf</h3><p>Sie schildern, was Sie hören und sehen. Wir sagen Ihnen, was Sie sofort tun können, und nennen einen Preisrahmen.</p></li>
-      <li><h3>Besichtigung</h3><p>Wir suchen Kot, Laufwege und Zugänge vom Dach bis zum Keller und bestimmen das Tier. Danach steht der Preis schriftlich fest.</p></li>
+      <li><h3>Anruf</h3><p>Sie schildern, was Sie hören und sehen. Wir sagen Ihnen, was sofort hilft, und nennen einen Preisrahmen.</p></li>
+      <li><h3>Besichtigung</h3><p>Wir suchen Kot, Laufwege und Zugänge vom Dach bis zum Keller. Danach steht der Preis schriftlich fest.</p></li>
       <li><h3>Bekämpfung</h3><p>Fallen an den Laufwegen, Köder nur in verschlossenen Stationen. Jede Stelle steht in einem Lageplan.</p></li>
       <li><h3>Nachkontrolle</h3><p>Wir leeren, prüfen und setzen um, bis keine frischen Spuren mehr da sind.</p></li>
-      <li><h3>Abdichten</h3><p>Edelstahlgewebe, Mörtel und Gitter schließen die Zugänge. Sie bekommen ein Protokoll für Vermieter oder Behörde.</p></li>
+      <li><h3>Abdichten</h3><p>Edelstahlgewebe, Mörtel und Gitter schließen die Zugänge. Sie bekommen ein Protokoll.</p></li>
     </ol>
-  </div>
-</section>
-
-<section class="band leist" id="leistungen">
-  <div class="innen">
-    <h2>Was wir übernehmen</h2>
-    <p class="vorspann">Für Wohnungen und Häuser, für Vermieter und Hausverwaltungen, für Küchen, Läden und Lager.</p>
-    <ul class="felder">
-      <li class="f1"><div><h3>Mäuse bekämpfen</h3><p>In Küche, Wand, Dachboden und Gartenhaus. Mit Schlagfallen an den Laufwegen, ohne Gift in Wohnräumen, wo immer es geht.</p></div>
-        <svg viewBox="0 0 400 170" aria-hidden="true"><path d="M0 146h400v24H0z" fill="#edb9aa"/><svg x="14" y="78" width="250" height="70"><use href="#maus"/></svg><path d="M276 136h112v11H276z" fill="#a9744f"/><path d="M276 143h112v4H276z" fill="#8a5636"/><path d="M340 136c0-34 38-44 44-10" fill="none" stroke="#64414a" stroke-width="5" stroke-linecap="round"/><path d="M330 136a9 9 0 0 1 18 0z" fill="#64414a"/><path d="M288 136c0-9 20-10 24 0z" fill="#ffe45c"/></svg></li>
-      <li class="f2"><div><h3>Ratten bekämpfen</h3><p>In Keller, Garten, Hof und Schuppen. Ratten sind vorsichtig, deshalb planen wir mehr Zeit und mehrere Kontrollen ein.</p></div>
-        <svg viewBox="0 0 400 170" aria-hidden="true"><path d="M0 146h400v24H0z" fill="#7d2d22"/><path d="M26 0h38v120h-38z" fill="#c9ada3"/><path d="M50 0h14v120H50z" fill="#9c8588"/><path d="M20 112h50v34H20z" fill="#9c8588"/><path d="M45 122a14 14 0 0 1 14 14v10H31v-10a14 14 0 0 1 14-14z" fill="#35101d"/><svg x="50" y="58" width="352" height="89"><use href="#ratte"/></svg></svg></li>
-      <li class="f3"><div><h3>Zugänge verschließen</h3><p>Rohrdurchführungen, Lichtschächte, Türspalten, Lüftungen. Mit Material, das Nagezähnen standhält.</p></div>
-        <svg viewBox="0 0 400 170" aria-hidden="true"><defs><pattern id="gross" width="80" height="48" patternUnits="userSpaceOnUse" y="2"><rect width="80" height="48" fill="#a83f2c"/><path d="M0 1h80M0 25h80M20 0v25M60 24v24" stroke="#571a2c" stroke-width="4"/></pattern><pattern id="gewebe" width="11" height="11" patternUnits="userSpaceOnUse"><path d="M0 0h11M0 0v11" stroke="#e3ebe9" stroke-width="4"/></pattern></defs><path d="M0 2h400v168H0z" fill="url(#gross)"/><path d="M138 170v-62a62 62 0 0 1 124 0v62z" fill="#12040a"/><g fill="#ffe45c"><circle cx="189" cy="132" r="6"/><circle cx="211" cy="132" r="6"/></g><path d="M138 170v-62a62 62 0 0 1 124 0v62z" fill="url(#gewebe)"/><path d="M134 170v-62a66 66 0 0 1 132 0v62" fill="none" stroke="#c9ada3" stroke-width="9"/><g fill="#35101d"><circle cx="134" cy="140" r="3"/><circle cx="266" cy="140" r="3"/><circle cx="200" cy="42" r="3"/></g></svg></li>
-      <li class="f4"><div><h3>Kanal absichern</h3><p>Eine Klappe im Abwasserrohr lässt Wasser hinaus, aber keine Ratte hinein. Den Einbau stimmen wir mit einem Sanitärbetrieb ab.</p></div>
-        <svg viewBox="0 0 400 170" aria-hidden="true"><path d="M0 42h400v112H0z" fill="#9c8588"/><path d="M0 42h400v10H0z" fill="#c9b6b6"/><path d="M0 58h400v82H0z" fill="#35101d"/><path d="M0 124h176v16H0zM196 128h204v12H196z" fill="#7fa9a8"/><path d="M178 30h26v28h-26z" fill="#64414a"/><path d="M186 56h10l14 82h-12z" fill="#ffe45c"/><path d="M196 56l14 82h-5l-13-82z" fill="#cbb13a"/><circle cx="191" cy="56" r="8" fill="#26090f"/><g transform="translate(400 0) scale(-1 1)"><svg x="-40" y="80" width="222" height="56"><use href="#ratte"/></svg></g><path d="M40 96h84m-18-14 18 14-18 14" fill="none" stroke="#cfe3df" stroke-width="6"/></svg></li>
-      <li class="f5"><div><h3>Reinigen und desinfizieren</h3><p>Kot, Urin und Nester entfernen wir mit Schutzausrüstung und feucht, damit kein Staub in die Raumluft kommt.</p></div>
-        <svg viewBox="0 0 400 170" aria-hidden="true"><path d="M0 146h400v24H0z" fill="#e2c638"/><path d="M92 74h110l-14 80h-82z" fill="#a83f2c"/><path d="M160 74h42l-14 80h-34z" fill="#7d2d22"/><path d="M86 66h122v12H86z" fill="#c9553d"/><path d="M92 66C96 4 198 4 202 66" fill="none" stroke="#35101d" stroke-width="5"/><g fill="#fff"><circle cx="108" cy="62" r="13"/><circle cx="130" cy="54" r="17"/><circle cx="156" cy="58" r="15"/><circle cx="180" cy="60" r="14"/></g><path d="M250 74h54v80h-54z" fill="#fff"/><path d="M284 74h20v80h-20z" fill="#cfe3df"/><path d="M266 50h22v24h-22z" fill="#35101d"/><path d="M252 38h52v14h-38l-14 8z" fill="#35101d"/><path d="M258 98h38v26h-38z" fill="#7fa9a8"/><path d="M244 42l-22-10M242 50h-26M244 58l-22 10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M322 146h62v10h-62z" fill="#8a5636"/><path d="M326 156h54v7h-54z" fill="#fff"/></svg></li>
-      <li class="f6"><div><h3>Betriebe überwachen</h3><p>Giftfreie Kontrollpunkte, feste Termine und Berichte für Ihr HACCP-Konzept in Gastronomie, Handel und Lager.</p></div>
-        <svg viewBox="0 0 400 170" aria-hidden="true"><path d="M0 146h400v24H0z" fill="#d99a88"/><path d="M52 16h122v154H52z" fill="#64414a"/><path d="M62 30h102v140H62z" fill="#fff"/><path d="M92 8h42v24H92z" fill="#c9ada3"/><g stroke="#a83f2c" stroke-width="6" fill="none"><path d="M74 58l7 7 12-14M74 90l7 7 12-14M74 122l7 7 12-14"/></g><path d="M104 60h48M104 92h38M104 124h48" stroke="#c9ada3" stroke-width="7" stroke-linecap="round"/><path d="M214 102h150l12 52H202z" fill="#35101d"/><path d="M214 102h150l3 12H211z" fill="#64414a"/><path d="M276 154v-14a13 13 0 0 1 26 0v14z" fill="#12040a"/><circle cx="346" cy="128" r="6" fill="#ffe45c"/><path d="M334 92a18 18 0 0 1 24 0M325 80a32 32 0 0 1 42 0" fill="none" stroke="#a83f2c" stroke-width="5" stroke-linecap="round"/></svg></li>
-    </ul>
   </div>
 </section>
 
 <section class="band sicher" id="sicherheit">
   <div class="innen">
-    <figure class="station">
-      <svg viewBox="0 0 480 400" role="img" aria-label="Aufgeschnittene Köderstation: abschließbarer Deckel, Köder auf einem Stab, Trennwand und ein Eingang, durch den nur Nager passen.">
-        <path d="M0 312h480v88H0z" fill="#edb9aa"/>
-        <path d="M66 306h352v12H66z" fill="#dba494"/>
-        <path d="M84 166 126 128h240l30 38v144H84z" fill="#35101d"/>
-        <path d="M98 172h284v128H98z" fill="#8a5a62"/><path d="M98 172h284v18H98z" fill="#64414a"/>
-        <path d="M126 128h240l30 38H84z" fill="#571a2c"/><path d="M126 128h240l5 7H119z" fill="#8a3a4f"/>
-        <path d="M210 190h12v74h-12z" fill="#35101d"/>
-        <path d="M250 232h116" stroke="#c9b6b6" stroke-width="6"/><g fill="#7fa9a8"><path d="M262 214h26v36h-26zM296 214h26v36h-26zM330 214h26v36h-26z"/></g><g fill="#4d7a7b"><path d="M280 214h8v36h-8zM314 214h8v36h-8zM348 214h8v36h-8z"/></g>
-        <path d="M84 254h14v46H84z" fill="#f7d5cb"/>
-        <circle cx="246" cy="148" r="10" fill="#ffe45c"/><path d="M243 143h6v11h-6z" fill="#35101d"/>
-        <svg x="0" y="257" width="156" height="43.600"><use href="#maus"/></svg>
-        <g stroke="#26090f" stroke-width="2" fill="none"><path d="M246 136V60M309 212V92M90 312v34M216 266v80"/></g>
-        <text x="246" y="48" text-anchor="middle">Deckel mit Schloss</text><text x="466" y="84" text-anchor="end">Köder fest am Stab</text><text x="18" y="368">Enger Eingang</text><text x="216" y="368">Trennwand gegen Pfoten</text>
-      </svg>
-    </figure>
+    <img src="bilder/station.webp" width="1400" height="1050" loading="lazy" alt="Verschlossene schwarze Köderstation mit Etikett und Schlüssel vor einer Ziegelwand">
     <div>
       <h2>Sicher für Kinder, Hund und Katze</h2>
-      <p class="vorspann">Gift ist bei uns das letzte Mittel. Wo es nötig ist, liegt es in einer verschlossenen Station, die nur Nager erreichen.</p>
+      <p class="vorspann">Gift ist bei uns das letzte Mittel. Wo es nötig ist, liegt es in einer abgeschlossenen Station, die nur Nager erreichen.</p>
       <ul class="haken">
         <li>Fallen zuerst. Köder nur, wenn Fallen allein nicht reichen.</li>
         <li>Alle Stationen sind nummeriert, beschriftet und im Lageplan eingetragen.</li>
         <li>Nach dem letzten Termin nehmen wir alle Köder wieder mit.</li>
         <li>Keine Klebefallen. Sie quälen Tiere und lösen das Problem nicht.</li>
       </ul>
-      <p class="vorspann gut"><strong>Gut zu wissen:</strong> Die üblichen blutgerinnungshemmenden Giftköder sind seit 2026 nur noch für geschulte Fachleute mit Sachkunde zugelassen, nicht mehr für den Hausgebrauch.</p>
+      <p class="gut"><strong>Gut zu wissen:</strong> Die üblichen blutgerinnungshemmenden Giftköder sind seit 2026 nur noch für geschulte Fachleute mit Sachkunde zugelassen, nicht mehr für den Hausgebrauch.</p>
     </div>
   </div>
 </section>
@@ -388,7 +194,7 @@
 <section class="band preise" id="preise">
   <div class="innen">
     <h2>Der Preis steht fest, bevor wir anfangen</h2>
-    <p class="vorspann" style="color:inherit">Nach der Besichtigung bekommen Sie ein schriftliches Angebot. Mehr zahlen Sie nur, wenn Sie mehr beauftragen.</p>
+    <p class="vorspann">Nach der Besichtigung bekommen Sie ein schriftliches Angebot. Mehr zahlen Sie nur, wenn Sie mehr beauftragen.</p>
     <div class="preisfeld">
       <ul class="tarife">
         <li><h3>Mäuse in der Wohnung</h3><strong>ab 149 €<small>einmalig</small></strong><p>Besichtigung, Fallen, eine Nachkontrolle und Abdichten kleiner Öffnungen</p></li>
@@ -413,7 +219,7 @@
 
 <section class="band tipps" id="tipps">
   <div class="innen">
-    <h2>Bis wir da sind: was hilft und was schadet</h2>
+    <h2>Bis wir da sind</h2>
     <div class="spalten">
       <div><h3>Das hilft</h3>
         <ul class="haken">
@@ -441,7 +247,7 @@
     <div>
       <details open><summary>Wer zahlt, Mieter oder Vermieter?</summary><p>In der Regel der Vermieter, denn ein Befall ist ein Mangel der Wohnung. Melden Sie ihn sofort schriftlich. Anders kann es sein, wenn der Mieter den Befall nachweislich selbst verursacht hat.</p></details>
       <details><summary>Muss ich Ratten in Dortmund melden?</summary><p>Auf dem eigenen Grundstück sind Eigentümer selbst für die Bekämpfung zuständig. Die Stadt rät trotzdem zur Meldung, damit sie Kanäle und Grünflächen in der Nähe mitbehandeln kann. Das geht über den Mängelmelder in der Dortmund-App oder beim Ordnungsamt. Einmal im Jahr ruft die Stadt alle Eigentümer zur gemeinsamen Rattenbekämpfung auf.</p></details>
-      <details><summary>Ich habe nur eine Maus gesehen. Reicht eine Falle?</summary><p>Selten. Mäuse leben in Gruppen und sind nachts unterwegs. Wer eine sieht, hat meist mehrere. Finden Sie nach dem Fang noch frischen Kot, sollte jemand den Zugang suchen.</p></details>
+      <details><summary>Ich habe nur eine Maus gesehen. Reicht eine Falle?</summary><p>Selten. Finden Sie nach dem Fang noch frischen Kot, sind weitere Tiere da. Dann sollte jemand den Zugang suchen.</p></details>
       <details><summary>Wie lange dauert es, bis Ruhe ist?</summary><p>Bei Mäusen in einer Wohnung oft ein bis drei Wochen. Bei Ratten länger, weil sie neue Fallen und Stationen anfangs meiden.</p></details>
       <details><summary>Muss ich während der Bekämpfung ausziehen?</summary><p>Nein. Fallen und Stationen stehen dort, wo Sie nicht hinkommen, und in der Wohnung wird nichts versprüht oder vernebelt.</p></details>
       <details><summary>Sehen die Nachbarn, dass der Kammerjäger da ist?</summary><p>Nur wenn Sie möchten. Sagen Sie es am Telefon, dann kommen wir ohne Beschriftung am Wagen.</p></details>
@@ -450,13 +256,19 @@
   </div>
 </section>
 
-<section class="band kontakt" id="kontakt">
-  <div class="innen">
+<section class="kontakt" id="kontakt">
+  <img class="panorama" src="bilder/haus-alle.webp" width="1920" height="1080" loading="lazy" alt="Dasselbe Haus bei Nacht, jetzt sind alle Räume beleuchtet">
+  <div class="k-innen"><div class="innen">
     <div>
       <h2>Rufen Sie an, bevor es mehr werden</h2>
-      <p class="vorspann">Sie sprechen direkt mit jemandem, der selbst rausfährt.</p>
+      <!-- Inhaberfoto: das nächste svg durch <img class="siegel" src="bilder/inhaber.webp" alt="Name"> ersetzen, ebenso unten in der Leiste -->
+      <div class="person"><svg class="siegel" role="img" aria-label="Logo Kellerlicht"><use href="#logo"/></svg><div><b>Kellerlicht Dortmund</b><span>Sie sprechen direkt mit jemandem, der selbst rausfährt.</span></div></div>
       <a class="nummer" href="tel:+49231000000">0231 000 000</a>
-      <p>Montag bis Samstag, 7 bis 20 Uhr<br><a href="mailto:kontakt@kellerlicht.example">kontakt@kellerlicht.example</a></p>
+      <div class="knoepfe">
+        <a class="knopf anruf" href="tel:+49231000000"><svg aria-hidden="true"><use href="#hoerer"/></svg>Jetzt anrufen</a>
+        <a class="knopf zweit" href="https://wa.me/49231000000?text=Hallo%2C%20ich%20brauche%20Hilfe%20wegen%20M%C3%A4usen%20oder%20Ratten."><svg aria-hidden="true"><use href="#whatsapp"/></svg>WhatsApp</a>
+      </div>
+      <p class="zeiten">Montag bis Samstag, 7 bis 20 Uhr<br><a href="mailto:kontakt@kellerlicht.example">kontakt@kellerlicht.example</a></p>
       <div class="gebiet">
         <h3>Hier sind wir unterwegs</h3>
         <p>In allen zwölf Dortmunder Stadtbezirken: Innenstadt-West, Innenstadt-Nord, Innenstadt-Ost, Eving, Scharnhorst, Brackel, Aplerbeck, Hörde, Hombruch, Lütgendortmund, Huckarde und Mengede.</p>
@@ -482,36 +294,41 @@
         <label class="feld" for="f-text">Was sehen oder hören Sie? (freiwillig)</label>
         <textarea id="f-text"></textarea>
         <button class="knopf" type="submit">Anfrage vorbereiten</button>
-        <p class="klein">Es wird noch nichts übertragen. Im nächsten Schritt sehen Sie den fertigen Text und schicken ihn selbst per E-Mail ab.</p>
+        <p class="klein">Es wird noch nichts übertragen. Im nächsten Schritt sehen Sie den fertigen Text und schicken ihn selbst ab.</p>
       </form>
       <div class="fertig" id="fertig" tabindex="-1" hidden>
         <h3>Ihre Anfrage ist fertig, aber noch nicht gesendet</h3>
-        <p>Schicken Sie den Text jetzt per E-Mail ab. Eilt es, rufen Sie lieber an.</p>
+        <p>Schicken Sie den Text jetzt per WhatsApp oder E-Mail ab. Eilt es, rufen Sie lieber an.</p>
         <pre id="f-aus"></pre>
-        <div class="knoepfe"><a class="knopf" id="f-mail" href="#">E-Mail öffnen</a><button class="knopf zweit" type="button" id="f-kopie">Text kopieren</button><button class="knopf zweit" type="button" id="f-zurueck">Ändern</button></div>
+        <div class="knoepfe"><a class="knopf" id="f-wa" href="#"><svg aria-hidden="true"><use href="#whatsapp"/></svg>WhatsApp öffnen</a><a class="knopf hell" id="f-mail" href="#">E-Mail öffnen</a><button class="knopf hell" type="button" id="f-kopie">Text kopieren</button><button class="knopf hell" type="button" id="f-zurueck">Ändern</button></div>
       </div>
     </div>
-  </div>
+  </div></div>
 </section>
 </main>
 
 <footer class="fuss">
   <div class="innen">
     <div class="zeile">
-      <a class="marke" href="#start"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M0 34V15a15 15 0 0 1 30 0v19z" fill="#ffe45c"/><path d="M15 0v34M0 18h30" stroke="#220811" stroke-width="3.400"/></svg>Kellerlicht</a>
+      <a class="marke" href="#start"><svg class="siegel" aria-hidden="true"><use href="#logo"/></svg>Kellerlicht</a>
       <a href="#leistungen">Leistungen</a><a href="#preise">Preise</a><a href="#tipps">Soforthilfe</a><a href="#fragen">Fragen</a><a href="#kontakt">Kontakt</a><a href="#impressum">Impressum</a><a href="#datenschutz">Datenschutz</a>
     </div>
     <details id="impressum"><summary>Impressum</summary>
       <dl><dt>Firma und Rechtsform</dt><dd></dd><dt>Inhaber oder Geschäftsführung</dt><dd></dd><dt>Straße, PLZ und Ort</dt><dd></dd><dt>Telefon und E-Mail</dt><dd></dd><dt>Handelsregister und Nummer</dt><dd></dd><dt>Umsatzsteuer-ID</dt><dd></dd></dl></details>
     <details id="datenschutz"><summary>Datenschutz</summary>
-      <p>Diese Seite setzt keine Cookies, nutzt keine Statistikdienste und lädt nichts von fremden Servern. Auch die Schriften liegen auf dem eigenen Server.</p>
-      <p>Das Anfrageformular überträgt nichts von selbst. Es baut in Ihrem Browser einen Text, den Sie per E-Mail abschicken. Ihre Angaben nutzen wir nur, um die Anfrage zu beantworten.</p>
+      <p>Diese Seite setzt keine Cookies, nutzt keine Statistikdienste und lädt nichts von fremden Servern. Auch Schrift und Bilder liegen auf dem eigenen Server.</p>
+      <p>Das Anfrageformular überträgt nichts von selbst. Es baut in Ihrem Browser einen Text, den Sie selbst abschicken. Ihre Angaben nutzen wir nur, um die Anfrage zu beantworten.</p>
+      <p>Der WhatsApp-Knopf ist ein einfacher Link. Erst wenn Sie ihn antippen, öffnet sich WhatsApp, ein Dienst von Meta. Dabei gelten dessen Datenschutzregeln. Wer das nicht möchte, ruft an oder schreibt eine E-Mail.</p>
       <dl><dt>Verantwortliche Stelle</dt><dd></dd><dt>Hosting-Anbieter</dt><dd></dd><dt>Speicherdauer der Server-Protokolle</dt><dd></dd></dl></details>
-    <p class="klein">Vorlage: Firmenname, Telefon, E-Mail, Einsatzgebiet, Zeiten und Preise sind Beispiele.</p>
+    <p class="klein">Vorlage: Firmenname, Telefon, WhatsApp, E-Mail, Einsatzgebiet, Zeiten und Preise sind Beispiele. Tierfotos: iNaturalist, CC0. Haus und Geräte: eigene 3D-Bilder.</p>
   </div>
 </footer>
 
-<div class="leiste"><a class="knopf" href="tel:+49231000000">Anrufen</a><a class="knopf zweit" href="#anfrage">Anfrage</a></div>
+<div class="dock" id="dock">
+  <a class="wer" href="#kontakt" aria-label="Kellerlicht, zum Kontakt"><span class="kreis"><svg class="siegel" aria-hidden="true"><use href="#logo"/></svg><i></i></span><span><b>Kellerlicht</b><small id="status">Mo bis Sa, 7 bis 20 Uhr</small></span></a>
+  <a class="knopf anruf" href="tel:+49231000000"><svg aria-hidden="true"><use href="#hoerer"/></svg>Anrufen</a>
+  <a class="wa" href="https://wa.me/49231000000?text=Hallo%2C%20ich%20brauche%20Hilfe%20wegen%20M%C3%A4usen%20oder%20Ratten." aria-label="Per WhatsApp schreiben"><svg aria-hidden="true"><use href="#whatsapp"/></svg></a>
+</div>
 <script src="seite.js"></script>
 </body>
 </html>
