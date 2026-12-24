@@ -15,6 +15,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="schrift/instrument-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="kontakt.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"HomeAndConstructionBusiness","name":"Kellerlicht Schädlingsbekämpfung","description":"Kammerjäger für Mäuse und Ratten","telephone":"+49 231 000000","areaServed":"Dortmund","openingHours":"Mo-Sa 07:00-20:00"}
 </script>
@@ -275,7 +276,7 @@
   <div class="k-innen"><div class="innen">
     <div>
       <h2>Rufen Sie an, bevor es mehr werden</h2>
-      <!-- Inhaberfoto: das nächste svg durch <img class="siegel" src="bilder/inhaber.webp" alt="Name"> ersetzen, ebenso unten in der Kontaktleiste -->
+      <!-- Inhaberfoto: das nächste svg durch <img class="siegel" src="bilder/inhaber.webp" alt="Name"> ersetzen, ebenso in kontakt.js -->
       <div class="person"><svg class="siegel" role="img" aria-label="Logo Kellerlicht"><use href="#logo"/></svg><div><b>Kellerlicht Dortmund</b><span class="status">Mo bis Sa, 7 bis 20 Uhr</span><br><span>Sie sprechen direkt mit jemandem, der selbst rausfährt.</span></div></div>
       <a class="nummer" href="tel:+49231000000">0231 000 000</a>
       <div class="knoepfe">
@@ -338,19 +339,7 @@
   </div>
 </footer>
 
-<div class="dock" id="dock">
-  <svg class="rad" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="rund" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081113"/><stop offset=".3" stop-color="#14292b"/><stop offset=".5" stop-color="#2a5050"/><stop offset=".7" stop-color="#14292b"/><stop offset="1" stop-color="#081113"/></linearGradient>
-      <linearGradient id="kante" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2b272" stop-opacity="0"/><stop offset=".5" stop-color="#e2b272"/><stop offset="1" stop-color="#e2b272" stop-opacity="0"/></linearGradient>
-    </defs>
-    <path d="M100 0C100 30 36 38 14 88C-4.700 130 -4.700 170 14 212C36 262 100 270 100 300Z" fill="url(#rund)"/>
-    <path d="M100 0C100 30 36 38 14 88C-4.700 130 -4.700 170 14 212C36 262 100 270 100 300" fill="none" stroke="url(#kante)" stroke-width="1.500" vector-effect="non-scaling-stroke"/>
-  </svg>
-  <a class="d-logo" href="#kontakt" aria-label="Kellerlicht, zum Kontakt" data-name="Kontakt"><svg class="siegel" aria-hidden="true"><use href="#logo"/></svg><i></i></a>
-  <a class="anruf" href="tel:+49231000000" aria-label="Jetzt anrufen" data-name="Anrufen"><svg aria-hidden="true"><use href="#hoerer"/></svg></a>
-  <a class="wa" href="https://wa.me/49231000000?text=Hallo%2C%20ich%20brauche%20Hilfe%20wegen%20M%C3%A4usen%20oder%20Ratten." aria-label="Per WhatsApp schreiben" data-name="WhatsApp"><svg aria-hidden="true"><use href="#whatsapp"/></svg></a>
-</div>
+<script src="kontakt.js"></script>
 <script src="seite.js"></script>
 </body>
 </html>

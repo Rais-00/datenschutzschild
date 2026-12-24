@@ -1,10 +1,6 @@
-/* Kellerlicht – Licht im Haus, Kontaktleiste, Anfrage vorbereiten. Sendet nichts von selbst. */
+/* Kellerlicht – Licht im Haus und Anfrage vorbereiten. Sendet nichts von selbst. Nummern stehen in kontakt.js */
 {
-  // Hier echte Daten eintragen (Telefonlinks stehen zusätzlich in index.html)
-  const EMAIL = 'kontakt@kellerlicht.example';
-  const WHATSAPP = '49231000000';
-  const OFFEN = { tage: [1, 2, 3, 4, 5, 6], von: 7, bis: 20 }; // 1 = Montag, 0 = Sonntag
-
+  const { email: EMAIL, whatsapp: WHATSAPP } = window.KONTAKT;
   const $ = id => document.getElementById(id);
   const alle = auswahl => [...document.querySelectorAll(auswahl)];
 
@@ -30,20 +26,9 @@
   addEventListener('load', () => setTimeout(() => Object.keys(TIER).forEach(bild), 600));
 
   // Kopfzeile bekommt beim Scrollen einen festen Hintergrund
-  const kopf = document.querySelector('.kopf'), dock = $('dock');
+  const kopf = document.querySelector('.kopf');
   const beimScrollen = () => kopf.classList.toggle('fest', scrollY > 30);
   addEventListener('scroll', beimScrollen, { passive: true }); beimScrollen();
-
-  // Erreichbarkeit nach Dortmunder Uhrzeit
-  const status = () => {
-    const t = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' })), tag = t.getDay(), std = t.getHours();
-    const offen = OFFEN.tage.includes(tag) && std >= OFFEN.von && std < OFFEN.bis;
-    let n = 0; if (!offen && !(OFFEN.tage.includes(tag) && std < OFFEN.von)) do n++; while (!OFFEN.tage.includes((tag + n) % 7));
-    dock.classList.toggle('offen', offen);
-    const text = offen ? 'Jetzt erreichbar' : `${['Heute', 'Morgen'][n] || ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][(tag + n) % 7]} ab ${OFFEN.von} Uhr`;
-    alle('.status').forEach(z => { z.textContent = text; z.classList.toggle('offen', offen); });
-  };
-  status(); setInterval(status, 60000);
 
   // Menü schließt sich nach dem Antippen
   const menue = document.querySelector('.menue');
