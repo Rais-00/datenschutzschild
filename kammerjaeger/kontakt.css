@@ -1,4 +1,4 @@
-/* Kontaktknöpfe für alle Seiten. Handy und Tablet: Leiste unten. Computer: Rad am rechten Rand.
+/* Kontaktknöpfe für alle Seiten. Handy und Tablet: Leiste unten. Computer: Nummer oben in der Kopfzeile.
    Braucht die Farben aus stil.css. Nummern und Zeiten stehen in kontakt.js. */
 
 /* Handy und Tablet: Leiste unten, der Anruf ragt in der Mitte heraus */
@@ -18,43 +18,39 @@
 .k-leiste .mitte span::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--anruf),0 0 28px 8px rgb(43 212 111/.7);opacity:0}
 .k-leiste .mitte svg{width:33px;height:33px}
 
-/* Computer: Rad, das sich aus dem rechten Rand wölbt. Beim Überfahren erscheint die Nummer */
-.dock{--w:90px;--h:326px;--gross:66px;--klein:50px;--ab:86px;--vorn:43px;--hinten:58px;position:fixed;right:0;top:45%;z-index:35;width:var(--w);height:var(--h);transform:translateY(-50%);pointer-events:none;transition:opacity .25s,visibility .25s}
-.rad{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible;filter:drop-shadow(-6px 8px 16px rgb(0 14 16/.38))}
-.rad path{pointer-events:auto}
-.dock a{--d:var(--klein);position:absolute;top:50%;left:var(--hinten);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);display:grid;place-items:center;border-radius:50%;pointer-events:auto;text-decoration:none;transform:translateY(var(--y,0px)) perspective(220px) rotateX(var(--kipp,0deg));transition:scale .15s;-webkit-tap-highlight-color:transparent}
-.dock a:active{scale:.92}
-.d-logo{--y:calc(-1*var(--ab));--kipp:20deg}
-.d-logo .siegel{width:100%;height:100%}
-.d-logo i{position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;background:#8c9a9a;border:2.5px solid #14292b;transform:scaleY(1.1)}
-.offen .d-logo i{background:var(--anruf)}
-.dock .anruf{--d:var(--gross);left:var(--vorn);z-index:1;box-shadow:0 0 0 1px rgb(43 212 111/.5),0 12px 26px rgb(0 12 8/.5),0 0 26px rgb(43 212 111/.55)}
-.dock .anruf svg{width:45%;height:45%}
-.dock .anruf::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--anruf),0 0 28px 8px rgb(43 212 111/.75);opacity:0;pointer-events:none}
-.dock .wa{--y:var(--ab);--kipp:-20deg;background:#fff;color:#0f8a3f}
-.dock .wa svg{width:54%;height:54%}
-@media(hover:hover){
-  .dock a::after{content:attr(data-name);position:absolute;right:calc(100% + 16px);padding:9px 15px;border-radius:99px;background:var(--nacht);color:#fff;font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
-  .dock a:is(:hover,:focus-visible)::after{opacity:1}
-  .dock a:hover{scale:1.05}
-}
+/* Computer: Nummer und WhatsApp fest oben in der Kopfzeile */
+.k-kopf{display:flex;align-items:center;gap:10px}
+.kopf .innen:has(.k-kopf){height:86px;gap:clamp(18px,2vw,30px)}
+.k-kopf a{text-decoration:none}
+.k-kopf .foto{position:relative;flex:none}
+.k-kopf .foto .siegel{width:58px;height:58px}
+.k-kopf .foto i{position:absolute;right:0;top:0;width:15px;height:15px;border-radius:50%;background:#8c9a9a;border:2.5px solid var(--nacht)}
+.k-kopf.offen .foto i{background:var(--anruf)}
+.k-kopf .nr{position:relative;display:flex;align-items:center;gap:13px;height:58px;padding:0 25px 0 20px;border-radius:99px;line-height:1.15;white-space:nowrap}
+.k-kopf .nr::before{content:"";position:absolute;inset:0;border-radius:99px;box-shadow:0 0 0 2px var(--anruf),0 0 26px 6px rgb(43 212 111/.6);opacity:0;pointer-events:none}
+.k-kopf .nr svg{flex:none;width:25px;height:25px}
+.k-kopf .nr b{display:block;font-weight:600;font-size:22px;letter-spacing:-.025em}
+.k-kopf .nr .status{font-size:13px;font-weight:500;color:inherit}
+.k-kopf .nr .status::before{display:none}
+.k-kopf .wa{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff;color:#0f8a3f}
+.k-kopf .wa:hover{background:#dcf8e6}
+.k-kopf .wa svg{width:29px;height:29px}
+img.siegel{object-fit:cover}
+
 @media(prefers-reduced-motion:no-preference){
-  .dock{animation:ausrollen .8s cubic-bezier(.2,.9,.25,1) .3s backwards}
-  @keyframes ausrollen{from{transform:translate(110%,-50%)}}
-  .dock .anruf::before{animation:leuchten 2.8s ease-in-out infinite}
+  :is(.k-leiste .mitte span,.k-kopf .nr)::before{animation:leuchten 2.8s ease-in-out infinite}
+  :is(.k-leiste .mitte,.k-kopf .nr) svg{animation:klingeln 5.2s infinite}
   @keyframes leuchten{0%,100%{opacity:0}50%{opacity:1}}
-  .dock .anruf svg{animation:klingeln 5.2s infinite}
   @keyframes klingeln{0%,86%,100%{transform:rotate(0)}88%,92%,96%{transform:rotate(-14deg)}90%,94%{transform:rotate(14deg)}}
 }
 
-@media(prefers-reduced-motion:no-preference){.k-leiste .mitte span::before{animation:leuchten 2.8s ease-in-out infinite}.k-leiste .mitte svg{animation:klingeln 5.2s infinite}}
-@media(min-width:901px) and (max-width:1439px){.dock{--w:68px;--h:262px;--gross:58px;--klein:46px;--ab:68px;--vorn:33px;--hinten:43px}}
-
 /* Hier wird umgeschaltet: Handys, Tablets und alles Schmale bekommen die Leiste */
 @media(max-width:900px),(max-width:1180px) and (pointer:coarse){
-  .dock{display:none}.k-leiste{display:block}
+  .k-kopf{display:none}.k-leiste{display:block}
+  .kopf .innen:has(.k-kopf){height:76px}
   .fuss{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
 /* Platz machen, wenn das Menü offen ist oder am Handy jemand tippt */
-html:has(.menue[open]) :is(.dock,.k-leiste){opacity:0;visibility:hidden}
+html:has(.menue[open]) .k-leiste{opacity:0;visibility:hidden}
+@media(max-width:620px){.kopf .innen:has(.k-kopf){height:66px}}
 @media(max-width:900px){html:has(form :is(input,select,textarea):focus) .k-leiste{opacity:0;visibility:hidden}}

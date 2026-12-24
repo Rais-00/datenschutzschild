@@ -9,7 +9,7 @@
   --rand:max(5vw,20px);
 }
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--weiss);color:var(--tinte);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
 ul,ol{padding:0;list-style:none}
@@ -241,9 +241,6 @@ form .klein{margin-top:14px}
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
-@media(min-width:1181px) and (max-width:1439px){
-  .tipps .haken li,.fragen summary,.paar dd,.spuren p,.sicher .haken li,.gut,.sicher .vorspann{padding-right:16px}
-}
 @media(max-width:1180px){
   .kopf nav{display:none}.menue{display:block}
   .buehne{display:flex;flex-direction:column;background:linear-gradient(#071519,#071a1e 50%,#0b1214)}
@@ -262,7 +259,6 @@ form .klein{margin-top:14px}
   .schritte li::before{left:-7px;top:7px}
   .schritte li:last-child{padding-bottom:0;border-image:none;border-left-color:transparent}
 }
-@media(min-width:901px) and (max-width:1180px){:root{--rand:94px}}
 @media(min-width:621px) and (max-width:1180px){.rahmen{margin-top:28px}.rahmen .szene{width:140%;margin-left:-40%}}
 @media(max-width:900px){
   .karten h3{font-size:21px}.karten div{padding:20px 18px 24px}
